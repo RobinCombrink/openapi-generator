@@ -132,4 +132,24 @@ void main() {
     // then
     expect(counts, [2, 3]);
   });
+
+  test("A redirect's end is read from the client's own answer", () async {
+    // given
+    final server = await TestServer.answering(
+      inTurn([
+        (response) => response.redirect(Uri.parse('/moved'), status: 303),
+        empty(),
+      ]),
+    );
+    final photos = PhotosApi(ApiClient(server.uri, newHttpClient()));
+    final file = UploadFile.bytes([1]);
+
+    // when
+    final address = await addressAnswering(
+      photos.addPhoto(AddPhotoRequest(photo: file)),
+    );
+
+    // then
+    expect(address!.path, '/moved');
+  });
 }

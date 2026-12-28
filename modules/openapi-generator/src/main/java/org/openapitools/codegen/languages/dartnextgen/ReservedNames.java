@@ -20,7 +20,7 @@ public final class ReservedNames {
             "ApiExceptionWithBody", "ApiHeaders", "ApiRequest", "ApiResponse", "ApiSignature", "AnswerDecoder", "BodyPart",
             "CredentialPlaces", "Decoder", "DocumentedApiException", "FieldWriter", "FileBody", "FilePart", "FormBody",
             "ItemLimits", "JsonBody", "JsonMismatch", "JsonReader", "LimitProblem", "MultipartBody", "NotAMultiple",
-            "NumberLimits", "ParameterStyle", "PropertyLimits", "RawResponse", "ReceivedAnswer", "RequestBody", "Server",
+            "NumberLimits", "ParameterStyle", "PropertyLimits", "RawResponse", "ReceivedAnswer", "ReceivedBody", "RequestBody", "Server",
             "SendRequest", "TextBody", "TextLimits", "TextPart", "TooFew", "TooLarge", "TooLong", "TooMany", "TooShort",
             "TooSmall", "TupleReader", "UndecodableBodyException", "UndocumentedStatusException", "UnsignedRequest",
             "UploadFile", "WrongPattern");
@@ -28,9 +28,9 @@ public final class ReservedNames {
     private static final Set<String> FUNCTIONS = Set.of(
             "attempt", "bytesBody", "cookieParameter", "decodeBool", "decodeBytes", "decodeDate", "decodeDateTime",
             "decodeDouble", "decodeInt", "decodeJson", "decodeNum", "decodeString", "decodeText", "decodeUploadFile",
-            "deepEquality", "encodeDate", "encodeDateTime", "formField", "formFields", "formParts", "headerParameter",
+            "deepEquality", "encodeDate", "encodeDateTime", "encodingOf", "formField", "formFields", "formParts", "headerParameter",
             "headersOf", "jsonBody", "jsonText", "keyedMapOf", "listOf", "mapOf", "mergeViews", "noBody", "nullable",
-            "onlyMatch", "partsOf", "pathParameter", "queryParameter", "setOf", "statusCodeOf", "textBody", "textOf",
+            "onlyMatch", "partsOf", "pathParameter", "queryParameter", "rawResponseOf", "receivedBody", "setOf", "statusCodeOf", "textBody", "textOf",
             "tupleOf", "withoutTrailingNulls", "unexpected", "unlisted", "base64", "bool", "double", "int", "num");
 
     private static final Set<String> MEMBERS = Set.of(

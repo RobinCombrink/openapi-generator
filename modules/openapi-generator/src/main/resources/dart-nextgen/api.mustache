@@ -124,7 +124,7 @@ final class {{name}} implements {{outcomeName}} {
 /// How `{{id}}` can fail.
 sealed class {{outcomeName}} extends DocumentedApiException{{#sharedBody}}
     implements ApiExceptionWithBody<{{{sharedBody}}}>{{/sharedBody}} {
-  const {{outcomeName}}(super.response{{#sharedBody}}, this.body{{/sharedBody}});
+  const {{outcomeName}}(super.rawResponse{{#sharedBody}}, this.body{{/sharedBody}});
 {{#sharedBody}}
 
   @override
@@ -138,7 +138,7 @@ sealed class {{outcomeName}} extends DocumentedApiException{{#sharedBody}}
 {{/doc}}
 final class {{name}} extends {{outcomeName}}{{^sharedBody}}{{#body}}
     implements ApiExceptionWithBody<{{{body}}}>{{/body}}{{/sharedBody}} {
-  const {{name}}(super.response{{#sharedBody}}, super.body{{/sharedBody}}{{^sharedBody}}{{#body}}, this.body{{/body}}{{/sharedBody}});
+  const {{name}}(super.rawResponse{{#sharedBody}}, super.body{{/sharedBody}}{{^sharedBody}}{{#body}}, this.body{{/body}}{{/sharedBody}});
 {{^sharedBody}}
 {{#body}}
 

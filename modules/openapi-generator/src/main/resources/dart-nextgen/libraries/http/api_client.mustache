@@ -13,7 +13,7 @@ import 'credential.dart';
 import 'server_addresses.dart';
 
 /// An answer as the HTTP client gives it.
-typedef RawResponse = http.Response;
+typedef RawResponse = http.BaseResponse;
 
 /// A request that is complete but for what a signer adds to it.
 typedef UnsignedRequest = http.BaseRequest;
@@ -21,6 +21,9 @@ typedef UnsignedRequest = http.BaseRequest;
 int statusCodeOf(RawResponse response) => response.statusCode;
 
 ApiHeaders headersOf(RawResponse response) => ApiHeaders.of(response.headers);
+
+RawResponse rawResponseOf(int statusCode, Map<String, String> headers) =>
+    http.StreamedResponse(const Stream.empty(), statusCode, headers: headers);
 
 {{>api_client_doc}}
 final class ApiClient {
@@ -40,12 +43,9 @@ extension SendRequest on ApiClient {
 
   Future<ApiResponse<T>> _send<T>(ApiRequest<T> Function() describe) async {
     final request = await _describe(describe);
-    final response = await http.Response.fromStream(await _start(request));
-    return ApiResponse(
-      request.decode(_HttpAnswer(response)),
-      response.statusCode,
-      headersOf(response),
-    );
+    final streamed = await _start(request);
+    final answer = _HttpAnswer(streamed, await streamed.stream.toBytes());
+    return ApiResponse(request.decode(answer), streamed);
   }
 
   Future<ApiResponse<Stream<List<int>>>> _open(
@@ -54,16 +54,10 @@ extension SendRequest on ApiClient {
     final request = await _describe(describe);
     final streamed = await _start(request);
     if (streamed.statusCode ~/ 100 != 2) {
-      final response = await http.Response.fromStream(streamed);
-      if (request.failureOf(_HttpAnswer(response)) case final failure?) {
-        throw failure;
-      }
+      final answer = _HttpAnswer(streamed, await streamed.stream.toBytes());
+      if (request.failureOf(answer) case final failure?) throw failure;
     }
-    return ApiResponse(
-      streamed.stream,
-      streamed.statusCode,
-      ApiHeaders.of(streamed.headers),
-    );
+    return ApiResponse(streamed.stream, streamed);
   }
 
   Future<ApiRequest<T>> _describe<T>(
@@ -171,24 +165,23 @@ typedef _SentFile = ({
 });
 
 final class _HttpAnswer implements ReceivedAnswer {
-  const _HttpAnswer(this.response);
+  const _HttpAnswer(this.rawResponse, this.bytes);
 
   @override
-  final http.Response response;
+  final RawResponse rawResponse;
 
   @override
-  int get statusCode => response.statusCode;
+  final Uint8List bytes;
 
   @override
-  ApiHeaders get headers => headersOf(response);
+  int get statusCode => statusCodeOf(rawResponse);
 
   @override
-  Object? get json => jsonDecode(utf8.decode(response.bodyBytes));
+  ApiHeaders get headers => headersOf(rawResponse);
 
   @override
-  String get text =>
-      decodeText(response.bodyBytes, response.headers['content-type']);
+  Object? get json => jsonDecode(utf8.decode(bytes));
 
   @override
-  Uint8List get bytes => response.bodyBytes;
+  String get text => decodeText(bytes, headers['content-type']);
 }

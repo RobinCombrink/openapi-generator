@@ -58,7 +58,10 @@ final class ApiRequest<T> {
     if (answer.statusCode ~/ 100 == 2) return null;
     return switch (_find(failures, answer.statusCode)) {
       final decode? => _read(answer, decode),
-      null => UndocumentedStatusException(answer.response),
+      null => UndocumentedStatusException(
+        answer.rawResponse,
+        receivedBody(answer),
+      ),
     };
   }
 
@@ -66,7 +69,10 @@ final class ApiRequest<T> {
     if (failureOf(answer) case final failure?) throw failure;
     return switch (_find(successes, answer.statusCode)) {
       final decode? => _read(answer, decode),
-      null => throw UndocumentedStatusException(answer.response),
+      null => throw UndocumentedStatusException(
+        answer.rawResponse,
+        receivedBody(answer),
+      ),
     };
   }
 
@@ -74,7 +80,11 @@ final class ApiRequest<T> {
     try {
       return decode(answer);
     } on FormatException catch (cause) {
-      throw UndecodableBodyException(answer.response, cause);
+      throw UndecodableBodyException(
+        answer.rawResponse,
+        receivedBody(answer),
+        cause,
+      );
     }
   }
 
@@ -86,7 +96,7 @@ final class ApiRequest<T> {
 
 /// An answer, whichever HTTP client it came through.
 abstract interface class ReceivedAnswer {
-  RawResponse get response;
+  RawResponse get rawResponse;
   int get statusCode;
   ApiHeaders get headers;
   Object? get json;
@@ -105,13 +115,19 @@ Uint8List bytesBody(ReceivedAnswer answer) => answer.bytes;
 
 void noBody(ReceivedAnswer answer) {}
 
+ReceivedBody receivedBody(ReceivedAnswer answer) =>
+    ReceivedBody(answer.bytes, contentType: answer.headers['content-type']);
+
 /// Reads [bytes] in the encoding [contentType] names, or else in UTF-8.
-String decodeText(Uint8List bytes, String? contentType) {
+String decodeText(Uint8List bytes, String? contentType) =>
+    encodingOf(contentType).decode(bytes);
+
+Encoding encodingOf(String? contentType) {
   final charset = RegExp(
     'charset="?([^";, ]+)',
     caseSensitive: false,
   ).firstMatch(contentType ?? '')?.group(1);
-  return (Encoding.getByName(charset) ?? utf8).decode(bytes);
+  return Encoding.getByName(charset) ?? utf8;
 }
 
 sealed class RequestBody {

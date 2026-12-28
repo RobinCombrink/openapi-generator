@@ -63,3 +63,9 @@ UploadFile counted(UploadFile file, void Function(int sent) onSent) {
     contentType: file.contentType,
   );
 }
+
+Future<Uri?> addressAnswering(ApiCall<Object?> call) async =>
+    switch ((await call.response).rawResponse) {
+      http.BaseResponseWithUrl(:final url) => url,
+      _ => null,
+    };

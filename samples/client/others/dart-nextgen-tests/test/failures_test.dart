@@ -99,11 +99,70 @@ void main() {
       failure,
       isA<UndocumentedStatusException>()
           .having((failure) => failure.statusCode, 'statusCode', 502)
-          .having(
-            (failure) => textIn(failure.response),
-            'text',
-            '<h1>Bad</h1>',
-          ),
+          .having((failure) => failure.body.text, 'text', '<h1>Bad</h1>'),
+    );
+  });
+
+  test('A failure described without a body holds what was sent', () async {
+    // given
+    final beds = await bedsAnswering(
+      inTurn([empty(410), text(410, 'moved away')]),
+    );
+
+    // when
+    final failures = [
+      for (var call = 0; call < 2; call++) await failureOf(beds.getBed('1')),
+    ];
+
+    // then
+    expect(
+      failures,
+      [
+        for (final sent in ['', 'moved away'])
+          isA<GetBedGone>().having((failure) => failure.body.text, 'text', sent),
+      ],
+    );
+  });
+
+  test('A body that is not text is still held, and does not throw', () async {
+    // given
+    const sent = [0xff, 0xd8, 0x00];
+    final files = await bedsAnswering(bytes(200, sent, type: 'image/jpeg'));
+
+    // when
+    final failure = await failureOf(files.getBed('1'));
+
+    // then
+    expect(
+      failure,
+      isA<UndecodableBodyException>().having(
+        (failure) => failure.body.text,
+        'text',
+        isNotEmpty,
+      ),
+    );
+  });
+
+  test('A failure after a redirect knows the address it came from', () async {
+    // given
+    final beds = await bedsAnswering(
+      inTurn([
+        (response) => response.redirect(Uri.parse('/beds/2'), status: 303),
+        json(500, fault),
+      ]),
+    );
+
+    // when
+    final failure = await failureOf(beds.getLatest());
+
+    // then
+    expect(
+      failure,
+      isA<ApiException>().having(
+        (failure) => addressOf(failure.rawResponse)?.path,
+        'address',
+        '/beds/2',
+      ),
     );
   });
 
@@ -132,6 +191,7 @@ void main() {
       failure,
       isA<UndecodableBodyException>()
           .having((failure) => failure.statusCode, 'statusCode', 409)
+          .having((failure) => failure.body.text, 'text', '<h1>No</h1>')
           .having((failure) => failure.cause, 'cause', isFormatException),
     );
   });
@@ -180,10 +240,11 @@ void main() {
     );
 
     // when
-    final bed = await beds.getLatest();
+    final response = await beds.getLatest().response;
 
     // then
-    expect(bed.name, 'north');
+    expect(response.body.name, 'north');
+    expect(addressOf(response.rawResponse)?.path, '/beds/2');
   });
 
   test('A redirect the client hands over is a class of its own', () async {

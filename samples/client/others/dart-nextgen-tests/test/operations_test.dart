@@ -46,6 +46,18 @@ void main() {
     expect(server.requests, hasLength(1));
   });
 
+  test("A fake's raw response has the status and headers given", () async {
+    // given
+    final call = ApiCall.value(null, statusCode: 202, headers: {'x-a': '1'});
+
+    // when
+    final response = await call.response;
+
+    // then
+    expect(response.rawResponse.statusCode, 202);
+    expect(response.headers['X-A'], '1');
+  });
+
   test('An operation goes through the client the app gives', () async {
     // given
     final server = await TestServer.answering(empty());

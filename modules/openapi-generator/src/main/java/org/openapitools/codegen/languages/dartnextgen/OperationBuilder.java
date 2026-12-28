@@ -30,6 +30,7 @@ final class OperationBuilder {
 
     private static final Set<String> HEADERS_SET_ELSEWHERE = Set.of("accept", "content-type", "authorization");
     private static final String ABORT_TRIGGER = "abortTrigger";
+    private static final DartType RECEIVED_BODY = DartType.named("ReceivedBody");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^}]+)}");
 
     private final OpenAPI openAPI;
@@ -281,17 +282,16 @@ final class OperationBuilder {
                 notes.add(body.note);
             }
             DartOperation.Answer failure = new DartOperation.Answer(names.className(id + "_" + Statuses.nameOf(status)), status,
-                    body == null ? null : body.type, ModelBuilder.paragraphs(notes));
+                    body == null ? RECEIVED_BODY : body.type, ModelBuilder.paragraphs(notes));
             failures.add(failure);
-            failureDecoders.put(failure, body == null ? null : body.decoder);
+            failureDecoders.put(failure, body == null ? "receivedBody" : body.decoder);
         });
         return failures;
     }
 
     private DartOperation.Decoder failureDecoder(DartOperation.Answer failure) {
-        String decoder = failureDecoders.get(failure);
-        String body = decoder == null ? "" : ", " + decoder + "(answer)";
-        return new DartOperation.Decoder(statusLiteral(failure.getStatus()), "(answer) => " + failure.getName() + "(answer.response" + body + ")");
+        return new DartOperation.Decoder(statusLiteral(failure.getStatus()),
+                "(answer) => " + failure.getName() + "(answer.rawResponse, " + failureDecoders.get(failure) + "(answer))");
     }
 
     private void describeBody(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Variant variant, RequestBody body,

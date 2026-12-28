@@ -45,4 +45,7 @@ final Matcher isAborted = isA<http.RequestAbortedException>();
 
 final Matcher isUnreachable = isA<http.ClientException>();
 
-String textIn(http.Response response) => response.body;
+Uri? addressOf(http.BaseResponse response) => switch (response) {
+  http.BaseResponseWithUrl(:final url) => url,
+  _ => null,
+};

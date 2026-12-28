@@ -1,17 +1,23 @@
 {{>header}}
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'api_client.dart';
 import 'api_headers.dart';
+import 'api_request.dart';
 
 /// A request that was answered, but not with a success that could be read.
+/// Each kind has a `body`: decoded where the document describes it, and a
+/// [ReceivedBody] everywhere else.
 sealed class ApiException implements Exception {
-  const ApiException(this.response);
+  const ApiException(this.rawResponse);
 
-  /// The answer as the HTTP client gives it.
-  final RawResponse response;
+  /// The answer as the HTTP client gave it. Its own body has been read.
+  final RawResponse rawResponse;
 
-  int get statusCode => statusCodeOf(response);
+  int get statusCode => statusCodeOf(rawResponse);
 
-  ApiHeaders get headers => headersOf(response);
+  ApiHeaders get headers => headersOf(rawResponse);
 
   @override
   String toString() => '$runtimeType: status $statusCode';
@@ -19,7 +25,7 @@ sealed class ApiException implements Exception {
 
 /// A failure the document describes. Each operation has one of its own.
 abstract class DocumentedApiException extends ApiException {
-  const DocumentedApiException(super.response);
+  const DocumentedApiException(super.rawResponse);
 }
 
 /// Any operation's failure whose body is a [B].
@@ -30,15 +36,37 @@ abstract interface class ApiExceptionWithBody<B>
 
 /// A status the document does not describe.
 final class UndocumentedStatusException extends ApiException {
-  const UndocumentedStatusException(super.response);
+  const UndocumentedStatusException(super.rawResponse, this.body);
+
+  final ReceivedBody body;
 }
 
 /// A body that is not what the document describes for its status.
 final class UndecodableBodyException extends ApiException {
-  const UndecodableBodyException(super.response, this.cause);
+  const UndecodableBodyException(super.rawResponse, this.body, this.cause);
 
+  final ReceivedBody body;
   final FormatException cause;
 
   @override
   String toString() => '${super.toString()}, ${cause.message}';
+}
+
+/// A body as it arrived, which the document does not describe or describes
+/// otherwise.
+final class ReceivedBody {
+  const ReceivedBody(this.bytes, {this.contentType});
+
+  ReceivedBody.text(String text)
+    : this(utf8.encode(text), contentType: 'text/plain; charset=utf-8');
+
+  final Uint8List bytes;
+  final String? contentType;
+
+  /// Never throws: what is not text gives replacement characters.
+  String get text => switch (encodingOf(contentType)) {
+    AsciiCodec() => ascii.decode(bytes, allowInvalid: true),
+    Latin1Codec() => latin1.decode(bytes),
+    _ => utf8.decode(bytes, allowMalformed: true),
+  };
 }

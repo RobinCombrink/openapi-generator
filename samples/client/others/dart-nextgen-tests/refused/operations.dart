@@ -11,7 +11,7 @@ String failureLeftOut(failures.GetBedException failure) => switch (failure) {
 
 void bodyThatIsNotDescribed(failures.GetBedGone failure) {
   // refused: undefined_getter
-  failure.body;
+  failure.body.detail;
 }
 
 void credentialLeftOut(security.ApiClient client) {
