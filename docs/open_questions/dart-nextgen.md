@@ -1,6 +1,6 @@
-# dart-nextgen: open questions
+# dart-nextgen: design questions
 
-Each question was decided while building, and is listed to be confirmed or changed before landing.
+Every question about the generator here is settled, and the last entry waits for permission. Each entry gives the decision, its reason and the alternative it was chosen over.
 
 ## Does the generator need a normaliser of its own?
 
@@ -14,7 +14,7 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 **Decided:** generation stops, and the message names both and the setting that renames one of them. This also covers `_type` beside `type`, the enum values `-createdAt` and `createdAt`, and two sets of limits that would share a class name.
 
-**Why:** the epic asks for it. A number added instead would move when the document changes.
+**Why:** a number added instead would move when the document changes, and silently rename a class an app uses.
 
 **Instead:** number the second name with a warning. Of the core's 378 test documents that parse as valid, 7 are refused for this.
 
@@ -22,7 +22,7 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 **Decided:** validation refuses such a document. With `--skip-validate-spec` the second one gets `_0`, as in the core's other generators.
 
-**Why:** the epic lets a broken document go on when validation is skipped.
+**Why:** whoever skips validation asks for a broken document to go on.
 
 **Instead:** refuse it there too, naming both operations.
 
@@ -30,7 +30,7 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 **Decided:** the parent's name, then the property, then the role, as in `ShedDoor` or `AddPhotoRequest`. A mapped parent name carries over to what is named after it.
 
-**Why:** the issues give the pattern for properties and operations and leave the others open.
+**Why:** one pattern then covers properties, operations, items and values.
 
 **Instead:** add a word such as `Item` or `Value` for each level.
 
@@ -52,11 +52,11 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 ## Which of today's Dart options are left out?
 
-**Decided:** `useEnumExtension`, `pubLibrary`, `pubAuthor`, `pubAuthorEmail`, `sourceFolder`, `sortParamsByRequiredFlag`, `sortModelPropertiesByRequiredFlag` and `ensureUniqueParams` do not exist here.
+**Decided:** only `legacyDiscriminatorBehavior`. Every other one works, and where today's generators accept an option without using it, it has an effect here: `pubAuthor` and `pubAuthorEmail` appear in the README. `disallowAdditionalPropertiesIfNotPresent` is off unless set, although the core's default is on. `ensureUniqueParams=false` stops generation where two parameters share a name.
 
-**Why:** they would do nothing. The issues settle the order of parameters and the layout, and pub.dev no longer reads authors.
+**Why:** an app moving from another generator keeps its settings. `legacyDiscriminatorBehavior` returns to an older way of finding a choice's members, which this generator never had. Refusing unlisted fields by default would break an app as soon as its server adds one.
 
-**Instead:** accept and ignore them, so an old configuration still runs.
+**Instead:** leave out every option that changes only names or layout.
 
 ## What stability does the generator state?
 
@@ -92,11 +92,11 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 ## What does a choice with fields of its own become when a member is not an object?
 
-**Decided:** raw JSON, with a warning.
+**Decided:** a sealed class, as for any choice. The members that are objects have the fields, and the others are wrapped without them. Where the schema also says `type: object`, a member that is not an object is left out with a warning.
 
-**Why:** text or a list has nowhere to put the fields.
+**Why:** `properties` says nothing about a value that is not an object, so text without the fields is valid.
 
-**Instead:** drop the fields and keep the choice.
+**Instead:** raw JSON, which loses types the document gives; or the fields on the choice itself, `null` for text, which hides the difference between text and an object that lacks them.
 
 ## Can `copyWith` change the kind of a family's parent?
 
@@ -110,7 +110,7 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 **Decided:** in the file of its first tag, and the other tags' classes use them from there.
 
-**Why:** the issue asks for one set, and a file has to hold it.
+**Why:** there is one set of exceptions for an operation, and a file has to hold it.
 
 **Instead:** a file for exceptions alone.
 
@@ -124,11 +124,11 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 ## What does an operation offering both a form and a form with files become?
 
-**Decided:** two classes: the plain form keeps the schema's name, and the one with files ends in `Form`.
+**Decided:** the form with files alone, where both have the same schema. Where that schema is also used elsewhere, it keeps its name there, and the class for the form with files ends in `Form`.
 
-**Why:** a file field is an `UploadFile` in one and text in the other.
+**Why:** only that form can send a file, and a file field is an `UploadFile` in it and text everywhere else.
 
-**Instead:** one class for both, with the file as an `UploadFile`, which a plain form cannot send.
+**Instead:** a method for each form.
 
 ## What does a `style` that its place does not allow become?
 
@@ -138,13 +138,21 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 **Instead:** fall back to the place's default style.
 
-## Is the raw response on `ApiResponse`?
+## How does an app reach what only its HTTP client knows?
 
-**Decided:** no. It has the body, status and headers, and only an exception holds the client's own response.
+**Decided:** `rawResponse`, on an `ApiResponse` and on every `ApiException`, is the object the client returned. Its type is `http.BaseResponse` or Dio's `Response<Object?>`, named by one alias. The status and headers are read from it.
 
-**Why:** `ApiResponse` is the same for both HTTP clients, as the issues ask.
+**Why:** building an `http.Response` from it loses the address a redirect ended at, and whatever a platform's own client adds.
 
-**Instead:** add it, typed by the client's alias.
+**Instead:** the rebuilt `http.Response`, which keeps the body's text but cannot stand for a download that is still arriving; or a type parameter for the client on `ApiResponse`, which every signature would carry although a package has one client.
+
+## Where is the body of a failure?
+
+**Decided:** in `body`, on every failure. It is decoded where the document describes it, and a `ReceivedBody` with the text and bytes everywhere else: an undocumented status, a body that could not be decoded, and a failure described without a body. With Dio, JSON in a `ReceivedBody` has been decoded and written again, and JSON that Dio could not decode leaves it empty.
+
+**Why:** what a server sent against its document is what an app needs to see, and it is read the same way through both clients.
+
+**Instead:** no `body` where the document describes none, which hides what was sent there.
 
 ## Does the case of a header's name matter when reading it?
 
@@ -196,16 +204,16 @@ Each question was decided while building, and is listed to be confirmed or chang
 
 ## Is this one branch or a stack of pull requests?
 
-**Decided:** one branch of small commits.
+**Decided:** one branch of small commits while the work is local, and a stack split by feature before any pull request.
 
-**Why:** the session may push to one branch.
+**Why:** a reviewer can take in one feature at a time, and nothing is gained by splitting earlier.
 
-**Instead:** split it by feature before landing, as the epic describes. The commits are ordered for that.
+**Instead:** one pull request for everything.
 
 ## What waits for permission upstream?
 
 **Decided:** nothing was filed or offered. The placeholder that `enumUnknownDefaultCase` writes and a setting for lists in `deepObject` are the two questions to raise.
 
-**Why:** issue #2471 asks for explicit permission for each text.
+**Why:** each text sent upstream needs explicit permission of its own.
 
-**Instead:** nothing to choose here until a text is ready.
+**Instead:** raise both with the first pull request.
