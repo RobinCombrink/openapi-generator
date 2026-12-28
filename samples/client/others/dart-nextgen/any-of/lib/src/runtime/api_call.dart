@@ -2,15 +2,22 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'api_client.dart';
 import 'api_headers.dart';
 
-/// An answer: its decoded [body], its status and its headers.
+/// An answer: its decoded [body], its status, its headers and, for what only
+/// the HTTP client knows, its [rawResponse].
 final class ApiResponse<T> {
-  const ApiResponse(this.body, this.statusCode, this.headers);
+  const ApiResponse(this.body, this.rawResponse);
 
   final T body;
-  final int statusCode;
-  final ApiHeaders headers;
+
+  /// The answer as the HTTP client gave it. Its own body has been read.
+  final RawResponse rawResponse;
+
+  int get statusCode => statusCodeOf(rawResponse);
+
+  ApiHeaders get headers => headersOf(rawResponse);
 }
 
 /// A request on its way. Await it for the body, or its [response] for the
@@ -24,7 +31,7 @@ class ApiCall<T> implements Future<T> {
     int statusCode = 200,
     Map<String, String> headers = const {},
   }) : this(
-         Future.value(ApiResponse(body, statusCode, ApiHeaders.of(headers))),
+         Future.value(ApiResponse(body, rawResponseOf(statusCode, headers))),
        );
 
   ApiCall._(this._read);
@@ -69,7 +76,10 @@ class ApiDownload extends ApiCall<Uint8List> {
     Map<String, String> headers = const {},
   }) : this(
          Future.value(
-           ApiResponse(Stream.value(bytes), statusCode, ApiHeaders.of(headers)),
+           ApiResponse(
+             Stream.value(bytes),
+             rawResponseOf(statusCode, headers),
+           ),
          ),
        );
 
@@ -80,9 +90,9 @@ class ApiDownload extends ApiCall<Uint8List> {
   static Future<ApiResponse<Uint8List>> _collect(
     Future<ApiResponse<Stream<List<int>>>> streamed,
   ) async {
-    final ApiResponse(:body, :statusCode, :headers) = await streamed;
+    final ApiResponse(:body, :rawResponse) = await streamed;
     final bytes = BytesBuilder(copy: false);
     await body.forEach(bytes.add);
-    return ApiResponse(bytes.takeBytes(), statusCode, headers);
+    return ApiResponse(bytes.takeBytes(), rawResponse);
   }
 }

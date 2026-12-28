@@ -3,15 +3,15 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:raw_parts/raw_parts.dart';
+import 'package:all_of/all_of.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('LeafChoiceOneOf is written as JSON and read back', () {
-    final value = LeafChoiceOneOf();
+  test('CaretakerEmail is written as JSON and read back', () {
+    final value = CaretakerEmail(email: 'text', id: 'text');
 
     final json = jsonDecode(jsonEncode(value.toJson()));
 
-    expect(LeafChoiceOneOf.fromJson(json), value);
+    expect(CaretakerEmail.fromJson(json), value);
   });
 }

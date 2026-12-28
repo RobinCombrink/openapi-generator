@@ -21,7 +21,7 @@ interface class DefaultApi {
         '2XX': jsonBody(FooGetResponse.fromJson),
       },
       failures: {
-        'default': (answer) => FooGetOther(answer.response, jsonBody(FooGetResponse.fromJson)(answer)),
+        'default': (answer) => FooGetOther(answer.rawResponse, jsonBody(FooGetResponse.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -31,7 +31,7 @@ interface class DefaultApi {
 /// How `fooGet` can fail.
 sealed class FooGetException extends DocumentedApiException
     implements ApiExceptionWithBody<FooGetResponse> {
-  const FooGetException(super.response, this.body);
+  const FooGetException(super.rawResponse, this.body);
 
   @override
   final FooGetResponse body;
@@ -39,5 +39,5 @@ sealed class FooGetException extends DocumentedApiException
 
 /// Status `default`: response
 final class FooGetOther extends FooGetException {
-  const FooGetOther(super.response, super.body);
+  const FooGetOther(super.rawResponse, super.body);
 }

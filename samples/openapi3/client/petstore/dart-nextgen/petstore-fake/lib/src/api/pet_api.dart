@@ -32,7 +32,7 @@ interface class PetApi {
         '2XX': noBody,
       },
       failures: {
-        '405': (answer) => AddPetMethodNotAllowed(answer.response),
+        '405': (answer) => AddPetMethodNotAllowed(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -58,7 +58,7 @@ interface class PetApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => DeletePetBadRequest(answer.response),
+        '400': (answer) => DeletePetBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -86,7 +86,7 @@ interface class PetApi {
         '2XX': jsonBody(listOf(Pet.fromJson)),
       },
       failures: {
-        '400': (answer) => FindPetsByStatusBadRequest(answer.response),
+        '400': (answer) => FindPetsByStatusBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -115,7 +115,7 @@ interface class PetApi {
         '2XX': jsonBody(setOf(Pet.fromJson)),
       },
       failures: {
-        '400': (answer) => FindPetsByTagsBadRequest(answer.response),
+        '400': (answer) => FindPetsByTagsBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -138,8 +138,8 @@ interface class PetApi {
         '2XX': jsonBody(Pet.fromJson),
       },
       failures: {
-        '400': (answer) => GetPetByIdBadRequest(answer.response),
-        '404': (answer) => GetPetByIdNotFound(answer.response),
+        '400': (answer) => GetPetByIdBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => GetPetByIdNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -165,9 +165,9 @@ interface class PetApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => UpdatePetBadRequest(answer.response),
-        '404': (answer) => UpdatePetNotFound(answer.response),
-        '405': (answer) => UpdatePetMethodNotAllowed(answer.response),
+        '400': (answer) => UpdatePetBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => UpdatePetNotFound(answer.rawResponse, receivedBody(answer)),
+        '405': (answer) => UpdatePetMethodNotAllowed(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -191,7 +191,7 @@ interface class PetApi {
         '2XX': noBody,
       },
       failures: {
-        '405': (answer) => UpdatePetWithFormMethodNotAllowed(answer.response),
+        '405': (answer) => UpdatePetWithFormMethodNotAllowed(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -241,86 +241,114 @@ interface class PetApi {
 }
 
 /// How `addPet` can fail.
-sealed class AddPetException extends DocumentedApiException {
-  const AddPetException(super.response);
+sealed class AddPetException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const AddPetException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `405`: Invalid input
 final class AddPetMethodNotAllowed extends AddPetException {
-  const AddPetMethodNotAllowed(super.response);
+  const AddPetMethodNotAllowed(super.rawResponse, super.body);
 }
 
 /// How `deletePet` can fail.
-sealed class DeletePetException extends DocumentedApiException {
-  const DeletePetException(super.response);
+sealed class DeletePetException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const DeletePetException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid pet value
 final class DeletePetBadRequest extends DeletePetException {
-  const DeletePetBadRequest(super.response);
+  const DeletePetBadRequest(super.rawResponse, super.body);
 }
 
 /// How `findPetsByStatus` can fail.
-sealed class FindPetsByStatusException extends DocumentedApiException {
-  const FindPetsByStatusException(super.response);
+sealed class FindPetsByStatusException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const FindPetsByStatusException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid status value
 final class FindPetsByStatusBadRequest extends FindPetsByStatusException {
-  const FindPetsByStatusBadRequest(super.response);
+  const FindPetsByStatusBadRequest(super.rawResponse, super.body);
 }
 
 /// How `findPetsByTags` can fail.
-sealed class FindPetsByTagsException extends DocumentedApiException {
-  const FindPetsByTagsException(super.response);
+sealed class FindPetsByTagsException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const FindPetsByTagsException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid tag value
 final class FindPetsByTagsBadRequest extends FindPetsByTagsException {
-  const FindPetsByTagsBadRequest(super.response);
+  const FindPetsByTagsBadRequest(super.rawResponse, super.body);
 }
 
 /// How `getPetById` can fail.
-sealed class GetPetByIdException extends DocumentedApiException {
-  const GetPetByIdException(super.response);
+sealed class GetPetByIdException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const GetPetByIdException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid ID supplied
 final class GetPetByIdBadRequest extends GetPetByIdException {
-  const GetPetByIdBadRequest(super.response);
+  const GetPetByIdBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: Pet not found
 final class GetPetByIdNotFound extends GetPetByIdException {
-  const GetPetByIdNotFound(super.response);
+  const GetPetByIdNotFound(super.rawResponse, super.body);
 }
 
 /// How `updatePet` can fail.
-sealed class UpdatePetException extends DocumentedApiException {
-  const UpdatePetException(super.response);
+sealed class UpdatePetException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const UpdatePetException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid ID supplied
 final class UpdatePetBadRequest extends UpdatePetException {
-  const UpdatePetBadRequest(super.response);
+  const UpdatePetBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: Pet not found
 final class UpdatePetNotFound extends UpdatePetException {
-  const UpdatePetNotFound(super.response);
+  const UpdatePetNotFound(super.rawResponse, super.body);
 }
 
 /// Status `405`: Validation exception
 final class UpdatePetMethodNotAllowed extends UpdatePetException {
-  const UpdatePetMethodNotAllowed(super.response);
+  const UpdatePetMethodNotAllowed(super.rawResponse, super.body);
 }
 
 /// How `updatePetWithForm` can fail.
-sealed class UpdatePetWithFormException extends DocumentedApiException {
-  const UpdatePetWithFormException(super.response);
+sealed class UpdatePetWithFormException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const UpdatePetWithFormException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `405`: Invalid input
 final class UpdatePetWithFormMethodNotAllowed extends UpdatePetWithFormException {
-  const UpdatePetWithFormMethodNotAllowed(super.response);
+  const UpdatePetWithFormMethodNotAllowed(super.rawResponse, super.body);
 }

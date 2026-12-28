@@ -280,8 +280,8 @@ interface class AnonymousFakeApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => TestEnumParametersBadRequest(answer.response),
-        '404': (answer) => TestEnumParametersNotFound(answer.response),
+        '400': (answer) => TestEnumParametersBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => TestEnumParametersNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -470,8 +470,8 @@ interface class FakeApi extends AnonymousFakeApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => TestEndpointParametersBadRequest(answer.response),
-        '404': (answer) => TestEndpointParametersNotFound(answer.response),
+        '400': (answer) => TestEndpointParametersBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => TestEndpointParametersNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -518,7 +518,7 @@ interface class FakeApi extends AnonymousFakeApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => TestGroupParametersBadRequest(answer.response),
+        '400': (answer) => TestGroupParametersBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -526,41 +526,53 @@ interface class FakeApi extends AnonymousFakeApi {
 }
 
 /// How `testEndpointParameters` can fail.
-sealed class TestEndpointParametersException extends DocumentedApiException {
-  const TestEndpointParametersException(super.response);
+sealed class TestEndpointParametersException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const TestEndpointParametersException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid username supplied
 final class TestEndpointParametersBadRequest extends TestEndpointParametersException {
-  const TestEndpointParametersBadRequest(super.response);
+  const TestEndpointParametersBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: User not found
 final class TestEndpointParametersNotFound extends TestEndpointParametersException {
-  const TestEndpointParametersNotFound(super.response);
+  const TestEndpointParametersNotFound(super.rawResponse, super.body);
 }
 
 /// How `testEnumParameters` can fail.
-sealed class TestEnumParametersException extends DocumentedApiException {
-  const TestEnumParametersException(super.response);
+sealed class TestEnumParametersException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const TestEnumParametersException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid request
 final class TestEnumParametersBadRequest extends TestEnumParametersException {
-  const TestEnumParametersBadRequest(super.response);
+  const TestEnumParametersBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: Not found
 final class TestEnumParametersNotFound extends TestEnumParametersException {
-  const TestEnumParametersNotFound(super.response);
+  const TestEnumParametersNotFound(super.rawResponse, super.body);
 }
 
 /// How `testGroupParameters` can fail.
-sealed class TestGroupParametersException extends DocumentedApiException {
-  const TestGroupParametersException(super.response);
+sealed class TestGroupParametersException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const TestGroupParametersException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Something wrong
 final class TestGroupParametersBadRequest extends TestGroupParametersException {
-  const TestGroupParametersBadRequest(super.response);
+  const TestGroupParametersBadRequest(super.rawResponse, super.body);
 }

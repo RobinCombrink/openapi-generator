@@ -26,7 +26,7 @@ interface class UsersApi {
         '2XX': jsonBody(User.fromJson),
       },
       failures: {
-        '429': (answer) => GetUserTooManyRequests(answer.response, jsonBody(User.fromJson)(answer)),
+        '429': (answer) => GetUserTooManyRequests(answer.rawResponse, jsonBody(User.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -51,7 +51,7 @@ interface class UsersApi {
 /// How `getUser` can fail.
 sealed class GetUserException extends DocumentedApiException
     implements ApiExceptionWithBody<User> {
-  const GetUserException(super.response, this.body);
+  const GetUserException(super.rawResponse, this.body);
 
   @override
   final User body;
@@ -59,5 +59,5 @@ sealed class GetUserException extends DocumentedApiException
 
 /// Status `429`: Too many calls
 final class GetUserTooManyRequests extends GetUserException {
-  const GetUserTooManyRequests(super.response, super.body);
+  const GetUserTooManyRequests(super.rawResponse, super.body);
 }

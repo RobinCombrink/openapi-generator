@@ -13,5 +13,7 @@ part 'model/ageless_person.dart';
 part 'model/email.dart';
 part 'model/phone.dart';
 part 'model/contact.dart';
+part 'model/caretaker.dart';
 part 'model/contact_email.dart';
 part 'model/contact_phone.dart';
+part 'model/caretaker_email.dart';

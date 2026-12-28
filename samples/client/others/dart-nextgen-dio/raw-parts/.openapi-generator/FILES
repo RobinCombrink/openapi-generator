@@ -2,13 +2,11 @@
 README.md
 analysis_options.yaml
 doc/Leaf.md
-doc/LeafChoiceOneOf.md
 doc/RawApi.md
 lib/raw_parts.dart
 lib/src/api/raw_api.dart
 lib/src/credentials.dart
 lib/src/model/leaf.dart
-lib/src/model/leaf_choice_one_of.dart
 lib/src/models.dart
 lib/src/runtime/api_call.dart
 lib/src/runtime/api_client.dart
@@ -25,6 +23,5 @@ lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
 test/client_for.dart
-test/leaf_choice_one_of_test.dart
 test/leaf_test.dart
 test/raw_api_test.dart

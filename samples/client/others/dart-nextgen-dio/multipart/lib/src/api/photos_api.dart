@@ -22,7 +22,7 @@ interface class PhotosApi {
         '2XX': noBody,
       },
       failures: {
-        '503': (answer) => AddPhotoServiceUnavailable(answer.response),
+        '503': (answer) => AddPhotoServiceUnavailable(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -30,11 +30,15 @@ interface class PhotosApi {
 }
 
 /// How `addPhoto` can fail.
-sealed class AddPhotoException extends DocumentedApiException {
-  const AddPhotoException(super.response);
+sealed class AddPhotoException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const AddPhotoException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `503`: Busy
 final class AddPhotoServiceUnavailable extends AddPhotoException {
-  const AddPhotoServiceUnavailable(super.response);
+  const AddPhotoServiceUnavailable(super.rawResponse, super.body);
 }

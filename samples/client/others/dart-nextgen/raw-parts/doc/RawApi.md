@@ -7,7 +7,7 @@ Method | Request | Description
 [`misplacedStyle`](#misplacedstyle) | `GET /misplaced-style` | 
 [`noBrackets`](#nobrackets) | `GET /no-brackets` | 
 [`readEvents`](#readevents) | `GET /events` | 
-[`readMissing`](#readmissing) | `GET /missing` | 
+[`readOdd`](#readodd) | `GET /odd` | 
 [`sendMixed`](#sendmixed) | `POST /mixed` | 
 [`sendXml`](#sendxml) | `POST /xml` | 
 [`singleValue`](#singlevalue) | `GET /single-value` | 
@@ -54,17 +54,15 @@ Status | Body | Description
 --- | --- | ---
 200 | `Uint8List` | The events
 
-## readMissing
+## readOdd
 
 ```dart
-ApiCall<Object?> readMissing({Future<void>? abortTrigger})
+ApiCall<Object?> readOdd({Future<void>? abortTrigger})
 ```
-
-The answer is the JSON as it stands, since the document lacks `#/components/schemas/Nowhere`.
 
 Status | Body | Description
 --- | --- | ---
-200 | `Object?` | Nothing the document has
+200 | `Object?` | A type that does not exist
 
 ## sendMixed
 

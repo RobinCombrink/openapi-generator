@@ -65,6 +65,19 @@ final class WithoutRedirects extends http.BaseClient {
 }
 ```
 
+### Read what only the HTTP client knows
+
+`rawResponse` is the client's own answer, on a success and on an
+`ApiException` alike. This reads the address a followed redirect ended at.
+
+```dart
+Future<Uri?> addressAnswering(ApiCall<Object?> call) async =>
+    switch ((await call.response).rawResponse) {
+      http.BaseResponseWithUrl(:final url) => url,
+      _ => null,
+    };
+```
+
 ### Refresh a credential after `401`
 
 A credential's callback is read for every request, so the next request has the
@@ -142,7 +155,7 @@ Class | Method | Request
 [RawApi](doc/RawApi.md) | `misplacedStyle` | `GET /misplaced-style`
 [RawApi](doc/RawApi.md) | `noBrackets` | `GET /no-brackets`
 [RawApi](doc/RawApi.md) | `readEvents` | `GET /events`
-[RawApi](doc/RawApi.md) | `readMissing` | `GET /missing`
+[RawApi](doc/RawApi.md) | `readOdd` | `GET /odd`
 [RawApi](doc/RawApi.md) | `sendMixed` | `POST /mixed`
 [RawApi](doc/RawApi.md) | `sendXml` | `POST /xml`
 [RawApi](doc/RawApi.md) | `singleValue` | `GET /single-value`
@@ -152,4 +165,3 @@ Class | Method | Request
 ## Models
 
 - [Leaf](doc/Leaf.md)
-- [LeafChoiceOneOf](doc/LeafChoiceOneOf.md)

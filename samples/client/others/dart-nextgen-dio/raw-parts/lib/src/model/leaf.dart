@@ -7,7 +7,6 @@ final class Leaf {
     this.next,
     this.both,
     this.odd,
-    this.choice,
   });
 
   factory Leaf.fromJson(Object? json) {
@@ -17,7 +16,6 @@ final class Leaf {
       next: reader.optional<Object?>('next', decodeJson),
       both: reader.optional<Object?>('both', decodeJson),
       odd: reader.optional<Object?>('odd', decodeJson),
-      choice: reader.optional<Object?>('choice', decodeJson),
     );
   }
 
@@ -32,21 +30,16 @@ final class Leaf {
   /// This is the JSON as it stands, since the document gives a type that does not exist.
   final Object? odd;
 
-  /// This is the JSON as it stands, since it gives fields to a choice that is not always an object.
-  final Object? choice;
-
   Leaf copyWith({
     Optional<String?> name = const Absent(),
     Optional<Object?> next = const Absent(),
     Optional<Object?> both = const Absent(),
     Optional<Object?> odd = const Absent(),
-    Optional<Object?> choice = const Absent(),
   }) => Leaf(
     name: switch (name) { Present(:final value) => value, Absent() => this.name },
     next: switch (next) { Present(:final value) => value, Absent() => this.next },
     both: switch (both) { Present(:final value) => value, Absent() => this.both },
     odd: switch (odd) { Present(:final value) => value, Absent() => this.odd },
-    choice: switch (choice) { Present(:final value) => value, Absent() => this.choice },
   );
 
   Map<String, Object?> toJson() => {
@@ -54,7 +47,6 @@ final class Leaf {
     'next': ?next,
     'both': ?both,
     'odd': ?odd,
-    'choice': ?choice,
   };
 
   @override
@@ -63,12 +55,11 @@ final class Leaf {
       other.name == name &&
       deepEquality.equals(other.next, next) &&
       deepEquality.equals(other.both, both) &&
-      deepEquality.equals(other.odd, odd) &&
-      deepEquality.equals(other.choice, choice);
+      deepEquality.equals(other.odd, odd);
 
   @override
-  int get hashCode => Object.hash(name, deepEquality.hash(next), deepEquality.hash(both), deepEquality.hash(odd), deepEquality.hash(choice));
+  int get hashCode => Object.hash(name, deepEquality.hash(next), deepEquality.hash(both), deepEquality.hash(odd));
 
   @override
-  String toString() => 'Leaf(name: $name, next: $next, both: $both, odd: $odd, choice: $choice)';
+  String toString() => 'Leaf(name: $name, next: $next, both: $both, odd: $odd)';
 }

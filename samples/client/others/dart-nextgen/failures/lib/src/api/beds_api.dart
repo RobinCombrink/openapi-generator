@@ -22,8 +22,8 @@ interface class BedsApi {
         '2XX': noBody,
       },
       failures: {
-        '404': (answer) => DeleteBedNotFound(answer.response, jsonBody(Fault.fromJson)(answer)),
-        '409': (answer) => DeleteBedConflict(answer.response, jsonBody(Fault.fromJson)(answer)),
+        '404': (answer) => DeleteBedNotFound(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
+        '409': (answer) => DeleteBedConflict(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -41,8 +41,8 @@ interface class BedsApi {
         '2XX': jsonBody(Bed.fromJson),
       },
       failures: {
-        '404': (answer) => GetBedNotFound(answer.response, jsonBody(Fault.fromJson)(answer)),
-        '410': (answer) => GetBedGone(answer.response),
+        '404': (answer) => GetBedNotFound(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
+        '410': (answer) => GetBedGone(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -60,7 +60,7 @@ interface class BedsApi {
         '2XX': jsonBody(Bed.fromJson),
       },
       failures: {
-        '303': (answer) => GetLatestSeeOther(answer.response),
+        '303': (answer) => GetLatestSeeOther(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -78,9 +78,9 @@ interface class BedsApi {
         '2XX': jsonBody(Bed.fromJson),
       },
       failures: {
-        '402': (answer) => RentBedPaymentRequired(answer.response, jsonBody(Fault.fromJson)(answer)),
-        '4XX': (answer) => RentBedClientFailure(answer.response),
-        'default': (answer) => RentBedOther(answer.response, jsonBody(Fault.fromJson)(answer)),
+        '402': (answer) => RentBedPaymentRequired(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
+        '4XX': (answer) => RentBedClientFailure(answer.rawResponse, receivedBody(answer)),
+        'default': (answer) => RentBedOther(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -90,7 +90,7 @@ interface class BedsApi {
 /// How `deleteBed` can fail.
 sealed class DeleteBedException extends DocumentedApiException
     implements ApiExceptionWithBody<Fault> {
-  const DeleteBedException(super.response, this.body);
+  const DeleteBedException(super.rawResponse, this.body);
 
   @override
   final Fault body;
@@ -98,68 +98,80 @@ sealed class DeleteBedException extends DocumentedApiException
 
 /// Status `404`: No such bed
 final class DeleteBedNotFound extends DeleteBedException {
-  const DeleteBedNotFound(super.response, super.body);
+  const DeleteBedNotFound(super.rawResponse, super.body);
 }
 
 /// Status `409`: In use
 final class DeleteBedConflict extends DeleteBedException {
-  const DeleteBedConflict(super.response, super.body);
+  const DeleteBedConflict(super.rawResponse, super.body);
 }
 
 /// How `getBed` can fail.
 sealed class GetBedException extends DocumentedApiException {
-  const GetBedException(super.response);
+  const GetBedException(super.rawResponse);
 }
 
 /// Status `404`: No such bed
 final class GetBedNotFound extends GetBedException
     implements ApiExceptionWithBody<Fault> {
-  const GetBedNotFound(super.response, this.body);
+  const GetBedNotFound(super.rawResponse, this.body);
 
   @override
   final Fault body;
 }
 
 /// Status `410`: Dug over
-final class GetBedGone extends GetBedException {
-  const GetBedGone(super.response);
+final class GetBedGone extends GetBedException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const GetBedGone(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// How `getLatest` can fail.
-sealed class GetLatestException extends DocumentedApiException {
-  const GetLatestException(super.response);
+sealed class GetLatestException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const GetLatestException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `303`: The bed is elsewhere
 ///
 /// The HTTP client usually follows a redirect unseen, and this is thrown only where it does not.
 final class GetLatestSeeOther extends GetLatestException {
-  const GetLatestSeeOther(super.response);
+  const GetLatestSeeOther(super.rawResponse, super.body);
 }
 
 /// How `rentBed` can fail.
 sealed class RentBedException extends DocumentedApiException {
-  const RentBedException(super.response);
+  const RentBedException(super.rawResponse);
 }
 
 /// Status `402`: Not paid
 final class RentBedPaymentRequired extends RentBedException
     implements ApiExceptionWithBody<Fault> {
-  const RentBedPaymentRequired(super.response, this.body);
+  const RentBedPaymentRequired(super.rawResponse, this.body);
 
   @override
   final Fault body;
 }
 
 /// Status `4XX`: Refused
-final class RentBedClientFailure extends RentBedException {
-  const RentBedClientFailure(super.response);
+final class RentBedClientFailure extends RentBedException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const RentBedClientFailure(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `default`: Anything else
 final class RentBedOther extends RentBedException
     implements ApiExceptionWithBody<Fault> {
-  const RentBedOther(super.response, this.body);
+  const RentBedOther(super.rawResponse, this.body);
 
   @override
   final Fault body;

@@ -28,7 +28,7 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        'default': (answer) => CreateUserOther(answer.response),
+        'default': (answer) => CreateUserOther(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -50,7 +50,7 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        'default': (answer) => CreateUsersWithArrayInputOther(answer.response),
+        'default': (answer) => CreateUsersWithArrayInputOther(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -72,7 +72,7 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        'default': (answer) => CreateUsersWithListInputOther(answer.response),
+        'default': (answer) => CreateUsersWithListInputOther(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -95,8 +95,8 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => DeleteUserBadRequest(answer.response),
-        '404': (answer) => DeleteUserNotFound(answer.response),
+        '400': (answer) => DeleteUserBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => DeleteUserNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -117,8 +117,8 @@ interface class UserApi {
         '2XX': jsonBody(User.fromJson),
       },
       failures: {
-        '400': (answer) => GetUserByNameBadRequest(answer.response),
-        '404': (answer) => GetUserByNameNotFound(answer.response),
+        '400': (answer) => GetUserByNameBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => GetUserByNameNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -149,7 +149,7 @@ interface class UserApi {
         '2XX': jsonBody(decodeString),
       },
       failures: {
-        '400': (answer) => LoginUserBadRequest(answer.response),
+        '400': (answer) => LoginUserBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -168,7 +168,7 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        'default': (answer) => LogoutUserOther(answer.response),
+        'default': (answer) => LogoutUserOther(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -194,8 +194,8 @@ interface class UserApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => UpdateUserBadRequest(answer.response),
-        '404': (answer) => UpdateUserNotFound(answer.response),
+        '400': (answer) => UpdateUserBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => UpdateUserNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -203,96 +203,128 @@ interface class UserApi {
 }
 
 /// How `createUser` can fail.
-sealed class CreateUserException extends DocumentedApiException {
-  const CreateUserException(super.response);
+sealed class CreateUserException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const CreateUserException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `default`: successful operation
 final class CreateUserOther extends CreateUserException {
-  const CreateUserOther(super.response);
+  const CreateUserOther(super.rawResponse, super.body);
 }
 
 /// How `createUsersWithArrayInput` can fail.
-sealed class CreateUsersWithArrayInputException extends DocumentedApiException {
-  const CreateUsersWithArrayInputException(super.response);
+sealed class CreateUsersWithArrayInputException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const CreateUsersWithArrayInputException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `default`: successful operation
 final class CreateUsersWithArrayInputOther extends CreateUsersWithArrayInputException {
-  const CreateUsersWithArrayInputOther(super.response);
+  const CreateUsersWithArrayInputOther(super.rawResponse, super.body);
 }
 
 /// How `createUsersWithListInput` can fail.
-sealed class CreateUsersWithListInputException extends DocumentedApiException {
-  const CreateUsersWithListInputException(super.response);
+sealed class CreateUsersWithListInputException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const CreateUsersWithListInputException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `default`: successful operation
 final class CreateUsersWithListInputOther extends CreateUsersWithListInputException {
-  const CreateUsersWithListInputOther(super.response);
+  const CreateUsersWithListInputOther(super.rawResponse, super.body);
 }
 
 /// How `deleteUser` can fail.
-sealed class DeleteUserException extends DocumentedApiException {
-  const DeleteUserException(super.response);
+sealed class DeleteUserException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const DeleteUserException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid username supplied
 final class DeleteUserBadRequest extends DeleteUserException {
-  const DeleteUserBadRequest(super.response);
+  const DeleteUserBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: User not found
 final class DeleteUserNotFound extends DeleteUserException {
-  const DeleteUserNotFound(super.response);
+  const DeleteUserNotFound(super.rawResponse, super.body);
 }
 
 /// How `getUserByName` can fail.
-sealed class GetUserByNameException extends DocumentedApiException {
-  const GetUserByNameException(super.response);
+sealed class GetUserByNameException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const GetUserByNameException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid username supplied
 final class GetUserByNameBadRequest extends GetUserByNameException {
-  const GetUserByNameBadRequest(super.response);
+  const GetUserByNameBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: User not found
 final class GetUserByNameNotFound extends GetUserByNameException {
-  const GetUserByNameNotFound(super.response);
+  const GetUserByNameNotFound(super.rawResponse, super.body);
 }
 
 /// How `loginUser` can fail.
-sealed class LoginUserException extends DocumentedApiException {
-  const LoginUserException(super.response);
+sealed class LoginUserException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const LoginUserException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid username/password supplied
 final class LoginUserBadRequest extends LoginUserException {
-  const LoginUserBadRequest(super.response);
+  const LoginUserBadRequest(super.rawResponse, super.body);
 }
 
 /// How `logoutUser` can fail.
-sealed class LogoutUserException extends DocumentedApiException {
-  const LogoutUserException(super.response);
+sealed class LogoutUserException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const LogoutUserException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `default`: successful operation
 final class LogoutUserOther extends LogoutUserException {
-  const LogoutUserOther(super.response);
+  const LogoutUserOther(super.rawResponse, super.body);
 }
 
 /// How `updateUser` can fail.
-sealed class UpdateUserException extends DocumentedApiException {
-  const UpdateUserException(super.response);
+sealed class UpdateUserException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const UpdateUserException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid user supplied
 final class UpdateUserBadRequest extends UpdateUserException {
-  const UpdateUserBadRequest(super.response);
+  const UpdateUserBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: User not found
 final class UpdateUserNotFound extends UpdateUserException {
-  const UpdateUserNotFound(super.response);
+  const UpdateUserNotFound(super.rawResponse, super.body);
 }

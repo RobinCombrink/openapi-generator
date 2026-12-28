@@ -27,8 +27,8 @@ interface class AnonymousStoreApi {
         '2XX': noBody,
       },
       failures: {
-        '400': (answer) => DeleteOrderBadRequest(answer.response),
-        '404': (answer) => DeleteOrderNotFound(answer.response),
+        '400': (answer) => DeleteOrderBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => DeleteOrderNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -51,8 +51,8 @@ interface class AnonymousStoreApi {
         '2XX': jsonBody(Order.fromJson),
       },
       failures: {
-        '400': (answer) => GetOrderByIdBadRequest(answer.response),
-        '404': (answer) => GetOrderByIdNotFound(answer.response),
+        '400': (answer) => GetOrderByIdBadRequest(answer.rawResponse, receivedBody(answer)),
+        '404': (answer) => GetOrderByIdNotFound(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -74,7 +74,7 @@ interface class AnonymousStoreApi {
         '2XX': jsonBody(Order.fromJson),
       },
       failures: {
-        '400': (answer) => PlaceOrderBadRequest(answer.response),
+        '400': (answer) => PlaceOrderBadRequest(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -107,33 +107,41 @@ interface class StoreApi extends AnonymousStoreApi {
 }
 
 /// How `deleteOrder` can fail.
-sealed class DeleteOrderException extends DocumentedApiException {
-  const DeleteOrderException(super.response);
+sealed class DeleteOrderException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const DeleteOrderException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid ID supplied
 final class DeleteOrderBadRequest extends DeleteOrderException {
-  const DeleteOrderBadRequest(super.response);
+  const DeleteOrderBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: Order not found
 final class DeleteOrderNotFound extends DeleteOrderException {
-  const DeleteOrderNotFound(super.response);
+  const DeleteOrderNotFound(super.rawResponse, super.body);
 }
 
 /// How `getOrderById` can fail.
-sealed class GetOrderByIdException extends DocumentedApiException {
-  const GetOrderByIdException(super.response);
+sealed class GetOrderByIdException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const GetOrderByIdException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid ID supplied
 final class GetOrderByIdBadRequest extends GetOrderByIdException {
-  const GetOrderByIdBadRequest(super.response);
+  const GetOrderByIdBadRequest(super.rawResponse, super.body);
 }
 
 /// Status `404`: Order not found
 final class GetOrderByIdNotFound extends GetOrderByIdException {
-  const GetOrderByIdNotFound(super.response);
+  const GetOrderByIdNotFound(super.rawResponse, super.body);
 }
 
 /// What the document allows in the parameters of `getOrderById`.
@@ -142,11 +150,15 @@ abstract final class GetOrderByIdLimits {
 }
 
 /// How `placeOrder` can fail.
-sealed class PlaceOrderException extends DocumentedApiException {
-  const PlaceOrderException(super.response);
+sealed class PlaceOrderException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const PlaceOrderException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `400`: Invalid Order
 final class PlaceOrderBadRequest extends PlaceOrderException {
-  const PlaceOrderBadRequest(super.response);
+  const PlaceOrderBadRequest(super.rawResponse, super.body);
 }

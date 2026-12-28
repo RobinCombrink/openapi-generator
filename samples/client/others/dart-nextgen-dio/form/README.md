@@ -76,6 +76,16 @@ another host.
 Dio withoutRedirects() => Dio(BaseOptions(followRedirects: false));
 ```
 
+### Read what only the HTTP client knows
+
+`rawResponse` is the client's own answer, on a success and on an
+`ApiException` alike. This reads the address a followed redirect ended at.
+
+```dart
+Future<Uri> addressAnswering(ApiCall<Object?> call) async =>
+    (await call.response).rawResponse.realUri;
+```
+
 ### Refresh a credential after `401`
 
 A credential's callback is read for every request, so the next request has the

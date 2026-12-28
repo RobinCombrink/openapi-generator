@@ -166,13 +166,12 @@ interface class RawApi extends AnonymousRawApi {
 
   final Odd _odd;
 
-  /// The answer is the JSON as it stands, since the document lacks `#/components/schemas/Nowhere`.
-  ApiCall<Object?> readMissing({
+  ApiCall<Object?> readOdd({
     Future<void>? abortTrigger,
   }) => _client.send(
     () => ApiRequest(
       'GET',
-      '/missing',
+      '/odd',
       accept: 'application/json',
       credentials: [_odd],
       successes: {

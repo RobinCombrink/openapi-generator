@@ -25,6 +25,15 @@ ApiHeaders headersOf(RawResponse response) => ApiHeaders.of({
     key: value.join(', '),
 });
 
+RawResponse rawResponseOf(int statusCode, Map<String, String> headers) =>
+    Response(
+      requestOptions: RequestOptions(),
+      statusCode: statusCode,
+      headers: Headers.fromMap({
+        for (final MapEntry(:key, :value) in headers.entries) key: [value],
+      }),
+    );
+
 /// Where requests go, and the HTTP client they go through. The app closes the
 /// client.
 ///
@@ -49,11 +58,7 @@ extension SendRequest on ApiClient {
       request,
       request.isAnsweredInJson ? ResponseType.json : ResponseType.bytes,
     );
-    return ApiResponse(
-      request.decode(_DioAnswer(response)),
-      statusCodeOf(response),
-      headersOf(response),
-    );
+    return ApiResponse(request.decode(_DioAnswer(response)), response);
   }
 
   Future<ApiResponse<Stream<List<int>>>> _open(
@@ -73,7 +78,7 @@ extension SendRequest on ApiClient {
         throw failure;
       }
     }
-    return ApiResponse(body, statusCodeOf(response), headersOf(response));
+    return ApiResponse(body, response);
   }
 
   Future<ApiRequest<T>> _describe<T>(
@@ -131,9 +136,12 @@ extension SendRequest on ApiClient {
       return await _dio.fetch<Object?>(sent);
     } on DioException catch (exception) {
       if (exception.error case final FormatException cause) {
+        final response =
+            exception.response ??
+            Response<Object?>(requestOptions: exception.requestOptions);
         throw UndecodableBodyException(
-          exception.response ??
-              Response(requestOptions: exception.requestOptions),
+          response,
+          receivedBody(_DioAnswer(response)),
           cause,
         );
       }
@@ -192,20 +200,20 @@ extension SendRequest on ApiClient {
 }
 
 final class _DioAnswer implements ReceivedAnswer {
-  const _DioAnswer(this.response);
+  const _DioAnswer(this.rawResponse);
 
   @override
-  final RawResponse response;
+  final RawResponse rawResponse;
 
   @override
-  int get statusCode => statusCodeOf(response);
+  int get statusCode => statusCodeOf(rawResponse);
 
   @override
-  ApiHeaders get headers => headersOf(response);
+  ApiHeaders get headers => headersOf(rawResponse);
 
   /// Dio has decoded a body whose type is JSON already, and no other.
   @override
-  Object? get json => switch (response.data) {
+  Object? get json => switch (rawResponse.data) {
     final Uint8List bytes => jsonDecode(utf8.decode(bytes)),
     final String text
         when !Transformer.isJsonMimeType(_contentType) || text.isEmpty =>
@@ -214,7 +222,7 @@ final class _DioAnswer implements ReceivedAnswer {
   };
 
   @override
-  String get text => switch (response.data) {
+  String get text => switch (rawResponse.data) {
     final Uint8List bytes => decodeText(bytes, _contentType),
     final String text => text,
     null => '',
@@ -222,11 +230,11 @@ final class _DioAnswer implements ReceivedAnswer {
   };
 
   @override
-  Uint8List get bytes => switch (response.data) {
+  Uint8List get bytes => switch (rawResponse.data) {
     final Uint8List bytes => bytes,
     _ => utf8.encode(text),
   };
 
   String? get _contentType =>
-      response.headers.value(Headers.contentTypeHeader);
+      rawResponse.headers.value(Headers.contentTypeHeader);
 }

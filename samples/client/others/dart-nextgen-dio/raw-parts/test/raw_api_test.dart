@@ -65,9 +65,9 @@ void main() {
     expect(methods, ['GET']);
   });
 
-  test('readMissing sends GET and throws what the service answers', () async {
+  test('readOdd sends GET and throws what the service answers', () async {
     await expectLater(
-      api.readMissing(),
+      api.readOdd(),
       throwsA(isA<ApiException>()),
     );
 

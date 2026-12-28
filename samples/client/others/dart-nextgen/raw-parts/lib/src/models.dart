@@ -3,4 +3,3 @@
 import 'runtime/runtime.dart';
 
 part 'model/leaf.dart';
-part 'model/leaf_choice_one_of.dart';

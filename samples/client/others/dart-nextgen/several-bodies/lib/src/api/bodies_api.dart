@@ -22,7 +22,7 @@ interface class BodiesApi {
         '202': (answer) => CreateReportAccepted(jsonBody(Queued.fromJson)(answer)),
       },
       failures: {
-        '409': (answer) => CreateReportConflict(answer.response),
+        '409': (answer) => CreateReportConflict(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -40,7 +40,7 @@ interface class BodiesApi {
         '2XX': jsonBody(Commit.fromJson),
       },
       failures: {
-        '404': (answer) => GetCommitNotFound(answer.response, jsonBody(Queued.fromJson)(answer)),
+        '404': (answer) => GetCommitNotFound(answer.rawResponse, jsonBody(Queued.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -59,7 +59,7 @@ interface class BodiesApi {
         '2XX': textBody,
       },
       failures: {
-        '404': (answer) => GetCommitNotFound(answer.response, jsonBody(Queued.fromJson)(answer)),
+        '404': (answer) => GetCommitNotFound(answer.rawResponse, jsonBody(Queued.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -132,19 +132,23 @@ final class CreateReportAccepted implements CreateReportSuccess {
 }
 
 /// How `createReport` can fail.
-sealed class CreateReportException extends DocumentedApiException {
-  const CreateReportException(super.response);
+sealed class CreateReportException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const CreateReportException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `409`: Already running
 final class CreateReportConflict extends CreateReportException {
-  const CreateReportConflict(super.response);
+  const CreateReportConflict(super.rawResponse, super.body);
 }
 
 /// How `getCommit` can fail.
 sealed class GetCommitException extends DocumentedApiException
     implements ApiExceptionWithBody<Queued> {
-  const GetCommitException(super.response, this.body);
+  const GetCommitException(super.rawResponse, this.body);
 
   @override
   final Queued body;
@@ -152,5 +156,5 @@ sealed class GetCommitException extends DocumentedApiException
 
 /// Status `404`: No commit
 final class GetCommitNotFound extends GetCommitException {
-  const GetCommitNotFound(super.response, super.body);
+  const GetCommitNotFound(super.rawResponse, super.body);
 }

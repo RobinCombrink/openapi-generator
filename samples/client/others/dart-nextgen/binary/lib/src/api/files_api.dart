@@ -52,7 +52,7 @@ interface class FilesApi {
         '2XX': bytesBody,
       },
       failures: {
-        '404': (answer) => GetReportNotFound(answer.response, jsonBody(Fault.fromJson)(answer)),
+        '404': (answer) => GetReportNotFound(answer.rawResponse, jsonBody(Fault.fromJson)(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -94,7 +94,7 @@ interface class FilesApi {
 /// How `getReport` can fail.
 sealed class GetReportException extends DocumentedApiException
     implements ApiExceptionWithBody<Fault> {
-  const GetReportException(super.response, this.body);
+  const GetReportException(super.rawResponse, this.body);
 
   @override
   final Fault body;
@@ -102,5 +102,5 @@ sealed class GetReportException extends DocumentedApiException
 
 /// Status `404`: No report
 final class GetReportNotFound extends GetReportException {
-  const GetReportNotFound(super.response, super.body);
+  const GetReportNotFound(super.rawResponse, super.body);
 }

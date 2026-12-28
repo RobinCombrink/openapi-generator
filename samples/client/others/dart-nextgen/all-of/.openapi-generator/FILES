@@ -2,6 +2,8 @@
 README.md
 analysis_options.yaml
 doc/AgelessPerson.md
+doc/Caretaker.md
+doc/CaretakerEmail.md
 doc/Chainsaw.md
 doc/Contact.md
 doc/ContactEmail.md
@@ -17,6 +19,8 @@ doc/Tool.md
 lib/all_of.dart
 lib/src/credentials.dart
 lib/src/model/ageless_person.dart
+lib/src/model/caretaker.dart
+lib/src/model/caretaker_email.dart
 lib/src/model/chainsaw.dart
 lib/src/model/contact.dart
 lib/src/model/contact_email.dart
@@ -45,6 +49,8 @@ lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
 test/ageless_person_test.dart
+test/caretaker_email_test.dart
+test/caretaker_test.dart
 test/chainsaw_test.dart
 test/client_for.dart
 test/contact_email_test.dart

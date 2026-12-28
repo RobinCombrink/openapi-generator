@@ -53,7 +53,7 @@ interface class PlantsApi {
         '2XX': jsonBody(Plant.fromJson),
       },
       failures: {
-        '409': (answer) => ReplacePlantConflict(answer.response),
+        '409': (answer) => ReplacePlantConflict(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
@@ -61,11 +61,15 @@ interface class PlantsApi {
 }
 
 /// How `replacePlant` can fail.
-sealed class ReplacePlantException extends DocumentedApiException {
-  const ReplacePlantException(super.response);
+sealed class ReplacePlantException extends DocumentedApiException
+    implements ApiExceptionWithBody<ReceivedBody> {
+  const ReplacePlantException(super.rawResponse, this.body);
+
+  @override
+  final ReceivedBody body;
 }
 
 /// Status `409`: Changed meanwhile
 final class ReplacePlantConflict extends ReplacePlantException {
-  const ReplacePlantConflict(super.response);
+  const ReplacePlantConflict(super.rawResponse, super.body);
 }

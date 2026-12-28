@@ -23,7 +23,7 @@ interface class AdminApi {
         '2XX': jsonBody(Plant.fromJson),
       },
       failures: {
-        '409': (answer) => ReplacePlantConflict(answer.response),
+        '409': (answer) => ReplacePlantConflict(answer.rawResponse, receivedBody(answer)),
       },
       abortTrigger: abortTrigger,
     ),
