@@ -48,12 +48,12 @@ paths:
       tags: [raw]
       operationId: readEvents
       responses: {'200': {description: The events, content: {text/event-stream: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
-  /missing:
+  /odd:
     get:
       tags: [raw]
-      operationId: readMissing
+      operationId: readOdd
       security: [{odd: []}]
-      responses: {'200': {description: Nothing the document has, content: {application/json: {schema: {$ref: '#/components/schemas/Nowhere'}}}}}
+      responses: {'200': {description: A type that does not exist, content: {application/json: {schema: {type: colour}}}}}
 components:
   securitySchemes:
     odd: {type: handshake}

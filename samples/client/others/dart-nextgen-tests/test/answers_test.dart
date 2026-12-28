@@ -97,7 +97,7 @@ void main() {
     );
 
     // when
-    final Object? answer = await api.readMissing();
+    final Object? answer = await api.readOdd();
 
     // then
     expect(answer, [1, 'two']);

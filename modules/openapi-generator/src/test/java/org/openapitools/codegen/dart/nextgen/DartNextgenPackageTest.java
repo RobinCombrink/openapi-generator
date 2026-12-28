@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -49,7 +50,8 @@ public class DartNextgenPackageTest {
                 .collect(Collectors.toList());
 
         // when
-        List<String> warned = withoutValidation("raw-parts").getDocument().getRawParts().stream()
+        List<String> warned = Stream.of("raw-parts", "missing-schema")
+                .flatMap(feature -> withoutValidation(feature).getDocument().getRawParts().stream())
                 .map(DartNextgenPackageTest::withoutSubject)
                 .distinct()
                 .collect(Collectors.toList());
