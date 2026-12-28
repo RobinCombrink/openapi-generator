@@ -40,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -60,11 +61,11 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String DOCUMENT = "document";
     private static final String API = "dartApi";
     private static final String MODEL = "dartModel";
+    private static final String AUTHOR = "author";
+    private static final String SOURCE_PATH = "sourcePath";
     private static final List<String> OPTIONS_LEFT_OUT = List.of(
-            PUB_LIBRARY, USE_ENUM_EXTENSION, PUB_AUTHOR, PUB_AUTHOR_EMAIL, CodegenConstants.SOURCE_FOLDER,
-            CodegenConstants.SORT_PARAMS_BY_REQUIRED_FLAG, CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG,
-            CodegenConstants.ENSURE_UNIQUE_PARAMS, CodegenConstants.PREPEND_FORM_OR_BODY_PARAMETERS, CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR,
-            CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT);
+            CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR, CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT);
+    private static final List<String> SHOWN_ONLY_WHERE_GIVEN = List.of(PUB_LIBRARY, PUB_AUTHOR, PUB_AUTHOR_EMAIL);
 
     private final Logger LOGGER = LoggerFactory.getLogger(DartNextgenClientCodegen.class);
 
@@ -101,6 +102,11 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         setLibrary(HTTP_LIBRARY);
         setDefault(USE_OPTIONAL, "true");
         setDefault(PATCH_ONLY, "true");
+        setDefault(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "false");
+        SHOWN_ONLY_WHERE_GIVEN.forEach(name -> setDefault(name, null));
+        describe(PUB_LIBRARY, "Name in the library directive of the package's main file");
+        describe(PUB_AUTHOR, "Author named in the generated README");
+        describe(PUB_AUTHOR_EMAIL, "Email address of the author in the generated README");
         addSwitch(ONE_OF_UNKNOWN_DEFAULT_CASE,
                 "Read a oneOf value no member has as an unknown member that holds the JSON", false);
         addSwitch(USE_EXTENSION_TYPES, "Generate an extension type for each named string, number and boolean", false);
@@ -109,6 +115,10 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
 
     private void setDefault(String name, String value) {
         cliOptions.stream().filter(option -> option.getOpt().equals(name)).forEach(option -> option.setDefault(value));
+    }
+
+    private void describe(String name, String description) {
+        cliOptions.stream().filter(option -> option.getOpt().equals(name)).forEach(option -> option.setDescription(description));
     }
 
     @Override
@@ -130,7 +140,16 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         hasUnknownMembers = isOn(ONE_OF_UNKNOWN_DEFAULT_CASE, false);
         additionalProperties.put(USE_OPTIONAL, usesOptional);
         additionalProperties.put(PATCH_ONLY, usesOptionalInPatchOnly);
+        Set<String> notGiven = SHOWN_ONLY_WHERE_GIVEN.stream()
+                .filter(name -> !additionalProperties.containsKey(name))
+                .collect(Collectors.toSet());
         super.processOpts();
+        additionalProperties.keySet().removeAll(notGiven);
+        String author = authorOf(additionalProperties.get(PUB_AUTHOR), additionalProperties.get(PUB_AUTHOR_EMAIL));
+        if (!author.isEmpty()) {
+            additionalProperties.put(AUTHOR, author);
+        }
+        additionalProperties.put(SOURCE_PATH, sourceFolder.isEmpty() ? "" : sourceFolder.replace(File.separatorChar, '/') + "/");
         useOptional = false;
         patchOnly = false;
 
@@ -141,6 +160,11 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         }
         additionalProperties.put(getLibrary(), true);
         addSupportingFiles();
+    }
+
+    private static String authorOf(Object name, Object email) {
+        String address = email == null ? null : "<" + email + ">";
+        return Stream.of(name, address).filter(Objects::nonNull).map(Object::toString).collect(Collectors.joining(" "));
     }
 
     private boolean isOn(String name, boolean byDefault) {
@@ -177,6 +201,11 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 .useExtensionTypes(usesExtensionTypes)
                 .useOptional(usesOptional)
                 .patchOnly(usesOptionalInPatchOnly)
+                .useEnumExtension(useEnumExtension)
+                .sortParamsByRequiredFlag(Boolean.TRUE.equals(sortParamsByRequiredFlag))
+                .sortModelPropertiesByRequiredFlag(Boolean.TRUE.equals(sortModelPropertiesByRequiredFlag))
+                .ensureUniqueParams(Boolean.TRUE.equals(ensureUniqueParams))
+                .prependFormOrBodyParameters(Boolean.TRUE.equals(prependFormOrBodyParameters))
                 .build(), usedImports);
         additionalProperties.put(DOCUMENT, document);
         openAPI.setWebhooks(null);

@@ -69,7 +69,7 @@ public final class DartDocument {
         this.credentials = new DartCredentials(openAPI, names::className, rawParts);
         this.servers = new DartServers(openAPI.getServers(), names);
         this.headers = new DartHeaders(openAPI).getters(names);
-        OperationBuilder builder = new OperationBuilder(openAPI, models, names, rawParts, credentials, examples);
+        OperationBuilder builder = new OperationBuilder(openAPI, models, names, options, rawParts, credentials, examples);
         Map<String, ApiFile> files = new LinkedHashMap<>();
         for (Operations.Entry entry : Operations.all(openAPI)) {
             if (isInternal(entry.getOperation())) {

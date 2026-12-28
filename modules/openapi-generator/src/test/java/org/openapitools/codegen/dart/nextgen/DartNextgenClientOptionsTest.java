@@ -30,6 +30,15 @@ public class DartNextgenClientOptionsTest extends AbstractOptionsTest {
         verify(codegen).setPubHomepage(DartNextgenClientOptionsProvider.PUB_HOMEPAGE_VALUE);
         verify(codegen).setPubRepository(DartNextgenClientOptionsProvider.PUB_REPOSITORY_VALUE);
         verify(codegen).setPubPublishTo(DartNextgenClientOptionsProvider.PUB_PUBLISH_TO_VALUE);
+        verify(codegen).setPubLibrary(DartNextgenClientOptionsProvider.PUB_LIBRARY_VALUE);
+        verify(codegen).setPubAuthor(DartNextgenClientOptionsProvider.PUB_AUTHOR_VALUE);
+        verify(codegen).setPubAuthorEmail(DartNextgenClientOptionsProvider.PUB_AUTHOR_EMAIL_VALUE);
+        verify(codegen).setSourceFolder(DartNextgenClientOptionsProvider.SOURCE_FOLDER_VALUE);
+        verify(codegen).setUseEnumExtension(true);
+        verify(codegen).setSortParamsByRequiredFlag(false);
+        verify(codegen).setSortModelPropertiesByRequiredFlag(true);
+        verify(codegen).setEnsureUniqueParams(false);
+        verify(codegen).setPrependFormOrBodyParameters(true);
         verify(codegen).setEnumUnknownDefaultCase(true);
         assertThat(codegen.openapiNormalizer()).containsEntry("USE_ONE_OF_FOR_ANY_OF", "true");
     }

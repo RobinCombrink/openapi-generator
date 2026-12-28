@@ -1,9 +1,11 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.media.Schema;
+import org.openapitools.codegen.utils.EnumUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -293,15 +295,17 @@ final class ModelBuilder {
 
     private DartModel buildEnum(String key) {
         Schema<?> schema = component(key);
-        List<Object> listed = schemas.listedValues(schema);
+        List<Map<String, Object>> described = describedValues(schema);
+        List<Object> listed = described.isEmpty() ? schemas.listedValues(schema) : valuesOf(described, schema);
         boolean isText = listed.stream().anyMatch(value -> !(value instanceof Number));
-        List<String> given = textList(schema, "x-enum-varnames");
-        List<String> descriptions = textList(schema, "x-enum-descriptions");
+        List<String> given = described.isEmpty() ? textList(schema, "x-enum-varnames") : textsOf(described, "identifier");
+        List<String> descriptions = described.isEmpty() ? textList(schema, "x-enum-descriptions") : textsOf(described, "description");
         List<DartModel.Entry> values = new ArrayList<>();
         NameRegistry registry = NameRegistry.ofMembers();
         for (int index = 0; index < listed.size(); index++) {
             String text = DartSource.textOf(listed.get(index));
-            String name = index < given.size() ? names.enumValueName(given.get(index), true) : names.enumValueName(text, isText);
+            boolean isNamed = index < given.size() && !given.get(index).isEmpty();
+            String name = isNamed ? names.enumValueName(given.get(index), true) : names.enumValueName(text, isText);
             registry.claim(name, "value " + text + " of " + key, "--enum-name-mappings '" + text + "=otherName'");
             String literal = isText ? DartSource.literal(text) : DartSource.jsonLiteral(listed.get(index));
             List<String> doc = index < descriptions.size() ? DartSource.docLines(descriptions.get(index)) : List.of();
@@ -318,6 +322,26 @@ final class ModelBuilder {
             model.unknownValue(new DartModel.Entry(names.enumValueName(unknown, isText), isText ? DartSource.literal(unknown) : unknown));
         }
         return model.build();
+    }
+
+    private List<Map<String, Object>> describedValues(Schema<?> schema) {
+        List<Map<String, Object>> described = options.isUseEnumExtension()
+                ? Schemas.extension(schema, EnumUtils.BUNGIE_X_ENUM_VALUES)
+                : null;
+        boolean isComplete = described != null && described.stream().allMatch(value -> value.get("numericValue") != null);
+        return isComplete ? described : List.of();
+    }
+
+    private List<Object> valuesOf(List<Map<String, Object>> described, Schema<?> schema) {
+        boolean isNumber = schemas.listedValues(schema).stream().allMatch(Number.class::isInstance);
+        return described.stream()
+                .map(value -> String.valueOf(value.get("numericValue")))
+                .map(value -> isNumber ? (Object) new java.math.BigDecimal(value) : value)
+                .collect(Collectors.toList());
+    }
+
+    private static List<String> textsOf(List<Map<String, Object>> described, String key) {
+        return described.stream().map(value -> Objects.toString(value.get(key), "")).collect(Collectors.toList());
     }
 
     private static boolean isWhole(List<Object> values) {
@@ -601,6 +625,9 @@ final class ModelBuilder {
                     .overriding(!above.isEmpty() && !field.isInherited())
                     .widenedCopy(!field.getType().isNullable() && above.stream().anyMatch(other -> !other.isOptional() && other.getType().isNullable()))
                     .build());
+        }
+        if (options.isSortModelPropertiesByRequiredFlag()) {
+            fields.sort(Comparator.comparing(field -> !field.isRequired()));
         }
         return fields;
     }

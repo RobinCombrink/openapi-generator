@@ -1,17 +1,22 @@
 {{>header}}
+{{#pubLibrary}}
+// ignore: unnecessary_library_name
+library {{{.}}};
+
+{{/pubLibrary}}
 {{#document.apis}}
-export 'src/{{apiPackage}}/{{fileName}}.dart';
+export '{{{sourcePath}}}{{apiPackage}}/{{fileName}}.dart';
 {{/document.apis}}
-export 'src/credentials.dart';
-export 'src/models.dart';
-export 'src/runtime/api_call.dart';
-export 'src/runtime/api_client.dart'
+export '{{{sourcePath}}}credentials.dart';
+export '{{{sourcePath}}}models.dart';
+export '{{{sourcePath}}}runtime/api_call.dart';
+export '{{{sourcePath}}}runtime/api_client.dart'
     show ApiClient, RawResponse, UnsignedRequest;
-export 'src/runtime/api_exception.dart';
-export 'src/runtime/api_headers.dart';
-export 'src/runtime/limits.dart';
-export 'src/runtime/optional.dart';
-export 'src/runtime/upload_file.dart';
+export '{{{sourcePath}}}runtime/api_exception.dart';
+export '{{{sourcePath}}}runtime/api_headers.dart';
+export '{{{sourcePath}}}runtime/limits.dart';
+export '{{{sourcePath}}}runtime/optional.dart';
+export '{{{sourcePath}}}runtime/upload_file.dart';
 {{#document.servers.listed}}
-export 'src/server.dart';
+export '{{{sourcePath}}}server.dart';
 {{/document.servers.listed}}

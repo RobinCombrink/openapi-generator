@@ -13,6 +13,10 @@ public class DartNextgenClientOptionsProvider implements OptionsProvider {
     public static final String PUB_HOMEPAGE_VALUE = "https://example.com";
     public static final String PUB_REPOSITORY_VALUE = "https://example.com/garden.git";
     public static final String PUB_PUBLISH_TO_VALUE = "none";
+    public static final String PUB_LIBRARY_VALUE = "garden.api";
+    public static final String PUB_AUTHOR_VALUE = "Fern Moss";
+    public static final String PUB_AUTHOR_EMAIL_VALUE = "fern@example.com";
+    public static final String SOURCE_FOLDER_VALUE = "generated";
 
     @Override
     public String getLanguage() {
@@ -29,6 +33,15 @@ public class DartNextgenClientOptionsProvider implements OptionsProvider {
                 .put(DartNextgenClientCodegen.PUB_HOMEPAGE, PUB_HOMEPAGE_VALUE)
                 .put(DartNextgenClientCodegen.PUB_REPOSITORY, PUB_REPOSITORY_VALUE)
                 .put(DartNextgenClientCodegen.PUB_PUBLISH_TO, PUB_PUBLISH_TO_VALUE)
+                .put(DartNextgenClientCodegen.PUB_LIBRARY, PUB_LIBRARY_VALUE)
+                .put(DartNextgenClientCodegen.PUB_AUTHOR, PUB_AUTHOR_VALUE)
+                .put(DartNextgenClientCodegen.PUB_AUTHOR_EMAIL, PUB_AUTHOR_EMAIL_VALUE)
+                .put(CodegenConstants.SOURCE_FOLDER, SOURCE_FOLDER_VALUE)
+                .put(DartNextgenClientCodegen.USE_ENUM_EXTENSION, "true")
+                .put(CodegenConstants.SORT_PARAMS_BY_REQUIRED_FLAG, "false")
+                .put(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "true")
+                .put(CodegenConstants.ENSURE_UNIQUE_PARAMS, "false")
+                .put(CodegenConstants.PREPEND_FORM_OR_BODY_PARAMETERS, "true")
                 .put(CodegenConstants.ALLOW_UNICODE_IDENTIFIERS, "true")
                 .put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true")
                 .put(DartNextgenClientCodegen.ONE_OF_UNKNOWN_DEFAULT_CASE, "true")

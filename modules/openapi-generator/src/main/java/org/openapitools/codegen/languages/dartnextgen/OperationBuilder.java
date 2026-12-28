@@ -29,24 +29,27 @@ import java.util.stream.Collectors;
 final class OperationBuilder {
 
     private static final Set<String> HEADERS_SET_ELSEWHERE = Set.of("accept", "content-type", "authorization");
+    private static final String ABORT_TRIGGER = "abortTrigger";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^}]+)}");
 
     private final OpenAPI openAPI;
     private final Schemas schemas;
     private final ModelBuilder models;
     private final DartNames names;
+    private final DartOptions options;
     private final RawParts rawParts;
     private final DartCredentials credentials;
     private final Examples examples;
     private final Resolver resolver;
     private final Limits limits;
 
-    OperationBuilder(OpenAPI openAPI, ModelBuilder models, DartNames names, RawParts rawParts, DartCredentials credentials,
-                     Examples examples) {
+    OperationBuilder(OpenAPI openAPI, ModelBuilder models, DartNames names, DartOptions options, RawParts rawParts,
+                     DartCredentials credentials, Examples examples) {
         this.openAPI = openAPI;
         this.schemas = new Schemas(openAPI);
         this.models = models;
         this.names = names;
+        this.options = options;
         this.rawParts = rawParts;
         this.credentials = credentials;
         this.examples = examples;
@@ -295,28 +298,36 @@ final class OperationBuilder {
                               Operations.Entry entry) {
         List<String> positional = arguments.stream().filter(argument -> argument.place.equals("path"))
                 .map(argument -> argument.declaration).collect(Collectors.toList());
-        List<String> named = arguments.stream().filter(argument -> !argument.place.equals("path"))
-                .sorted(Comparator.comparing(argument -> !argument.required))
-                .map(argument -> argument.declaration).collect(Collectors.toList());
+        List<Argument> unordered = arguments.stream().filter(argument -> !argument.place.equals("path")).collect(Collectors.toList());
+        List<Argument> ordered = options.isSortParamsByRequiredFlag() ? requiredFirst(unordered) : unordered;
+        List<String> named = ordered.stream().map(argument -> argument.declaration).collect(Collectors.toList());
         if (variant != null) {
             String location = entry.getOperation().getOperationId() + " body";
             String name = arguments.stream().anyMatch(argument -> argument.name.equals("body")) ? "body_" : "body";
             MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
             DartType type = sentType(format, variant, location);
             boolean isRequired = Boolean.TRUE.equals(body.getRequired());
+            boolean isFirst = options.isPrependFormOrBodyParameters();
             String present = sent(format, variant, isRequired ? type : type.getNonNull(), isRequired ? name : "sent");
             if (isRequired) {
-                positional.add(type.getSource() + " " + name);
+                positional.add(isFirst ? 0 : positional.size(), type.getSource() + " " + name);
                 method.body(present);
             } else {
-                named.add(DartType.nullable(type).getSource() + " " + name);
+                int afterRequired = options.isSortParamsByRequiredFlag()
+                        ? (int) ordered.stream().filter(argument -> argument.required).count()
+                        : 0;
+                named.add(isFirst ? afterRequired : named.size(), DartType.nullable(type).getSource() + " " + name);
                 method.body("switch (" + name + ") { null => null, final sent => " + present + " }");
             }
-            arguments.add(Argument.builder().name(name).place(isRequired ? "path" : "body").required(isRequired).type(type)
+            arguments.add(isFirst ? 0 : arguments.size(), Argument.builder().name(name).place(isRequired ? "path" : "body").required(isRequired).type(type)
                     .doc(body.getDescription() == null ? List.of() : List.of(body.getDescription().strip())).build());
         }
-        named.add("Future<void>? abortTrigger");
+        named.add("Future<void>? " + ABORT_TRIGGER);
         method.positional(positional).named(named);
+    }
+
+    private static List<Argument> requiredFirst(List<Argument> arguments) {
+        return arguments.stream().sorted(Comparator.comparing(argument -> !argument.required)).collect(Collectors.toList());
     }
 
     private static boolean isInPath(Argument argument) {
@@ -532,16 +543,21 @@ final class OperationBuilder {
         }
         parameters.removeIf(parameter -> isPath(parameter) && !placeholders.contains(parameter.getName()));
         parameters.sort(Comparator.comparingInt(parameter -> isPath(parameter) ? placeholders.indexOf(parameter.getName()) : placeholders.size()));
-        Set<String> taken = new LinkedHashSet<>(Set.of("abortTrigger"));
+        Set<String> taken = new LinkedHashSet<>(Set.of(ABORT_TRIGGER));
+        NameRegistry registry = NameRegistry.ofMembers();
+        registry.claim(ABORT_TRIGGER, "the abort trigger of " + id, "");
         List<Argument> arguments = new ArrayList<>();
         for (Parameter parameter : parameters) {
-            String name = names.parameterName(parameter.getName());
-            if (!taken.add(name)) {
-                name = names.parameterName(parameter.getIn() + "_" + parameter.getName());
-                taken.add(name);
-            }
+            String plain = names.parameterName(parameter.getName());
+            boolean isPrefixed = options.isEnsureUniqueParams() && taken.contains(plain);
+            String name = isPrefixed ? names.parameterName(parameter.getIn() + "_" + parameter.getName()) : plain;
+            taken.add(name);
+            registry.claim(name, parameter.getIn() + " parameter " + parameter.getName() + " of " + id, options.isEnsureUniqueParams()
+                    ? "--parameter-name-mappings " + parameter.getName() + "=otherName"
+                    : "ensureUniqueParams=true");
             arguments.add(argumentOf(parameter, name, id));
         }
+        registry.refuseClashes();
         return arguments;
     }
 

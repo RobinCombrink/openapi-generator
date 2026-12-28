@@ -19,16 +19,25 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 | Option | Description | Values | Default |
 | ------ | ----------- | ------ | ------- |
 |allowUnicodeIdentifiers|boolean, toggles whether unicode identifiers are allowed in names or not, default is false| |false|
+|ensureUniqueParams|Whether to ensure parameter names are unique in an operation (rename parameters that are not).| |true|
 |enumUnknownDefaultCase|If the server adds new enum cases, that are unknown by an old spec/client, the client will fail to parse the network response. With this option enabled, each enum will have a new case, 'unknown_default_open_api', so that when the server sends an enum case that is not known by the client/spec, they can safely fallback to this case.|<dl><dt>**false**</dt><dd>No changes to the enums are made, this is the default option.</dd><dt>**true**</dt><dd>With this option enabled, each enum will have a new case, 'unknown_default_open_api', so that when the enum case sent by the server is not known by the client/spec, can safely be decoded to this case.</dd></dl>|false|
 |library|The HTTP client requests go through|<dl><dt>**http**</dt><dd>Sends through any package:http Client</dd><dt>**dio**</dt><dd>Sends through the app's own Dio</dd></dl>|http|
 |oneOfUnknownDefaultCase|Read a oneOf value no member has as an unknown member that holds the JSON| |false|
 |patchOnly|Only apply Optional&lt;T&gt; to PATCH operation request bodies (requires useOptional=true)| |true|
+|prependFormOrBodyParameters|Add form or body parameters to the beginning of the parameter list.| |false|
+|pubAuthor|Author named in the generated README| |null|
+|pubAuthorEmail|Email address of the author in the generated README| |null|
 |pubDescription|Description in generated pubspec| |OpenAPI API client|
 |pubHomepage|Homepage in generated pubspec| |homepage|
+|pubLibrary|Name in the library directive of the package's main file| |null|
 |pubName|Name in generated pubspec| |openapi|
 |pubPublishTo|Publish_to in generated pubspec| |null|
 |pubRepository|Repository in generated pubspec| |null|
 |pubVersion|Version in generated pubspec| |1.0.0|
+|sortModelPropertiesByRequiredFlag|Sort model properties to place required parameters before optional parameters.| |false|
+|sortParamsByRequiredFlag|Sort method arguments to place required parameters before optional parameters.| |true|
+|sourceFolder|source folder for generated code| |src|
+|useEnumExtension|Allow the 'x-enum-values' extension for enums| |false|
 |useExtensionTypes|Generate an extension type for each named string, number and boolean| |false|
 |useOneOfForAnyOf|Treat an anyOf of objects that could overlap as a oneOf| |false|
 |useOptional|Use Optional&lt;T&gt; to distinguish absent, null, and present for optional fields (Dart 3+)| |true|
