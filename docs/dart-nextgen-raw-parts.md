@@ -9,7 +9,6 @@ What is raw:
 - A schema is the JSON as it stands: `$dynamicRef` is not supported
 - A schema is the JSON as it stands: its `allOf` combines schemas no Dart class can
 - A schema is the JSON as it stands: the document gives a type that does not exist
-- A schema is the JSON as it stands: it gives fields to a choice that is not always an object
 - A parameter is a `String` sent as given: the specification does not define `spaceDelimited` for it
 - A parameter is a `String` sent as given: the specification does not define the style `matrix` in the query
 - A parameter is a `String` sent as given: the specification does not define `deepObject` for a single value

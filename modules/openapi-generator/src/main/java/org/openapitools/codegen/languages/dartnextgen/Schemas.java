@@ -45,6 +45,7 @@ final class Schemas {
     static final String NOTES = "x-dart-notes";
     static final String HOISTED = "x-dart-hoisted";
     static final String NUMBERED = "x-dart-numbered";
+    static final String LEFT_OUT = "x-dart-left-out";
 
     private static final String PREFIX = "#/components/schemas/";
 
@@ -371,9 +372,6 @@ final class Schemas {
         if (resolved.stream().anyMatch(member -> kind(member) == Kind.ANY || kind(member) == Kind.RAW)) {
             return Kind.ANY;
         }
-        if (hasProperties(schema) && !resolved.stream().allMatch(this::takesFields)) {
-            return Kind.RAW;
-        }
         if (!isAnyOf) {
             return Kind.UNION;
         }
@@ -386,9 +384,21 @@ final class Schemas {
         return new Selection(this, schema).isOverlapping() ? Kind.VIEWS : Kind.UNION;
     }
 
-    private boolean takesFields(Schema<?> member) {
-        Kind kind = kind(member);
-        return kind.isObjectClass() || kind == Kind.MAP || kind == Kind.UNION || kind == Kind.VIEWS;
+    boolean isOnlyForObjects(Schema<?> schema) {
+        return isOnlyForObjects(schema, 0);
+    }
+
+    private boolean isOnlyForObjects(Schema<?> schema, int depth) {
+        Schema<?> target = target(schema);
+        Set<String> types = new LinkedHashSet<>();
+        if (target.getTypes() != null) {
+            types.addAll(target.getTypes());
+        } else if (target.getType() != null) {
+            types.add(target.getType());
+        }
+        types.remove("null");
+        return types.equals(Set.of("object"))
+                || depth < 50 && parts(target).stream().anyMatch(part -> isOnlyForObjects(part, depth + 1));
     }
 
     List<Object> listedValues(Schema<?> schema) {

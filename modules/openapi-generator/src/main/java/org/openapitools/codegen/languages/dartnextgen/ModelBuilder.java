@@ -180,9 +180,6 @@ final class ModelBuilder {
         if (schema.get$ref() != null) {
             return "the document lacks `" + schema.get$ref() + "`";
         }
-        if (!Schemas.choices(schema).isEmpty()) {
-            return "it gives fields to a choice that is not always an object";
-        }
         return Schemas.parts(schema).isEmpty()
                 ? "the document gives a type that does not exist"
                 : "its `allOf` combines schemas no Dart class can";
@@ -385,6 +382,9 @@ final class ModelBuilder {
 
     private List<DartField> collectFields(String key) {
         Schema<?> schema = component(key);
+        if (kindOf(key) == Schemas.Kind.UNION && schemas.members(schema).stream().anyMatch(ModelBuilder::isWrapped)) {
+            return List.of();
+        }
         Map<String, DartField> fields = new LinkedHashMap<>();
         String parent = parentOf(key);
         if (parent != null) {

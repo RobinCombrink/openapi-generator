@@ -222,6 +222,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         document.getNumberedKeys().forEach((key, name) -> LOGGER.warn(
                 "Nothing in the document names {}, so it is numbered and may change with the document. "
                         + "Name it with --model-name-mappings {}=YourName.", name, key));
+        document.getLeftOut().forEach(member -> LOGGER.warn("{}, since no JSON fits it.", member));
         if (!document.getServers().isListed()) {
             supportingFiles.removeIf(file -> file.getTemplateFile().equals("server.mustache"));
         }

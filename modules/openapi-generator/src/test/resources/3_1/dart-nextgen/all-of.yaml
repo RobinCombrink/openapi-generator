@@ -56,3 +56,10 @@ components:
       oneOf:
         - $ref: '#/components/schemas/Email'
         - $ref: '#/components/schemas/Phone'
+    Caretaker:
+      required: [id]
+      properties: {id: {type: string}}
+      oneOf:
+        - $ref: '#/components/schemas/Email'
+        - {type: string}
+        - {type: array, items: {type: string}}

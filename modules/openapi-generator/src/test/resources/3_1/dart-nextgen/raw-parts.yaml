@@ -65,4 +65,3 @@ components:
         next: {$dynamicRef: '#leaf'}
         both: {allOf: [{type: string}, {type: integer}]}
         odd: {type: colour}
-        choice: {properties: {name: {type: string}}, oneOf: [{type: array, items: {type: string}}, {type: object, properties: {size: {type: integer}}}]}

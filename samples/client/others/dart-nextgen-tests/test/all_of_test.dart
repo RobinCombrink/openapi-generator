@@ -95,6 +95,45 @@ void main() {
     expect(contact.toJson(), json);
   });
 
+  test('Only the objects of a mixed choice have its fields', () {
+    // given
+    const json = {'id': '7', 'email': 'a@example.com'};
+
+    // when
+    final caretaker = Caretaker.fromJson(json);
+
+    // then
+    expect(caretaker, const CaretakerEmail(id: '7', email: 'a@example.com'));
+    expect(caretaker.toJson(), json);
+  });
+
+  test('What is no object in a mixed choice is read and written as it is', () {
+    // given
+    const text = 'call the office';
+    const list = ['desk', 'shed'];
+
+    // when
+    final asText = Caretaker.fromJson(text);
+    final asList = Caretaker.fromJson(list);
+
+    // then
+    expect(asText, const CaretakerString(text));
+    expect(asText.toJson(), text);
+    expect((asList as CaretakerList).value, list);
+    expect(asList.toJson(), list);
+  });
+
+  test('An object of a mixed choice without a field all must have is refused', () {
+    // given
+    const json = {'email': 'a@example.com'};
+
+    // when
+    Caretaker read() => Caretaker.fromJson(json);
+
+    // then
+    expect(read, throwsFormatException);
+  });
+
   test('A field declared with another type keeps the class apart', () {
     // given
     const json = {'name': 'Ada', 'age': 'unknown'};

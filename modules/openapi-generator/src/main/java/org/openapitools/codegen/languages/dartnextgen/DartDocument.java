@@ -195,6 +195,11 @@ public final class DartDocument {
         return numbered;
     }
 
+    public Set<String> getLeftOut() {
+        Object leftOut = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.LEFT_OUT);
+        return leftOut == null ? Set.of() : (Set<String>) leftOut;
+    }
+
     public List<String> getRawParts() {
         return rawParts.getAll();
     }

@@ -125,12 +125,12 @@ final class Preparation {
         }
     }
 
-    private static Schema<?> baseOf(Schema<?> union) {
+    private Schema<?> baseOf(Schema<?> union) {
         if (!Schemas.hasProperties(union) && union.getAdditionalProperties() == null) {
             return null;
         }
         Schema base = new JsonSchema();
-        base.setTypes(new LinkedHashSet<>(Set.of("object")));
+        base.setTypes(schemas.isOnlyForObjects(union) ? new LinkedHashSet<>(Set.of("object")) : null);
         base.setProperties(union.getProperties() == null ? null : new LinkedHashMap<>(union.getProperties()));
         base.setRequired(union.getRequired());
         base.setAdditionalProperties(union.getAdditionalProperties());
@@ -183,7 +183,7 @@ final class Preparation {
     }
 
     private Schema<?> shape(Schema<?> schema, String key, String name) {
-        Schema<?> shaped = spellOutTypes(unwrapOnlyChoice(mergeParts(schema)));
+        Schema<?> shaped = spellOutTypes(unwrapOnlyChoice(leaveOutWhatIsNoObject(mergeParts(schema), key)));
         if (shaped.get$ref() != null || Schemas.choices(shaped).isEmpty() || Schemas.isRuleAboutFields(shaped)) {
             return shaped;
         }
@@ -194,6 +194,41 @@ final class Preparation {
             shaped.setAnyOf(null);
         }
         return separateOverlappingObjects(shaped, key, name);
+    }
+
+    private Schema<?> leaveOutWhatIsNoObject(Schema<?> schema, String key) {
+        boolean isChoice = !Schemas.choices(schema).isEmpty() && !Schemas.isRuleAboutFields(schema);
+        if (!isChoice || !hasFields(schema) || !schemas.isOnlyForObjects(schema)) {
+            return schema;
+        }
+        Selection selection = new Selection(schemas, schema);
+        List<Schema<?>> leftOut = schemas.members(schema).stream()
+                .filter(member -> !selection.jsonTypes(member).isEmpty() && !selection.jsonTypes(member).contains("object"))
+                .collect(Collectors.toList());
+        if (leftOut.isEmpty()) {
+            return schema;
+        }
+        leftOut.forEach(member -> noteLeftOut(key, Schemas.keyOf(member) == null
+                ? "a member of type " + String.join(" or ", Schemas.types(member))
+                : "the member " + Schemas.keyOf(member)));
+        List<Schema> kept = Schemas.choices(schema).stream()
+                .filter(member -> leftOut.stream().noneMatch(other -> other == member))
+                .collect(Collectors.toList());
+        boolean hasObject = kept.stream().anyMatch(member -> !Schemas.isNullType(member));
+        Schema copy = withChoices(schema, hasObject ? kept : List.of(), schema.getOneOf() != null && !schema.getOneOf().isEmpty());
+        copy.setNullable(schemas.isNullable(schema) ? true : null);
+        return copy;
+    }
+
+    private void noteLeftOut(String key, String member) {
+        Object earlier = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.LEFT_OUT);
+        Set<String> notes = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>((Set<String>) earlier);
+        notes.add(key + " takes only objects, so " + member + " is left out");
+        openAPI.addExtension(Schemas.LEFT_OUT, notes);
+    }
+
+    private static boolean hasFields(Schema<?> schema) {
+        return Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
     }
 
     private Schema<?> mergeParts(Schema<?> schema) {
@@ -321,8 +356,7 @@ final class Preparation {
         }
         Schema<?> member = members.get(0);
         boolean isNullable = members.size() < choices.size() || schemas.isNullable(schema);
-        boolean hasFields = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
-        if (hasFields) {
+        if (hasFields(schema)) {
             Schema combined = SchemaCopy.of(schema);
             combined.setOneOf(null);
             combined.setAnyOf(null);
@@ -427,6 +461,10 @@ final class Preparation {
             return schema;
         }
         Schema objects = choiceOf(new ArrayList<>(selection.getObjects()), false);
+        objects.setAllOf(schema.getAllOf());
+        objects.setProperties(schema.getProperties());
+        objects.setRequired(schema.getRequired());
+        objects.setAdditionalProperties(schema.getAdditionalProperties());
         if (schemas.kind(objects) != Schemas.Kind.VIEWS) {
             return schema;
         }
@@ -434,7 +472,12 @@ final class Preparation {
         int place = members.indexOf(selection.getObjects().get(0));
         members.removeIf(member -> selection.getObjects().stream().anyMatch(object -> object == member));
         members.add(Math.min(place, members.size()), hoist(objects, key + "_object", suffixed(name, "object")));
-        return withChoices(schema, members, false);
+        Schema mixed = withChoices(schema, members, false);
+        mixed.setAllOf(null);
+        mixed.setProperties(null);
+        mixed.setRequired(null);
+        mixed.setAdditionalProperties(null);
+        return mixed;
     }
 
     private static String suffixed(String name, String suffix) {
@@ -453,8 +496,7 @@ final class Preparation {
             }
             return;
         }
-        boolean hasFields = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
-        if (hasFields && kind == Schemas.Kind.UNION) {
+        if (hasFields(schema) && kind == Schemas.Kind.UNION) {
             giveMembersTheFields(schema, key, name);
         } else {
             nameMembers(schema, key, name);
@@ -535,7 +577,7 @@ final class Preparation {
         MemberNames names = new MemberNames(schemas, union, key, name);
         List<Schema> members = new ArrayList<>();
         for (Schema<?> member : schemas.members(union)) {
-            members.add(nameMember(member, names));
+            members.add(nameMember(member, names.of(member)));
         }
         if (schemas.isNullable(union)) {
             union.setNullable(true);
@@ -543,9 +585,8 @@ final class Preparation {
         setMembers(union, members);
     }
 
-    private Schema<?> nameMember(Schema<?> member, MemberNames names) {
+    private Schema<?> nameMember(Schema<?> member, MemberNames.Name name) {
         Schemas.Kind kind = schemas.kind(member);
-        MemberNames.Name name = names.of(member);
         if (member.get$ref() != null) {
             boolean isWrapped = schemas.classKey(member) == null || schemas.resolvedKind(member) == Schemas.Kind.ENUM;
             if (isWrapped) {
@@ -592,6 +633,7 @@ final class Preparation {
 
     private void giveMembersTheFields(Schema<?> union, String key, String name) {
         MemberNames names = new MemberNames(schemas, union, key, name);
+        Selection selection = new Selection(schemas, union);
         Schema<?> base = baseOf(union);
         List<Schema> members = new ArrayList<>();
         Map<String, String> renamed = new LinkedHashMap<>();
@@ -602,6 +644,10 @@ final class Preparation {
                 continue;
             }
             MemberNames.Name memberName = names.of(member);
+            if (!selection.jsonTypes(member).contains("object")) {
+                members.add(nameMember(SchemaCopy.of(member), memberName));
+                continue;
+            }
             Schema combined = new JsonSchema();
             List<Schema> parts = new ArrayList<>((List) Schemas.parts(union));
             if (base != null) {

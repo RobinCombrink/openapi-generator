@@ -82,7 +82,8 @@ final class Selection {
         if (depth > 20 || resolved.get$ref() != null) {
             return Set.of("object");
         }
-        if (!Schemas.parts(resolved).isEmpty() || Schemas.isRuleAboutFields(resolved)) {
+        boolean isObject = !Schemas.parts(resolved).isEmpty() || Schemas.isRuleAboutFields(resolved);
+        if (isObject && schemas.kind(resolved) != Schemas.Kind.UNION) {
             return Set.of("object");
         }
         if (!Schemas.choices(resolved).isEmpty()) {
