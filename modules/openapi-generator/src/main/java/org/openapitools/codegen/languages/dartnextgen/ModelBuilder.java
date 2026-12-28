@@ -30,6 +30,7 @@ final class ModelBuilder {
     private final DartOptions options;
     private final RawParts rawParts;
     private final Limits limits;
+    private final UnstatedLimits unstatedLimits;
     private final Map<String, List<DartField>> plainFields = new HashMap<>();
     private final Map<String, List<String>> interfaces = new HashMap<>();
     private final Map<String, Boolean> conversions = new HashMap<>();
@@ -41,6 +42,7 @@ final class ModelBuilder {
         this.options = options;
         this.rawParts = rawParts;
         this.limits = new Limits(schemas);
+        this.unstatedLimits = new UnstatedLimits(schemas);
         for (String key : schemas.components().keySet()) {
             if (kindOf(key) == Schemas.Kind.UNION) {
                 for (Schema<?> member : schemas.members(schemas.components().get(key))) {
@@ -687,6 +689,8 @@ final class ModelBuilder {
                 .map(tag -> new DartModel.Entry(DartSource.literal(tag.getKey()), DartSource.jsonLiteral(tag.getValue())))
                 .collect(Collectors.toList());
         DartType kept = additionalType(schema, key + ".additionalProperties");
+        boolean refusesOthers = options.isDisallowAdditionalPropertiesIfNotPresent() && unstatedLimits.refuseOthers(key);
+        String wrappedIn = literalOf(Schemas.extension(schema, Schemas.WRAPPED_IN));
         DartModel.DartModelBuilder model = start(key)
                 .object(true)
                 .superclass(parent == null ? null : names.modelName(parent))
@@ -702,9 +706,10 @@ final class ModelBuilder {
                 .publicConstructor(!isInFamily || ownKind != null)
                 .privateConstructor(isInFamily || fields.stream().anyMatch(DartField::isFixed))
                 .superPrivate(isInFamily && parent != null)
-                .closed(kept == null && Schemas.isFalse(schema.getAdditionalProperties()))
+                .closed(kept == null && (refusesOthers || Schemas.isFalse(schema.getAdditionalProperties())))
+                .aloneAround(options.isDisallowAdditionalPropertiesIfNotPresent() ? wrappedIn : null)
                 .keptValue(kept == null ? null : kept.getDecoder())
-                .wrappedIn(literalOf(Schemas.extension(schema, Schemas.WRAPPED_IN)))
+                .wrappedIn(wrappedIn)
                 .extended(!subtypesOf(key).isEmpty())
                 .limits(limitsOf(key, fields));
         addConversion(key, fields, model);

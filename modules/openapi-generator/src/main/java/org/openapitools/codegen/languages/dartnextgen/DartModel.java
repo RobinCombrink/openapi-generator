@@ -127,6 +127,7 @@ public final class DartModel {
     private final String ownKind;
     private final boolean closed;
     private final String wrappedIn;
+    private final String aloneAround;
     private final boolean extended;
     private final boolean constructed;
     private final boolean overridingCopy;
@@ -294,6 +295,10 @@ public final class DartModel {
     public String getKnownKeys() {
         return Stream.concat(constants.stream().map(Entry::getName), known().map(DartField::getKey).map(DartSource::literal))
                 .collect(Collectors.joining(", ", "const {", "}"));
+    }
+
+    public String getKeyAround() {
+        return aloneAround == null ? null : "const {" + aloneAround + "}";
     }
 
     public String getConstructorName() {

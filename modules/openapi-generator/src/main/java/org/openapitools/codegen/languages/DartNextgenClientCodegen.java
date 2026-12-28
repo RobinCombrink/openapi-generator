@@ -63,8 +63,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String MODEL = "dartModel";
     private static final String AUTHOR = "author";
     private static final String SOURCE_PATH = "sourcePath";
-    private static final List<String> OPTIONS_LEFT_OUT = List.of(
-            CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR, CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT);
+    private static final List<String> OPTIONS_LEFT_OUT = List.of(CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR);
     private static final List<String> SHOWN_ONLY_WHERE_GIVEN = List.of(PUB_LIBRARY, PUB_AUTHOR, PUB_AUTHOR_EMAIL);
 
     private final Logger LOGGER = LoggerFactory.getLogger(DartNextgenClientCodegen.class);
@@ -77,6 +76,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private boolean usesExtensionTypes;
     private boolean treatsAnyOfAsOneOf;
     private boolean hasUnknownMembers;
+    private boolean refusesUnstatedProperties;
     private DartDocument document;
 
     public DartNextgenClientCodegen() {
@@ -103,6 +103,13 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         setDefault(USE_OPTIONAL, "true");
         setDefault(PATCH_ONLY, "true");
         setDefault(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "false");
+        cliOptions.stream()
+                .filter(option -> option.getOpt().equals(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT))
+                .forEach(option -> option.setEnum(null));
+        setDefault(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, "false");
+        describe(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT,
+                "Refuse JSON with a property its schema does not name, where the schema does not state additionalProperties. "
+                        + "An app then stops reading an object as soon as the server adds a property to it");
         SHOWN_ONLY_WHERE_GIVEN.forEach(name -> setDefault(name, null));
         describe(PUB_LIBRARY, "Name in the library directive of the package's main file");
         describe(PUB_AUTHOR, "Author named in the generated README");
@@ -138,6 +145,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         usesExtensionTypes = isOn(USE_EXTENSION_TYPES, false);
         treatsAnyOfAsOneOf = isOn(USE_ONE_OF_FOR_ANY_OF, false);
         hasUnknownMembers = isOn(ONE_OF_UNKNOWN_DEFAULT_CASE, false);
+        refusesUnstatedProperties = isOn(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false);
         additionalProperties.put(USE_OPTIONAL, usesOptional);
         additionalProperties.put(PATCH_ONLY, usesOptionalInPatchOnly);
         Set<String> notGiven = SHOWN_ONLY_WHERE_GIVEN.stream()
@@ -206,6 +214,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 .sortModelPropertiesByRequiredFlag(Boolean.TRUE.equals(sortModelPropertiesByRequiredFlag))
                 .ensureUniqueParams(Boolean.TRUE.equals(ensureUniqueParams))
                 .prependFormOrBodyParameters(Boolean.TRUE.equals(prependFormOrBodyParameters))
+                .disallowAdditionalPropertiesIfNotPresent(refusesUnstatedProperties)
                 .build(), usedImports);
         additionalProperties.put(DOCUMENT, document);
         openAPI.setWebhooks(null);

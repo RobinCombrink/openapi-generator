@@ -303,6 +303,7 @@ final class Preparation {
         merged.setMinimum(merged.getMinimum() == null ? part.getMinimum() : merged.getMinimum());
         merged.setMaximum(merged.getMaximum() == null ? part.getMaximum() : merged.getMaximum());
         merged.setDependentRequired(merged.getDependentRequired() == null ? part.getDependentRequired() : merged.getDependentRequired());
+        merged.setDependentSchemas(merged.getDependentSchemas() == null ? part.getDependentSchemas() : merged.getDependentSchemas());
         merged.setNot(merged.getNot() == null ? part.getNot() : merged.getNot());
         merged.setIf(merged.getIf() == null ? part.getIf() : merged.getIf());
         merged.setThen(merged.getThen() == null ? part.getThen() : merged.getThen());

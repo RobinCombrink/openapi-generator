@@ -39,6 +39,7 @@ public class DartNextgenClientOptionsTest extends AbstractOptionsTest {
         verify(codegen).setSortModelPropertiesByRequiredFlag(true);
         verify(codegen).setEnsureUniqueParams(false);
         verify(codegen).setPrependFormOrBodyParameters(true);
+        verify(codegen, org.mockito.Mockito.atLeastOnce()).setDisallowAdditionalPropertiesIfNotPresent(true);
         verify(codegen).setEnumUnknownDefaultCase(true);
         assertThat(codegen.openapiNormalizer()).containsEntry("USE_ONE_OF_FOR_ANY_OF", "true");
     }

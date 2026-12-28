@@ -42,6 +42,7 @@ public class DartNextgenClientOptionsProvider implements OptionsProvider {
                 .put(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "true")
                 .put(CodegenConstants.ENSURE_UNIQUE_PARAMS, "false")
                 .put(CodegenConstants.PREPEND_FORM_OR_BODY_PARAMETERS, "true")
+                .put(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, "true")
                 .put(CodegenConstants.ALLOW_UNICODE_IDENTIFIERS, "true")
                 .put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true")
                 .put(DartNextgenClientCodegen.ONE_OF_UNKNOWN_DEFAULT_CASE, "true")

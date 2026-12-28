@@ -16,4 +16,5 @@ public final class DartOptions {
     private final boolean sortModelPropertiesByRequiredFlag;
     private final boolean ensureUniqueParams;
     private final boolean prependFormOrBodyParameters;
+    private final boolean disallowAdditionalPropertiesIfNotPresent;
 }

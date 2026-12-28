@@ -26,6 +26,9 @@ final class {{name}}{{{declaration}}} {
 
 {{/privateConstructor}}
   factory {{name}}.fromJson(Object? json) {
+{{#keyAround}}
+    JsonReader('{{name}}', json).only({{{.}}});
+{{/keyAround}}
     {{^unread}}final reader = {{/unread}}JsonReader{{#wrappedIn}}.under('{{name}}', {{{wrappedIn}}}, json){{/wrappedIn}}{{^wrappedIn}}('{{name}}', json){{/wrappedIn}};
 {{#closed}}
     reader.only({{{knownKeys}}});
