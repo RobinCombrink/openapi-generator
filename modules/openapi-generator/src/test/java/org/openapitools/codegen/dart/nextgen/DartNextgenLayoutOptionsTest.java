@@ -230,4 +230,29 @@ public class DartNextgenLayoutOptionsTest {
         // then
         assertThat(generated.model("Soil").getValues()).extracting(value -> value.getValue()).containsExactly("0", "1");
     }
+
+    @Test
+    public void givesTheLimitsOfTwoParametersOfOneNameTheNamesOfTheArguments() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds/{id}:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: getBed",
+                "      parameters:",
+                "        - {name: id, in: path, required: true, schema: {type: string, maxLength: 5}}",
+                "        - {name: id, in: query, schema: {type: string, maxLength: 9}}",
+                "      responses: {'204': {description: None}}",
+        };
+
+        // when
+        String api = GeneratedPackage.from(document).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).contains("static const id = TextLimits(maxLength: 5);")
+                .contains("static const queryId = TextLimits(maxLength: 9);");
+    }
 }

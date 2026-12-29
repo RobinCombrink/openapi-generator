@@ -115,7 +115,7 @@ final class OperationBuilder {
         List<DartOperation.Answer> failed = failuresOf(responses, id);
         List<DartOperation.Outcome> outcomes = new ArrayList<>();
         List<DartOperation.Method> methods = new ArrayList<>();
-        List<DartModel.Entry> parameterLimits = limitsOf(operation);
+        List<DartModel.Entry> parameterLimits = limitsOf(operation, arguments);
         for (String form : forms) {
             String name = form.isEmpty() ? id : id + "As" + form;
             DartOperation.Method.MethodBuilder method = DartOperation.Method.builder().name(name);
@@ -548,10 +548,12 @@ final class OperationBuilder {
                 .collect(Collectors.toList());
     }
 
-    private List<DartModel.Entry> limitsOf(Operation operation) {
+    private List<DartModel.Entry> limitsOf(Operation operation, List<Argument> arguments) {
         return parametersOf(operation).stream()
                 .filter(parameter -> parameter.getSchema() != null)
-                .flatMap(parameter -> limits.of(names.parameterName(parameter.getName()), parameter.getSchema()).stream())
+                .flatMap(parameter -> arguments.stream()
+                        .filter(argument -> argument.place.equals(parameter.getIn()) && argument.key.equals(parameter.getName()))
+                        .flatMap(argument -> limits.of(argument.name, parameter.getSchema()).stream()))
                 .collect(Collectors.toList());
     }
 
