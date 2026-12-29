@@ -129,16 +129,43 @@ public class DartNextgenServersTest {
     }
 
     @Test
-    public void refusesServersWhoseAddressesGiveOneName() {
+    public void namesServersOfOneHostAndPathByTheirPortsToo() {
+        // given
+        String first = "{url: 'http://localhost:3000', description: Local}";
+        String second = "{url: 'http://localhost:4000/', description: Local}";
+        String unported = "{url: 'http://localhost', description: Local}";
+
+        // when
+        List<String> names = namesOf(first, second, unported);
+
+        // then
+        assertThat(names).containsExactly("localhost3000", "localhost4000", "localhost");
+    }
+
+    @Test
+    public void namesServersThatDifferOnlyInSchemeByTheirSchemesToo() {
         // given
         String first = "{url: 'https://example.com/v1', description: Live}";
         String second = "{url: 'http://example.com/v1', description: Live}";
 
         // when
+        List<String> names = namesOf(first, second);
+
+        // then
+        assertThat(names).containsExactly("httpsExampleComV1", "httpExampleComV1");
+    }
+
+    @Test
+    public void refusesServersWhoseAddressesGiveOneName() {
+        // given
+        String first = "{url: 'https://example.com/flower-beds', description: Live}";
+        String second = "{url: 'https://example.com/flower_beds', description: Live}";
+
+        // when
         Throwable refusal = catchThrowable(() -> namesOf(first, second));
 
         // then
-        assertThat(refusal).hasStackTraceContaining("https://example.com/v1")
-                .hasStackTraceContaining("http://example.com/v1");
+        assertThat(refusal).hasStackTraceContaining("https://example.com/flower-beds")
+                .hasStackTraceContaining("https://example.com/flower_beds");
     }
 }

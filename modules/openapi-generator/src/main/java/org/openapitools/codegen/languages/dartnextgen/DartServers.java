@@ -73,7 +73,8 @@ public final class DartServers {
 
     private List<String> namesOf(List<Server> servers) {
         List<String> chosen = servers.stream().map(this::nameOf).collect(Collectors.toList());
-        for (Function<Server, String> longer : List.<Function<Server, String>>of(this::hostName, this::addressName)) {
+        for (Function<Server, String> longer : List.<Function<Server, String>>of(
+                this::hostName, this::addressName, this::nameWithPort, this::nameWithScheme)) {
             List<String> earlier = List.copyOf(chosen);
             for (int index = 0; index < chosen.size(); index++) {
                 if (Collections.frequency(earlier, earlier.get(index)) > 1) {
@@ -158,6 +159,16 @@ public final class DartServers {
 
     private String addressName(Server server) {
         return nameOf(hostName(server) + "_" + addressOf(server).getPath());
+    }
+
+    private String nameWithPort(Server server) {
+        URI address = addressOf(server);
+        String port = address.getPort() < 0 ? "" : "_" + address.getPort();
+        return nameOf(hostName(server) + port + "_" + address.getPath());
+    }
+
+    private String nameWithScheme(Server server) {
+        return nameOf(StringUtils.defaultString(addressOf(server).getScheme()) + "_" + nameWithPort(server));
     }
 
     private static URI addressOf(Server server) {
