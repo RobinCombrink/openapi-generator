@@ -56,6 +56,33 @@ public class DartNextgenUnstatedPropertiesTest {
     }
 
     @Test
+    public void readsTheOtherPropertiesOfAChoiceAsTheTypeItGivesThem() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Email: {type: object, required: [kind, email], properties: {kind: {const: email}, email: {type: string}}}",
+                "    Phone: {type: object, required: [kind, phone], properties: {kind: {const: phone}, phone: {type: string}}}",
+                "    Any: {type: object, required: [id], properties: {id: {type: string}}, additionalProperties: {type: string}, "
+                        + "anyOf: [{$ref: '#/components/schemas/Email'}, {$ref: '#/components/schemas/Phone'}]}",
+                "    One: {type: object, required: [id, kind], properties: {id: {type: string}, kind: {type: string}}, "
+                        + "additionalProperties: {type: integer}, discriminator: {propertyName: kind}, "
+                        + "oneOf: [{$ref: '#/components/schemas/Email'}, {$ref: '#/components/schemas/Phone'}]}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.addAdditionalProperty("oneOfUnknownDefaultCase", "true"), document);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/model/any.dart")).contains("reader.others(const {'id'}, decodeString)");
+        assertThat(generated.getFiles().get("lib/src/model/one.dart")).containsPattern("reader\\.others\\(const \\{[^}]*}, decodeInt\\)");
+    }
+
+    @Test
     public void allowsThePropertiesOfEveryPartOfAnAllOf() {
         // given
         String bed = "Bed: {type: object, properties: {row: {type: integer}}}";

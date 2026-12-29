@@ -16,8 +16,8 @@ abstract class Presence {
         return new Fixed(value);
     }
 
-    static Presence keepingOthers() {
-        return new KeepingOthers();
+    static Presence keepingOthers(String decoder) {
+        return new KeepingOthers(decoder);
     }
 
     static Presence defaulted(String value) {
@@ -44,8 +44,8 @@ abstract class Presence {
         return false;
     }
 
-    boolean isKeepingOthers() {
-        return false;
+    String keeperDecoder() {
+        return null;
     }
 
     boolean isOptional() {
@@ -130,11 +130,13 @@ abstract class Presence {
         }
     }
 
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class KeepingOthers extends Always {
+        private final String decoder;
 
         @Override
-        boolean isKeepingOthers() {
-            return true;
+        String keeperDecoder() {
+            return decoder;
         }
 
         @Override

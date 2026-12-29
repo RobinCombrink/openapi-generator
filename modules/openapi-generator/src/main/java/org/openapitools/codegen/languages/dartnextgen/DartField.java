@@ -33,7 +33,11 @@ public final class DartField {
     }
 
     public boolean isKeepingOthers() {
-        return presence.isKeepingOthers();
+        return getKeeperDecoder() != null;
+    }
+
+    public String getKeeperDecoder() {
+        return presence.keeperDecoder();
     }
 
     public String getDefaultValue() {

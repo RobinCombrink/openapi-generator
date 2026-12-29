@@ -444,7 +444,7 @@ final class ModelBuilder {
                 : DartField.builder()
                 .name("additionalProperties")
                 .type(DartType.mapOf(value))
-                .presence(Presence.keepingOthers())
+                .presence(Presence.keepingOthers(value.getDecoder()))
                 .doc(List.of("/// The properties the document does not name."))
                 .build();
     }
@@ -756,7 +756,6 @@ final class ModelBuilder {
                 .superPrivate(isInFamily && parent != null)
                 .closed(kept == null && (refusesOthers || Schemas.isFalse(schema.getAdditionalProperties())))
                 .aloneAround(options.isDisallowAdditionalPropertiesIfNotPresent() ? wrappedIn : null)
-                .keeperDecoder(kept == null ? null : kept.getDecoder())
                 .wrappedIn(wrappedIn)
                 .extended(!subtypesOf(key).isEmpty())
                 .limits(limitsOf(key, fields));

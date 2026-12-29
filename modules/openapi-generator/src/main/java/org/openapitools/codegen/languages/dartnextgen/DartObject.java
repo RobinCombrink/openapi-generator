@@ -21,7 +21,6 @@ public final class DartObject extends DartClass {
     private final boolean closed;
     private final String wrappedIn;
     private final String aloneAround;
-    private final String keeperDecoder;
     private final boolean extended;
     private final boolean overridingCopy;
     private final List<DartField> copied;
