@@ -353,6 +353,24 @@ public abstract class DartType {
         boolean isTupleOfDeep() {
             return positions.stream().anyMatch(position -> position.isComparedDeeply() || position.isTupleOfDeep());
         }
+
+        @Override
+        public String toRequest(String value, Map<String, String> requestNames) {
+            if (inRequest(requestNames).equals(this)) {
+                return value;
+            }
+            List<String> items = new ArrayList<>();
+            for (int index = 0; index < positions.size(); index++) {
+                items.add(typeAt(index).toRequest(value + ".$" + (index + 1), requestNames));
+            }
+            return "(" + String.join(", ", items) + (items.size() == 1 ? ",)" : ")");
+        }
+
+        @Override
+        public DartType inRequest(Map<String, String> requestNames) {
+            return new Tuple(positions.stream().map(position -> position.inRequest(requestNames))
+                    .collect(Collectors.toUnmodifiableList()), required);
+        }
     }
 
     @EqualsAndHashCode(callSuper = false)
