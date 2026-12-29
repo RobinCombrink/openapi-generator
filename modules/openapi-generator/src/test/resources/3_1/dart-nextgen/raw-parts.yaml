@@ -7,6 +7,12 @@ paths:
       operationId: undefinedStyle
       parameters: [{name: list, in: query, style: spaceDelimited, explode: true, schema: {type: array, items: {type: string}}}]
       responses: {'204': {description: Done}}
+  /misplaced-style:
+    get:
+      tags: [raw]
+      operationId: misplacedStyle
+      parameters: [{name: row, in: query, style: matrix, schema: {type: integer}}]
+      responses: {'204': {description: Done}}
   /single-value:
     get:
       tags: [raw]
@@ -59,3 +65,4 @@ components:
         next: {$dynamicRef: '#leaf'}
         both: {allOf: [{type: string}, {type: integer}]}
         odd: {type: colour}
+        choice: {properties: {name: {type: string}}, oneOf: [{type: array, items: {type: string}}, {type: object, properties: {size: {type: integer}}}]}

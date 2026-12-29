@@ -1,0 +1,213 @@
+package org.openapitools.codegen.dart.nextgen;
+
+import org.openapitools.codegen.CodegenConstants;
+import org.openapitools.codegen.SpecValidationException;
+import org.openapitools.codegen.config.GlobalSettings;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+public class DartNextgenPackageTest {
+
+    private static final String HEAD = "openapi: 3.1.0\ninfo: {title: Test, version: 1.0.0}";
+    private static final String[] MISSING_SCHEMA = {
+            HEAD,
+            "paths:",
+            "  /beds: {get: {tags: [beds], operationId: getBed, responses: {'200': {description: One, "
+                    + "content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}}}}",
+    };
+
+    @AfterMethod
+    public void resetSettings() {
+        GlobalSettings.reset();
+    }
+
+    private static GeneratedPackage withoutValidation(String feature) {
+        return GeneratedPackage.of(feature, configurator -> configurator.setValidateSpec(false));
+    }
+
+    private static String withoutSubject(String part) {
+        return part.replaceFirst("^.*? is (?=the |an? |left )", "");
+    }
+
+    @Test
+    public void leavesRawExactlyWhatItsDocumentationLists() throws IOException {
+        // given
+        String page = Files.readString(Path.of("../../docs/dart-nextgen-raw-parts.md"));
+        List<String> listed = page.lines()
+                .filter(line -> line.startsWith("- "))
+                .map(DartNextgenPackageTest::withoutSubject)
+                .collect(Collectors.toList());
+
+        // when
+        List<String> warned = withoutValidation("raw-parts").getDocument().getRawParts().stream()
+                .map(DartNextgenPackageTest::withoutSubject)
+                .distinct()
+                .collect(Collectors.toList());
+
+        // then
+        assertThat(listed).isNotEmpty();
+        assertThat(warned).containsExactlyInAnyOrderElementsOf(listed);
+    }
+
+    @Test
+    public void saysInADocCommentWhyAPartIsRaw() {
+        // given
+        GeneratedPackage generated = withoutValidation("raw-parts");
+
+        // when
+        String api = generated.getFiles().get("lib/src/api/raw_api.dart");
+        String leaf = generated.getFiles().get("lib/src/model/leaf.dart");
+
+        // then
+        assertThat(api).contains("/// [list]: This is a `String` sent as given, since ");
+        assertThat(leaf).contains("/// This is the JSON as it stands, since ");
+    }
+
+    @Test
+    public void stopsAtADocumentThatBreaksTheSpecification() {
+        // given
+        String[] document = MISSING_SCHEMA;
+
+        // when
+        Throwable refusal = catchThrowable(() -> GeneratedPackage.from(document));
+
+        // then
+        assertThat(refusal).isInstanceOf(SpecValidationException.class).hasStackTraceContaining("Bed");
+    }
+
+    @Test
+    public void leavesABrokenPartRawWhereValidationIsSkipped() {
+        // given
+        String[] document = MISSING_SCHEMA;
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.setValidateSpec(false), document);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/api/beds_api.dart")).contains("ApiCall<Object?> getBed(");
+    }
+
+    @Test
+    public void differsBetweenItsClientsOnlyWhereTheClientIsUsed() {
+        // given
+        List<String> features = List.of("operations", "failures", "security", "multipart", "binary", "text");
+
+        for (String feature : features) {
+            // when
+            Map<String, String> http = GeneratedPackage.of(feature).getFiles();
+            Map<String, String> dio = GeneratedPackage.of(feature, configurator -> configurator.setLibrary("dio")).getFiles();
+            List<String> different = http.keySet().stream()
+                    .filter(path -> !http.get(path).equals(dio.get(path)))
+                    .collect(Collectors.toList());
+
+            // then
+            assertThat(dio).containsOnlyKeys(http.keySet());
+            assertThat(different).containsExactlyInAnyOrder(
+                    "README.md", "lib/src/runtime/api_client.dart", "pubspec.yaml", "test/client_for.dart");
+        }
+    }
+
+    @Test
+    public void leavesOutThePagesOfModelsWhereAsked() {
+        // given
+        Map<String, String> files = GeneratedPackage.of("limits").getFiles();
+
+        // when
+        Map<String, String> without = GeneratedPackage.of("limits", configurator ->
+                configurator.addGlobalProperty(CodegenConstants.MODEL_DOCS, "false")).getFiles();
+
+        // then
+        assertThat(files).containsKeys("doc/Seed.md", "doc/SeedsApi.md");
+        assertThat(without).containsKey("doc/SeedsApi.md").doesNotContainKey("doc/Seed.md");
+    }
+
+    @Test
+    public void escapesBracketsInADescriptionThatAreNoLink() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Bed: {type: object, description: 'A value [1-5], see [the guide](https://example.com/guide).', properties: {row: {type: integer}}}",
+        };
+
+        // when
+        String bed = GeneratedPackage.from(document).getFiles().get("lib/src/model/bed.dart");
+
+        // then
+        assertThat(bed).contains("/// A value \\[1-5\\], see [the guide](https://example.com/guide).");
+    }
+
+    @Test
+    public void namesTheOperationALinkLeadsTo() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("response-headers");
+
+        // when
+        String api = generated.getFiles().get("lib/src/api/users_api.dart");
+
+        // then
+        assertThat(api).contains("[UsersApi.getUserAddress]").contains("Where the user lives.");
+    }
+
+    @Test
+    public void warnsOfRoundingBesideALargeWholeNumber() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components: {schemas: {Bed: {type: object, properties: {seeds: {type: integer, format: int64}}}}}",
+        };
+
+        // when
+        String bed = GeneratedPackage.from(document).getFiles().get("lib/src/model/bed.dart");
+
+        // then
+        assertThat(bed).contains("/// Rounded beyond 2^53 where an app is compiled to JavaScript.");
+    }
+
+    @Test
+    public void importsNothingOnlyOnePlatformHas() {
+        // given
+        Map<String, String> files = GeneratedPackage.of("multipart").getFiles();
+
+        // when
+        List<String> bound = files.entrySet().stream()
+                .filter(file -> file.getKey().startsWith("lib/"))
+                .filter(file -> file.getValue().contains("dart:io") || file.getValue().contains("dart:js")
+                        || file.getValue().contains("dart:html"))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
+
+        // then
+        assertThat(bound).isEmpty();
+    }
+
+    @Test
+    public void sendsNothingToAWebhook() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("webhooks");
+
+        // when
+        String everything = generated.getFiles().entrySet().stream()
+                .filter(file -> file.getKey().startsWith("lib/src/api/"))
+                .map(Map.Entry::getValue)
+                .collect(Collectors.joining());
+
+        // then
+        assertThat(everything).doesNotContain("orderPaid(");
+        assertThat(generated.getFiles()).containsKey("lib/src/model/order_paid.dart");
+    }
+}
