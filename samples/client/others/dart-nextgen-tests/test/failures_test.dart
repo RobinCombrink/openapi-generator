@@ -97,12 +97,25 @@ void main() {
     // then
     expect(
       failure,
-      isA<UndocumentedStatusException>().having(
-        (failure) => failure.statusCode,
-        'statusCode',
-        502,
-      ),
+      isA<UndocumentedStatusException>()
+          .having((failure) => failure.statusCode, 'statusCode', 502)
+          .having(
+            (failure) => textIn(failure.response),
+            'text',
+            '<h1>Bad</h1>',
+          ),
     );
+  });
+
+  test('A failure names its class and status', () async {
+    // given
+    final beds = await bedsAnswering(json(404, fault));
+
+    // when
+    final failure = await failureOf(beds.getBed('1'));
+
+    // then
+    expect('$failure', 'GetBedNotFound: status 404');
   });
 
   test('A documented status with the wrong body holds the cause', () async {

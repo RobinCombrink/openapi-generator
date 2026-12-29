@@ -83,6 +83,32 @@ void main() {
     });
   });
 
+  test('A patch read from null is present without a value', () {
+    // given
+    const json = {'note': null};
+
+    // when
+    final patch = PlantPatch.fromJson(json);
+
+    // then
+    expect(patch, const PlantPatch(note: Present(null)));
+  });
+
+  test('Two patches with equal new values are equal', () {
+    // given
+    const json = {
+      'care': {'litres': 2},
+    };
+
+    // when
+    final one = PlantPatch.fromJson(json);
+    final other = PlantPatch.fromJson(json);
+
+    // then
+    expect(one, other);
+    expect(one.hashCode, other.hashCode);
+  });
+
   test('A wrong type deep in the JSON is named by its path', () {
     // given
     const json = {
@@ -108,7 +134,16 @@ void main() {
     Plant read() => Plant.fromJson(json);
 
     // then
-    expect(read, failsAt('Plant', 'id'));
+    expect(
+      read,
+      throwsA(
+        isA<FormatException>().having(
+          (exception) => '$exception',
+          'text',
+          'FormatException: Plant.id: missing',
+        ),
+      ),
+    );
   });
 
   test('null in an optional field that is not nullable is refused', () {
@@ -168,6 +203,17 @@ void main() {
     expect(bed.row, 1);
   });
 
+  test('A number no integer can hold is refused', () {
+    // given
+    const json = {'row': double.infinity};
+
+    // when
+    Bed read() => Bed.fromJson(json);
+
+    // then
+    expect(read, failsAt('Bed', 'row'));
+  });
+
   test('A schema allowing anything is kept as it stands', () {
     // given
     const json = {
@@ -207,6 +253,17 @@ void main() {
       expect(growth.toJson(), 'unknown_default_open_api');
     },
   );
+
+  test('With enumUnknownDefaultCase a listed value still picks the member', () {
+    // given
+    const json = {'fill': 'water'};
+
+    // when
+    final tray = options.Tray.fromJson(json);
+
+    // then
+    expect(tray, const options.Bowl(fill: options.BowlFill.water));
+  });
 
   test('Undeclared properties are kept where the schema declares them', () {
     // given

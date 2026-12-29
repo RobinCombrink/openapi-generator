@@ -84,6 +84,35 @@ void main() {
       await expectLater(streamed(), isDocumented);
     });
 
+    test('awaited twice is read once', () async {
+      // given
+      final files = await filesAnswering(
+        bytes(200, [1, 2, 3], type: 'application/pdf'),
+      );
+      final download = files.getReport();
+      await download;
+
+      // when
+      final again = await download.response;
+
+      // then
+      expect(again.body, [1, 2, 3]);
+    });
+
+    test('answered with an undocumented status throws', () async {
+      // given
+      final files = await filesAnswering(json(500, {'detail': 'down'}));
+
+      // when
+      Future<Object?> streamed() => files.getReport().streamed;
+
+      // then
+      await expectLater(
+        streamed(),
+        throwsA(isA<UndocumentedStatusException>()),
+      );
+    });
+
     test('ends halfway when its trigger completes', () async {
       // given
       final isHalfSent = Completer<void>();

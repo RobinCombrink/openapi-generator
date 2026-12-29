@@ -79,6 +79,33 @@ void main() {
     expect(reading.toJson(), json);
   });
 
+  test('A position that is not required is read where it is given', () {
+    // given
+    const json = {
+      'partial': ['a', 2],
+    };
+
+    // when
+    final reading = Reading.fromJson(json);
+
+    // then
+    expect(reading.partial, ('a', 2));
+    expect(reading.toJson(), json);
+  });
+
+  test('A list without a required position is refused', () {
+    // given
+    const json = {
+      'point': [4.5],
+    };
+
+    // when
+    Reading read() => Reading.fromJson(json);
+
+    // then
+    expect(read, throwsFormatException);
+  });
+
   test('Text in base64 is bytes and is sent back as the same text', () {
     // given
     const json = {'picture': 'AQID'};

@@ -44,3 +44,5 @@ http.Client clientRecording(List<Uri> sent) => MockClient((request) async {
 final Matcher isAborted = isA<http.RequestAbortedException>();
 
 final Matcher isUnreachable = isA<http.ClientException>();
+
+String textIn(http.Response response) => response.body;

@@ -53,13 +53,10 @@ void main() {
     final answer = await api.createReport();
 
     // then
-    expect(
-      switch (answer) {
-        bodies.CreateReportAccepted(:final body) => '${body.place}',
-        bodies.CreateReportOk() => 'done',
-      },
-      _isJavaScript ? '9007199254740992' : '9007199254740993',
-    );
+    expect(switch (answer) {
+      bodies.CreateReportAccepted(:final body) => '${body.place}',
+      bodies.CreateReportOk() => 'done',
+    }, _isJavaScript ? '9007199254740992' : '9007199254740993');
   });
 
   test('A header the server does not expose to a page is null', () async {

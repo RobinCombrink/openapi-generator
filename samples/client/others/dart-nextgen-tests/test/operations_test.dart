@@ -160,6 +160,18 @@ void main() {
     expect(tag, '"1"');
   });
 
+  test("A test's fake answers 200 unless told otherwise", () async {
+    // given
+    final plants = FakePlants();
+
+    // when
+    final response = await plants.getPlant('fern').response;
+
+    // then
+    expect(response.statusCode, 200);
+    expect(response.body, const Plant(name: 'fern'));
+  });
+
   test('A server that is not there is an exception of the client', () async {
     // given
     final client = ApiClient(Uri.parse('http://localhost:1'), newHttpClient());

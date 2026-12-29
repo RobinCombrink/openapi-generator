@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:test/test.dart';
 
@@ -34,3 +36,8 @@ final Matcher isUnreachable = isA<DioException>().having(
   'type',
   DioExceptionType.connectionError,
 );
+
+String textIn(Response<Object?> response) => switch (response.data) {
+  final List<int> bytes => utf8.decode(bytes),
+  final other => '$other',
+};

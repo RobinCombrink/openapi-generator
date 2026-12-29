@@ -98,7 +98,16 @@ void main() {
     Place read() => Place.fromJson(json);
 
     // then
-    expect(read, throwsFormatException);
+    expect(
+      read,
+      throwsA(
+        isA<FormatException>().having(
+          (exception) => exception.message,
+          'message',
+          'Place: fits none of Indoor, Outdoor',
+        ),
+      ),
+    );
   });
 
   test('An unlisted discriminator is refused', () {
