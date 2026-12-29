@@ -43,6 +43,26 @@ public class DartNextgenNamesTest {
     }
 
     @Test
+    public void namesWhatIsWrittenInCapitalsAsOrdinaryWords() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Stock: {type: string, enum: [IN_STOCK, SOLD]}",
+                "    Bed: {type: object, properties: {ROW_NUMBER: {type: integer}}}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.model("Stock").getValues()).extracting(DartModel.Entry::getName).containsExactly("inStock", "sold");
+        assertThat(generated.model("Bed").getFields()).extracting(DartField::getName).containsExactly("rowNumber");
+    }
+
+    @Test
     public void keepsSchemasWrittenInNoLatinLetterApart() {
         // given
         String[] document = {

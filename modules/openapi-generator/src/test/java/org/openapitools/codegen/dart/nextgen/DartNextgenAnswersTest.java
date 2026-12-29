@@ -50,6 +50,22 @@ public class DartNextgenAnswersTest {
     }
 
     @Test
+    public void givesAClassForEachStatusWhereNullIsABodyToo() {
+        // given
+        String one = "'200': {description: One, content: {application/json: {schema: {type: [string, 'null']}}}}";
+        String none = "'204': {description: None}";
+
+        // when
+        String api = beds(one, none);
+
+        // then
+        assertThat(api).contains("ApiCall<GetBedSuccess> getBed(")
+                .contains("sealed class GetBedSuccess {}")
+                .contains("final class GetBedOk implements GetBedSuccess")
+                .contains("final class GetBedNoContent implements GetBedSuccess");
+    }
+
+    @Test
     public void takesTheBytesOfAnswersThatAreNotAllJson() {
         // given
         String json = "{application/json: {schema: {type: string}}}";

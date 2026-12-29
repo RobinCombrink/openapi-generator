@@ -1,0 +1,129 @@
+package org.openapitools.codegen.dart.nextgen;
+
+import org.openapitools.codegen.languages.dartnextgen.DartField;
+import org.openapitools.codegen.languages.dartnextgen.DartOperation;
+import org.testng.annotations.Test;
+
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class DartNextgenRequestClassesTest {
+
+    private static final String SPLIT = "{type: object, required: [name], properties: {id: {type: string, readOnly: true}, name: {type: string}}}";
+
+    private static GeneratedPackage savingAUser(String... schemas) {
+        return GeneratedPackage.from(Stream.concat(Stream.of(
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /users:",
+                "    post:",
+                "      operationId: saveUser",
+                "      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}",
+                "      responses: {'200': {description: One, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}}",
+                "components:",
+                "  schemas:"
+        ), Stream.of(schemas).map(schema -> "    " + schema)).toArray(String[]::new));
+    }
+
+    @Test
+    public void turnsAnAnswerIntoARequestWhereNothingDeeperIsMissing() {
+        // given
+        String user = "User: " + SPLIT;
+
+        // when
+        GeneratedPackage generated = savingAUser(user);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/model/user.dart")).contains("UserRequest toRequest(");
+    }
+
+    @Test
+    public void turnsNoAnswerIntoARequestWhereSomethingDeeperIsNeverAnswered() {
+        // given
+        String user = "User: {type: object, properties: {home: {$ref: '#/components/schemas/Home'}}}";
+        String home = "Home: {type: object, required: [code], properties: {code: {type: string, writeOnly: true}, seen: {type: string, readOnly: true}}}";
+
+        // when
+        GeneratedPackage generated = savingAUser(user, home);
+
+        // then
+        assertThat(generated.model("UserRequest")).isNotNull();
+        assertThat(generated.getFiles().get("lib/src/model/user.dart")).doesNotContain("toRequest(");
+        assertThat(generated.getFiles().get("lib/src/model/home.dart")).contains("HomeRequest toRequest(");
+    }
+
+    @Test
+    public void leavesTheNameOfARequestToTheSchemaThatHasIt() {
+        // given
+        String user = "User: " + SPLIT;
+        String other = "UserRequest: {type: object, properties: {reason: {type: string}}}";
+
+        // when
+        GeneratedPackage generated = savingAUser(user, other);
+        DartOperation.Method method = generated.getDocument().getDartApis().get(0).getMethods().get(0);
+
+        // then
+        assertThat(generated.model("UserRequest").getFields()).extracting(DartField::getName).containsExactly("reason");
+        assertThat(generated.model("UserRequest1").getFields()).extracting(DartField::getName).containsExactly("name");
+        assertThat(method.getPositional()).containsExactly("UserRequest1 body");
+    }
+
+    @Test
+    public void givesAFormInAPatchPlainFields() {
+        // given
+        String schema = "{type: object, properties: {title: {type: [string, 'null']}}}";
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    patch:",
+                "      operationId: renameBed",
+                "      requestBody: {required: true, content: {application/json: {schema: " + schema + "}, "
+                        + "application/x-www-form-urlencoded: {schema: " + schema.replace("title", "name") + "}}}",
+                "      responses: {'204': {description: None}}");
+
+        // then
+        assertThat(generated.model("RenameBedRequest").getFields()).extracting(DartField::isOptional).containsExactly(true);
+        assertThat(generated.model("RenameBedRequestAsForm").getFields()).extracting(DartField::isOptional).containsExactly(false);
+    }
+
+    @Test
+    public void marksWhatTheDocumentMarksAsDeprecated() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.from(
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: getBed",
+                "      deprecated: true",
+                "      parameters:",
+                "        - {name: colour, in: query, deprecated: true, schema: {type: string}}",
+                "        - {name: row, in: query, schema: {type: integer}}",
+                "      responses: {'204': {description: None}}",
+                "    delete: {tags: [beds], operationId: dropBed, responses: {'204': {description: None}}}",
+                "components:",
+                "  schemas:",
+                "    Old: {type: object, deprecated: true, properties: {row: {type: integer}}}",
+                "    New: {type: object, properties: {row: {type: integer}}}");
+
+        // when
+        String api = generated.getFiles().get("lib/src/api/beds_api.dart");
+
+        // then
+        assertThat(api)
+                .containsPattern("@Deprecated\\('[^']+'\\)\\s+ApiCall<void> getBed\\(")
+                .containsPattern("@Deprecated\\('[^']+'\\) String\\? colour,")
+                .doesNotContainPattern("@Deprecated\\('[^']+'\\) int\\? row,")
+                .doesNotContainPattern("@Deprecated\\('[^']+'\\)\\s+ApiCall<void> dropBed\\(");
+        assertThat(generated.getFiles().get("lib/src/model/old.dart")).containsPattern("@Deprecated\\('[^']+'\\)\\s+final class Old ");
+        assertThat(generated.getFiles().get("lib/src/model/new.dart")).doesNotContain("@Deprecated");
+    }
+}
