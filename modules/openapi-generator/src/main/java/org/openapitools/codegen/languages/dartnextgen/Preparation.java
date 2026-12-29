@@ -391,7 +391,7 @@ final class Preparation {
         take(merged, given, Schema::getMinProperties, Schema::setMinProperties);
         take(merged, given, Schema::getMaxProperties, Schema::setMaxProperties);
         take(merged, given, Schema::getPropertyNames, Schema::setPropertyNames);
-        take(merged, given, Schema::getPatternProperties, Schema::setPatternProperties);
+        takePatterns(part, merged);
         take(merged, given, Schema::getUnevaluatedProperties, Schema::setUnevaluatedProperties);
         take(merged, given, Schema::getContentEncoding, Schema::setContentEncoding);
         take(merged, given, Schema::getContentMediaType, Schema::setContentMediaType);
@@ -402,6 +402,18 @@ final class Preparation {
         take(merged, given, Schema::getIf, Schema::setIf);
         take(merged, given, Schema::getThen, Schema::setThen);
         take(merged, given, Schema::getElse, Schema::setElse);
+    }
+
+    private static void takePatterns(Schema<?> part, Schema merged) {
+        if (part.getPatternProperties() == null) {
+            return;
+        }
+        Map<String, Schema> patterns = new LinkedHashMap<>();
+        if (merged.getPatternProperties() != null) {
+            patterns.putAll(merged.getPatternProperties());
+        }
+        part.getPatternProperties().forEach((pattern, value) -> Schemas.declare((Map) patterns, pattern, value));
+        merged.setPatternProperties(patterns);
     }
 
     private static <T> void take(Schema merged, Schema part, Function<Schema, T> read, BiConsumer<Schema, T> write) {

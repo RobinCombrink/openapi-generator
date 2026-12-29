@@ -68,6 +68,32 @@ public class DartNextgenAllOfTest {
     }
 
     @Test
+    public void readsAnythingWherePartsGiveTheirPatternsDifferentTypes() {
+        // given
+        String bed = "Bed: {type: object, properties: {labels: {allOf: ["
+                + "{type: object, patternProperties: {'^a': {type: string}}}, {type: object, patternProperties: {'^b': {type: integer}}}]}}}";
+
+        // when
+        DartModel model = bedOf(bed);
+
+        // then
+        assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("Map<String, Object?>?");
+    }
+
+    @Test
+    public void keepsTheTypeWherePartsGiveTheirPatternsTheSameOne() {
+        // given
+        String bed = "Bed: {type: object, properties: {labels: {allOf: ["
+                + "{type: object, patternProperties: {'^a': {type: string}}}, {type: object, patternProperties: {'^b': {type: string}}}]}}}";
+
+        // when
+        DartModel model = bedOf(bed);
+
+        // then
+        assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("Map<String, String>?");
+    }
+
+    @Test
     public void keepsTheChoiceOfAPartAfterARuleAboutFields() {
         // given
         String bed = "Bed: {allOf: [{type: object, properties: {a: {type: integer}, b: {type: integer}}, "
