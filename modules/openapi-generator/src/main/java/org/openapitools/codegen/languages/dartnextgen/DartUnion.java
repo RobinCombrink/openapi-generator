@@ -79,6 +79,7 @@ public final class DartUnion extends DartClass {
     private final String unknownMember;
     private final boolean constructed;
     private final boolean writtenAsObject;
+    private final boolean superPrivate;
 
     private final String requestName;
     private final boolean overridingRequest;
@@ -98,6 +99,15 @@ public final class DartUnion extends DartClass {
                 .filter(example -> example != null)
                 .findFirst()
                 .orElseGet(() -> examples.firstOf(memberClasses.stream()));
+    }
+
+    public String getConstructorName() {
+        return superPrivate ? getName() + "._" : getName();
+    }
+
+    @Override
+    Stream<String> initializers() {
+        return superPrivate ? Stream.concat(super.initializers(), Stream.of("super._()")) : super.initializers();
     }
 
     @Override

@@ -1,6 +1,6 @@
 sealed class {{name}}{{{declaration}}} {
 {{#hasFields}}
-  const {{name}}({
+  const {{constructorName}}({
 {{#fields}}
     {{{formal}}},
 {{/fields}}
@@ -120,7 +120,7 @@ final class {{unknownMember}} {{#hasFields}}extends{{/hasFields}}{{^hasFields}}i
     required this.{{name}},
 {{/common}}
     required this.json,
-  });
+  }){{#superPrivate}} : super._(){{/superPrivate}};
 
 {{#readingUnknown}}
   factory {{unknownMember}}.fromJson(Object? json) {

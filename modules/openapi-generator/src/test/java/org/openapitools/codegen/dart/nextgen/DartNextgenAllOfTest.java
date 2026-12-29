@@ -160,6 +160,20 @@ public class DartNextgenAllOfTest {
     }
 
     @Test
+    public void givesAChoiceWithFieldsToTheFamilyItIsIn() {
+        // given
+        String shed = "Shed: {type: object, required: [kind], discriminator: {propertyName: kind}, properties: {kind: {type: string}}}";
+        String bed = "Bed: {allOf: [{$ref: '#/components/schemas/Shed'}], "
+                + "oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}";
+
+        // when
+        GeneratedPackage generated = generatedOf(shed, bed, OAK, PINE);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/model/bed.dart")).contains("sealed class Bed extends Shed", "const Bed._(", ": super._();");
+    }
+
+    @Test
     public void keepsBothChoicesOfAnAllOf() {
         // given
         String bed = "Bed: {allOf: [{oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}, "

@@ -997,6 +997,7 @@ final class ModelBuilder {
                 .wrappers(wrappers)
                 .unknownMember(unknown)
                 .constructed(isExtended(key))
+                .superPrivate(parentOf(key) != null && rootOf(key) != null)
                 .memberClasses(selection.getMembers().stream().map(this::memberName).collect(Collectors.toList()))
                 .expected(membersByType.keySet().stream().map(ModelBuilder::wordFor).collect(Collectors.joining(" or ")))
                 .overridingJson(!supertypesOf(key).isEmpty())
