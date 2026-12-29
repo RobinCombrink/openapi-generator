@@ -48,6 +48,10 @@ public abstract class DartType {
         return new Scalar(name, name + ".fromJson", "%s.toJson()", null);
     }
 
+    public static DartType namedOver(String name, DartType held) {
+        return held.isComparedDeeply() ? new DeepScalar(name, name + ".fromJson", "%s.toJson()", null) : named(name);
+    }
+
     public static DartType nullable(DartType type) {
         return type.isNullable() ? type : new Nullable(type);
     }

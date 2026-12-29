@@ -152,7 +152,8 @@ final class ModelBuilder {
     private DartType nonNullTypeOf(Schema<?> schema, String location, boolean isInFileForm) {
         String named = nameFor(schema);
         if (named != null) {
-            return DartType.named(named);
+            DartType held = heldBy(schema);
+            return held == null ? DartType.named(named) : DartType.namedOver(named, held);
         }
         Schema<?> resolved = schemas.resolved(schema);
         switch (schemas.kind(resolved)) {
@@ -186,19 +187,30 @@ final class ModelBuilder {
     }
 
     private String nameFor(Schema<?> schema) {
+        String key = namedKey(schema);
+        if (key == null) {
+            return null;
+        }
+        return names.mappedSchema(key) == null ? names.modelName(key) : names.mappedSchema(key);
+    }
+
+    private DartType heldBy(Schema<?> schema) {
+        String key = namedKey(schema);
+        boolean isHolder = key != null && names.mappedSchema(key) == null && isExtensionType(key);
+        return isHolder ? scalarOf(component(key), key, false) : null;
+    }
+
+    private String namedKey(Schema<?> schema) {
         Schema<?> current = schema;
         for (int depth = 0; depth < 50; depth++) {
             String key = Schemas.keyOf(current);
             if (key != null) {
-                if (names.mappedSchema(key) != null) {
-                    return names.mappedSchema(key);
-                }
                 Schema<?> target = component(key);
+                if (names.mappedSchema(key) != null || target != null && (hasClass(key) || isExtensionType(key))) {
+                    return key;
+                }
                 if (target == null) {
                     return null;
-                }
-                if (hasClass(key) || isExtensionType(key)) {
-                    return names.modelName(key);
                 }
                 current = target;
             } else if (schemas.kind(current) == Schemas.Kind.ALIAS) {
