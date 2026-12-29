@@ -22,6 +22,9 @@ public final class DartCredentials {
     @Getter
     @Builder
     public static final class Scheme {
+        public static final class SchemeBuilder {
+        }
+
         private final String key;
         private final String name;
         private final List<String> doc;

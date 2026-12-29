@@ -11,6 +11,9 @@ import java.util.stream.Stream;
 @SuperBuilder(toBuilder = true)
 public abstract class DartClass extends DartModel {
 
+    public abstract static class DartClassBuilder<C extends DartClass, B extends DartClassBuilder<C, B>> extends DartModelBuilder<C, B> {
+    }
+
     private final String superclass;
     private final List<String> interfaces;
     private final List<DartField> fields;

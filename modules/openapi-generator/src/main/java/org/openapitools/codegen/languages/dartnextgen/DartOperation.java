@@ -46,6 +46,9 @@ public final class DartOperation {
     @Getter
     @Builder(toBuilder = true)
     public static final class Method {
+        public static final class MethodBuilder {
+        }
+
         private final String name;
         private final List<String> doc;
         private final boolean deprecated;

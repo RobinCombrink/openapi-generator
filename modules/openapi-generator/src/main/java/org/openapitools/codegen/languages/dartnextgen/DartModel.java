@@ -10,6 +10,9 @@ import java.util.List;
 @SuperBuilder(toBuilder = true)
 public abstract class DartModel {
 
+    public abstract static class DartModelBuilder<C extends DartModel, B extends DartModelBuilder<C, B>> {
+    }
+
     @Getter
     @RequiredArgsConstructor
     public static final class Entry {
