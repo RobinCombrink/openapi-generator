@@ -26,6 +26,14 @@ Every question about the generator here is settled. Two questions about the shar
 
 **Instead:** number the second one, which gives an address another name when the document's order changes.
 
+## What does a server variable's default become when its `enum` lacks it?
+
+**Decided:** a value of the generated enum, and its default. A warning names the variable.
+
+**Why:** the document's own address uses that value, so a client built from the variables and one built from the address then agree. OpenAPI 3.0 only advises that the `enum` holds the default, so such a document is valid there.
+
+**Instead:** take the first value of the `enum`, which sends requests to another server than the document's address; or refuse the document.
+
 ## When is an operation's own server used?
 
 **Decided:** only where the client was given one of the document's addresses.
@@ -89,6 +97,14 @@ Every question about the generator here is settled. Two questions about the shar
 **Why:** that is the convention of the generated classes and of most Dart packages.
 
 **Instead:** let the mapping name two functions.
+
+## What type has a date, a time or base64 that the document fixes to one value?
+
+**Decided:** `String`, holding the document's text. Another value from a server is kept and sent back. A child of a family keeps the type its parent gives the field.
+
+**Why:** the document allows that text alone, and a `DateTime` writes `2024-03-01T08:00:00Z` as `2024-03-01T08:00:00.000Z`. Nothing is decoded, so the constructor is `const` and cannot throw. In an OpenAPI 3.0 document the parser has already turned the text into a date, so `.500Z` arrives as `.5Z` and `+00:00` as `Z`: the same moment, in other text.
+
+**Instead:** a `DateTime` or bytes, decoded when the object is made.
 
 ## What does a schema the core skips become?
 
@@ -185,6 +201,30 @@ Every question about the generator here is settled. Two questions about the shar
 **Why:** what a server sent against its document is what an app needs to see, and it is read the same way through both clients. Dio drops the whole answer when its own decoding fails, and that stays as Dio has it, as in `dart-dio`.
 
 **Instead:** no `body` where the document describes none, which hides what was sent there; or, with Dio, read the answer in a decoder of the generator's own, which keeps the status, headers and text, but decodes every JSON answer more slowly and never in the background.
+
+## How is a body read whose charset Dart does not know?
+
+**Decided:** as UTF-8. Bytes that are not UTF-8 give an `UndecodableBodyException`, whose `body` holds them. UTF-16 and ISO-2022-JP can be valid UTF-8 byte for byte, so text in these is misread without a failure.
+
+**Why:** an answer that is UTF-8 or ASCII under a name Dart does not know is then read rightly.
+
+**Instead:** fail on every unknown charset, which refuses those answers too; or add a package that knows more of them.
+
+## How does an app tell which JSON did not fit?
+
+**Decided:** the `cause` of an `UndecodableBodyException`, and what `fromJson` throws, is a `JsonMismatch` wherever the JSON was read but does not fit. It names the type, the path inside it and the problem, and is a `FormatException` too.
+
+**Why:** an app can report or handle the place without reading a message, whose wording may change.
+
+**Instead:** a plain `FormatException` with a message; or also a list of the members of a choice that fitted, which no one has asked for.
+
+## What is a number outside a strict limit called?
+
+**Decided:** `NotGreaterThan` for `exclusiveMinimum` and `NotLessThan` for `exclusiveMaximum`. `TooSmall` and `TooLarge` stand for `minimum` and `maximum`.
+
+**Why:** each names the comparison that failed, so a message to the user can say whether the limit itself is allowed.
+
+**Instead:** `TooSmall` and `TooLarge` with a flag, which is easily overlooked.
 
 ## Does the case of a header's name matter when reading it?
 
