@@ -8,6 +8,7 @@ servers:
     variables:
       region: {default: eu, enum: [eu, us]}
       stage: {default: live}
+  - {url: 'https://Backup.example.com:443/v1', description: Backup}
   - {url: /relative}
 paths:
   /plants: {get: {tags: [plants], operationId: listPlants, responses: {'204': {description: Done}}}}

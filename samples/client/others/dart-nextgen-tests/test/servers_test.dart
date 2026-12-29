@@ -49,6 +49,7 @@ void main() {
         Server.production.uri,
         Uri.parse('https://api.example.com/v1'),
         Server.regionalUri(region: ServerRegion.us),
+        Server.backup.uri,
       ];
 
       final sent = <Uri>[];
@@ -59,7 +60,7 @@ void main() {
       }
 
       // then
-      expect(sent, hasLength(3));
+      expect(sent, hasLength(4));
       expect(sent.toSet(), {Uri.parse('https://files.example.com/files')});
     },
   );
