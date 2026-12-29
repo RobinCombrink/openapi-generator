@@ -20,7 +20,7 @@ Every question about the generator here is settled. Two questions about the shar
 
 ## What are servers whose names clash called?
 
-**Decided:** each is named from its address, by its host and then by its host and path. Where even those match, generation stops and names both.
+**Decided:** each is named from its address: by its host, then with its path, then with its port, then with its scheme, until the names differ. Where even those match, generation stops and names both.
 
 **Why:** an address stays the same when the document lists another server before it.
 
@@ -172,9 +172,9 @@ Every question about the generator here is settled. Two questions about the shar
 
 ## What does `allowReserved` leave as it is?
 
-**Decided:** every reserved character of RFC 3986, and an escape such as `%2F` that the app wrote. Everything else is escaped. The parameter's doc comment says that `&` and `#` in a value change the address unless the app escapes them.
+**Decided:** in a query, every reserved character of RFC 3986, and an escape such as `%2F` that the app wrote. Everything else is escaped. The parameter's doc comment says that `&` and `#` in a value change the address unless the app escapes them, and that a server may read `+` as a space. In a form body it leaves nothing: every value is escaped.
 
-**Why:** the document asks for these characters to be sent as they are, and only the app knows which of them it means as text.
+**Why:** the document asks for these characters to be sent as they are, and only the app knows which of them it means as text. A server decodes every field of a form, so escaping loses nothing there, while a bare `&` would start another field.
 
 **Instead:** escape the characters that a query reads as its own structure, which sends another value than the document allows.
 
