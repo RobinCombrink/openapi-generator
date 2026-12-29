@@ -134,15 +134,13 @@ sealed class {{outcomeName}} extends DocumentedApiException{{#sharedBody}}
 {{#doc}}
 {{{.}}}
 {{/doc}}
-final class {{name}} extends {{outcomeName}}{{^sharedBody}}{{#body}}
-    implements ApiExceptionWithBody<{{{body}}}>{{/body}}{{/sharedBody}} {
-  const {{name}}(super.rawResponse{{#sharedBody}}, super.body{{/sharedBody}}{{^sharedBody}}{{#body}}, this.body{{/body}}{{/sharedBody}});
+final class {{name}} extends {{outcomeName}}{{^sharedBody}}
+    implements ApiExceptionWithBody<{{{body}}}>{{/sharedBody}} {
+  const {{name}}(super.rawResponse, {{#sharedBody}}super{{/sharedBody}}{{^sharedBody}}this{{/sharedBody}}.body);
 {{^sharedBody}}
-{{#body}}
 
   @override
   final {{{body}}} body;
-{{/body}}
 {{/sharedBody}}
 }
 {{/answers}}
