@@ -257,18 +257,18 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> allModels) {
         Map<String, ModelsMap> processed = super.postProcessAllModels(allModels);
+        Map<String, DartModel> missing = document.getModels().stream()
+                .collect(Collectors.toMap(DartModel::getName, model -> model, (one, other) -> one, LinkedHashMap::new));
         processed.forEach((key, models) -> {
-            DartModel model = document.modelFor(key);
+            DartModel model = missing.remove(toModelName(key));
             models.getModels().stream().map(ModelMap::getModel).forEach(codegen -> codegen.isAlias = model == null);
             if (model != null) {
                 models.put(MODEL, model);
             }
         });
         boolean isPartial = StringUtils.isNotEmpty(GlobalSettings.getProperty(CodegenConstants.MODELS));
-        Set<String> missing = new LinkedHashSet<>(document.getModelKeys());
-        missing.removeAll(processed.keySet());
         if (!isPartial && !missing.isEmpty()) {
-            throw new IllegalStateException("No class was generated for " + String.join(", ", missing) + ".");
+            throw new IllegalStateException("No class was generated for " + String.join(", ", missing.keySet()) + ".");
         }
         return processed;
     }

@@ -50,6 +50,30 @@ public class DartNextgenWrittenFilesTest {
     }
 
     @Test
+    public void writesAClassNamedLikeASchemaThatHasNone() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Row: {type: string}",
+                "    Place:",
+                "      oneOf:",
+                "        - {type: object, title: Row, required: [row], properties: {row: {type: integer}}}",
+                "        - {type: object, title: Shelf, required: [shelf], properties: {shelf: {type: integer}}}",
+        };
+
+        // when
+        Map<String, String> files = GeneratedPackage.from(document).getFiles();
+
+        // then
+        assertThat(files.get("lib/src/model/row.dart")).contains("final class Row implements Place");
+        assertThat(files).containsKeys("doc/Row.md", "test/row_test.dart", "lib/src/model/shelf.dart");
+    }
+
+    @Test
     public void saysInTheReadmeWhatABrowserDoesOtherwise() {
         // given
         GeneratedPackage generated = GeneratedPackage.of("limits");
