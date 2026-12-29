@@ -1,5 +1,8 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,8 +53,11 @@ public final class DartSource {
     }
 
     static String textOf(Object value) {
-        return value instanceof java.util.Date
-                ? ((java.util.Date) value).toInstant().toString().substring(0, 10)
+        if (value instanceof java.util.Date) {
+            return ((java.util.Date) value).toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString();
+        }
+        return value instanceof OffsetDateTime
+                ? DateTimeFormatter.ISO_OFFSET_DATE_TIME.format((OffsetDateTime) value)
                 : String.valueOf(value);
     }
 
