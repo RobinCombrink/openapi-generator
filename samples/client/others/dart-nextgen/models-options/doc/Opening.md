@@ -3,9 +3,9 @@
 Field | Type | Description
 --- | --- | ---
 `garden` | `String` | 
-`day` | `DateTime` | Always `2024-03-01`.
-`at` | `DateTime` | Always `2024-03-01T08:00:00Z`.
-`seal` | `Uint8List` | Always `AQI=`.
+`day` | `String` | Always `2024-03-01`.
+`at` | `String` | Always `2024-03-01T08:00:00Z`.
+`seal` | `String` | Always `AQI=`.
 
 ```dart
 final value = Opening(garden: 'text');

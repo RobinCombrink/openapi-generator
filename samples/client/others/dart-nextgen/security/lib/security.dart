@@ -18,6 +18,7 @@ export 'src/runtime/api_client.dart'
     show ApiClient, RawResponse, UnsignedRequest;
 export 'src/runtime/api_exception.dart';
 export 'src/runtime/api_headers.dart';
+export 'src/runtime/json.dart' show JsonMismatch;
 export 'src/runtime/limits.dart';
 export 'src/runtime/optional.dart';
 export 'src/runtime/upload_file.dart';

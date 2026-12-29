@@ -2,13 +2,13 @@
 part of '../models.dart';
 
 final class Opening {
-  Opening({
+  const Opening({
     required String garden,
   }) : this._(
     garden: garden,
-    day: decodeDate('2024-03-01'),
-    at: decodeDateTime('2024-03-01T08:00:00Z'),
-    seal: decodeBytes('AQI='),
+    day: '2024-03-01',
+    at: '2024-03-01T08:00:00Z',
+    seal: 'AQI=',
   );
 
   const Opening._({
@@ -22,22 +22,22 @@ final class Opening {
     final reader = JsonReader('Opening', json);
     return Opening._(
       garden: reader.required('garden', decodeString),
-      day: reader.required('day', decodeDate),
-      at: reader.required('at', decodeDateTime),
-      seal: reader.required('seal', decodeBytes),
+      day: reader.required('day', decodeString),
+      at: reader.required('at', decodeString),
+      seal: reader.required('seal', decodeString),
     );
   }
 
   final String garden;
 
   /// Always `2024-03-01`.
-  final DateTime day;
+  final String day;
 
   /// Always `2024-03-01T08:00:00Z`.
-  final DateTime at;
+  final String at;
 
   /// Always `AQI=`.
-  final Uint8List seal;
+  final String seal;
 
   Opening copyWith({
     String? garden,
@@ -50,9 +50,9 @@ final class Opening {
 
   Map<String, Object?> toJson() => {
     'garden': garden,
-    'day': encodeDate(day),
-    'at': encodeDateTime(at),
-    'seal': base64.encode(seal),
+    'day': day,
+    'at': at,
+    'seal': seal,
   };
 
   @override
@@ -61,10 +61,10 @@ final class Opening {
       other.garden == garden &&
       other.day == day &&
       other.at == at &&
-      deepEquality.equals(other.seal, seal);
+      other.seal == seal;
 
   @override
-  int get hashCode => Object.hash(garden, day, at, deepEquality.hash(seal));
+  int get hashCode => Object.hash(garden, day, at, seal);
 
   @override
   String toString() => 'Opening(garden: $garden, day: $day, at: $at, seal: $seal)';

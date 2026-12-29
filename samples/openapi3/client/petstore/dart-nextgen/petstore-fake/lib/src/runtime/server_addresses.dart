@@ -8,8 +8,8 @@ const documentAddresses = <String>[
   'http://qa-petstore.swagger.io:8080/v2',
   'http://dev-petstore.swagger.io:80/v2',
   'http://dev-petstore.swagger.io:8080/v2',
-  'https://localhost:8080/v2',
   'https://localhost:8080/v1',
+  'https://localhost:8080/v2',
   'https://127.0.0.1/no_varaible',
 ];
 
