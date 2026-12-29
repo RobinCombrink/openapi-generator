@@ -12,12 +12,11 @@ import java.util.function.UnaryOperator;
 final class Examples {
 
     private final Map<String, DartModel> modelsByName = new HashMap<>();
-    private final Collection<DartModel> models;
     private final Deque<String> path = new ArrayDeque<>();
     private boolean isCertain = true;
+    private boolean isHoldingFiles;
 
     Examples(Collection<DartModel> models) {
-        this.models = models;
         models.forEach(model -> modelsByName.put(model.getName(), model));
     }
 
@@ -38,15 +37,18 @@ final class Examples {
                 : example;
     }
 
-    void describeAll() {
-        for (DartModel model : models) {
-            isCertain = true;
-            model.setExample(named(model.getName()));
-            model.setExampleCertain(isCertain);
-        }
+    DartModel withExample(DartModel model) {
+        isCertain = true;
+        isHoldingFiles = false;
+        String example = named(model.getName());
+        return model.toBuilder().example(example).exampleCertain(isCertain).holdingFiles(isHoldingFiles).build();
     }
 
     private String named(String name) {
+        if (name.equals(DartType.FILE.getSource())) {
+            isHoldingFiles = true;
+            return name + ".bytes([1, 2, 3])";
+        }
         DartModel model = modelsByName.get(name);
         if (model == null || path.contains(name)) {
             return null;

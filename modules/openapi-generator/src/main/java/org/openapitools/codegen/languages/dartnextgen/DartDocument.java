@@ -68,7 +68,7 @@ public final class DartDocument {
         ModelBuilder models = new ModelBuilder(schemas, names, options, rawParts);
         this.modelsByKey = models.buildAll();
         Examples examples = new Examples(modelsByKey.values());
-        examples.describeAll();
+        modelsByKey.replaceAll((key, model) -> examples.withExample(model));
         this.credentials = new DartCredentials(openAPI, names::className, rawParts);
         this.servers = new DartServers(openAPI.getServers(), names);
         this.headers = new DartHeaders(openAPI).getters(names);

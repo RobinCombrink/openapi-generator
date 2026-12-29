@@ -1,17 +1,15 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
-import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public final class DartModel {
 
     @Getter
@@ -150,10 +148,9 @@ public final class DartModel {
     private final List<Entry> limits;
     private final List<String> memberClasses;
 
-    @Setter(AccessLevel.PACKAGE)
-    private String example;
-    @Setter(AccessLevel.PACKAGE)
-    private boolean exampleCertain;
+    private final String example;
+    private final boolean exampleCertain;
+    private final boolean holdingFiles;
 
     public String getJsonType() {
         return writtenAsObject ? "Map<String, Object?>" : "Object?";
@@ -171,10 +168,6 @@ public final class DartModel {
 
     public String getExpectedLiteral() {
         return DartSource.literal(expected);
-    }
-
-    public boolean isHoldingFiles() {
-        return example != null && example.contains("UploadFile.");
     }
 
     public String getDocumentation() {

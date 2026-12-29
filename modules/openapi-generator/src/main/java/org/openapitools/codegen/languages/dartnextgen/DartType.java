@@ -21,7 +21,7 @@ public abstract class DartType {
     public static final DartType DATE = new Scalar("DateTime", "decodeDate", "encodeDate(%s)", "DateTime(2024, 1, 31)");
     public static final DartType DATE_TIME = new Scalar("DateTime", "decodeDateTime", "encodeDateTime(%s)", "DateTime.utc(2024, 1, 31, 12)");
     public static final DartType BYTES = new DeepScalar("Uint8List", "decodeBytes", "base64.encode(%s)", "Uint8List.fromList([1, 2, 3])");
-    public static final DartType FILE = new Scalar("UploadFile", "decodeUploadFile", "%s", "UploadFile.bytes([1, 2, 3])");
+    public static final DartType FILE = new Scalar("UploadFile", "decodeUploadFile", "%s", null);
     public static final DartType JSON = new Json();
 
     public static DartType listOf(DartType item) {
