@@ -13,18 +13,20 @@ void main() {
     expect(maximum, 5);
   });
 
-  test('A text over its limit is a problem holding the limit', () {
+  test('A text is a problem below its shortest and above its longest', () {
     // given
-    const name = 'nasturtium';
+    final names = [for (var length = 0; length <= 12; length++) 'n' * length];
 
     // when
-    final problem = SeedLimits.name.check(name);
+    final problems = names.map(SeedLimits.name.check);
 
     // then
-    expect(
-      problem,
-      isA<TooLong>().having((problem) => problem.maxLength, 'maxLength', 5),
-    );
+    expect(problems, [
+      isA<TooShort>().having((problem) => problem.minLength, 'minLength', 1),
+      for (var length = 1; length <= 5; length++) isNull,
+      for (var length = 6; length <= 12; length++)
+        isA<TooLong>().having((problem) => problem.maxLength, 'maxLength', 5),
+    ]);
   });
 
   test('A text is counted in characters as the specification counts them', () {
@@ -49,22 +51,32 @@ void main() {
     expect(problem, isA<WrongPattern>());
   });
 
-  test('A number is checked against each of its limits', () {
+  test('A number is allowed above its exclusive minimum up to its maximum', () {
     // given
-    const weights = [0, 0.3, 0.35, 10.1];
+    final weights = [
+      for (var tenths = -5; tenths <= 105; tenths++) tenths / 10,
+    ];
 
     // when
-    final problems = [
-      for (final weight in weights) SeedLimits.weight.check(weight),
-    ];
+    final problems = weights.map(SeedLimits.weight.check);
 
     // then
     expect(problems, [
-      isA<TooSmall>(),
-      isNull,
-      isA<NotAMultiple>(),
-      isA<TooLarge>(),
+      for (var tenths = -5; tenths <= 0; tenths++) isA<TooSmall>(),
+      for (var tenths = 1; tenths <= 100; tenths++) isNull,
+      for (var tenths = 101; tenths <= 105; tenths++) isA<TooLarge>(),
     ]);
+  });
+
+  test('A number between two multiples is a problem', () {
+    // given
+    final weights = [for (var odd = 1; odd < 200; odd += 2) odd / 20];
+
+    // when
+    final problems = weights.map(SeedLimits.weight.check);
+
+    // then
+    expect(problems, everyElement(isA<NotAMultiple>()));
   });
 
   test('A number that is not finite is a multiple of nothing', () {
@@ -78,19 +90,40 @@ void main() {
     expect(problems, everyElement(isA<NotAMultiple>()));
   });
 
-  test('A list and a map are checked by how much they hold', () {
+  test('A list is a problem below its fewest items and above its most', () {
     // given
-    const months = <int>{};
-    const prices = {'a': 1, 'b': 2, 'c': 3};
-
-    // when
-    final problems = [
-      SeedLimits.months.check(months),
-      SeedLimits.prices.check(prices),
+    final lists = [
+      for (var count = 0; count <= 14; count++)
+        [for (var item = 0; item < count; item++) item],
     ];
 
+    // when
+    final problems = lists.map(SeedLimits.months.check);
+
     // then
-    expect(problems, [isA<TooFew>(), isA<TooMany>()]);
+    expect(problems, [
+      isA<TooFew>(),
+      for (var count = 1; count <= 12; count++) isNull,
+      for (var count = 13; count <= 14; count++) isA<TooMany>(),
+    ]);
+  });
+
+  test('A map is a problem below its fewest entries and above its most', () {
+    // given
+    final maps = [
+      for (var count = 0; count <= 4; count++)
+        {for (var entry = 0; entry < count; entry++) '$entry': entry},
+    ];
+
+    // when
+    final problems = maps.map(SeedLimits.prices.check);
+
+    // then
+    expect(problems, [
+      isA<TooFew>(),
+      for (var count = 1; count <= 2; count++) isNull,
+      for (var count = 3; count <= 4; count++) isA<TooMany>(),
+    ]);
   });
 
   test("A parameter's limits are under its operation's name", () {

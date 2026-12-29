@@ -2,6 +2,7 @@ import 'package:clients/clients.dart';
 import 'package:parameters/parameters.dart';
 import 'package:test/test.dart';
 
+import 'support/drawn.dart';
 import 'support/server.dart';
 
 void main() {
@@ -197,15 +198,29 @@ void main() {
       expect(server.only.target, '/query?path=a%2Fb%20%26%205%25%20%C3%A9');
     });
 
-    test('escapes what a value holds', () async {
+    test('arrives as the one value the app gave, whatever it holds', () async {
       // given
+      final texts = [...drawnTexts(40), 'a&b=c/d'];
       final query = QueryApi(client);
 
       // when
-      await query.sendQuery(text: 'a&b=c/d');
+      for (final text in texts) {
+        await query.sendQuery(text: text);
+      }
 
       // then
-      expect(server.only.target, '/query?text=a%26b%3Dc%2Fd');
+      expect(
+        [
+          for (final request in server.requests)
+            Uri.parse(request.target).queryParametersAll,
+        ],
+        [
+          for (final text in texts)
+            {
+              'text': [text],
+            },
+        ],
+      );
     });
 
     test('leaves out an empty list and a default', () async {
