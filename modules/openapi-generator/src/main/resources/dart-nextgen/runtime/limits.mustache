@@ -22,17 +22,27 @@ final class WrongPattern implements LimitProblem {
 }
 
 final class TooSmall implements LimitProblem {
-  const TooSmall(this.minimum, {this.isExclusive = false});
+  const TooSmall(this.minimum);
 
   final num minimum;
-  final bool isExclusive;
+}
+
+final class NotGreaterThan implements LimitProblem {
+  const NotGreaterThan(this.exclusiveMinimum);
+
+  final num exclusiveMinimum;
 }
 
 final class TooLarge implements LimitProblem {
-  const TooLarge(this.maximum, {this.isExclusive = false});
+  const TooLarge(this.maximum);
 
   final num maximum;
-  final bool isExclusive;
+}
+
+final class NotLessThan implements LimitProblem {
+  const NotLessThan(this.exclusiveMaximum);
+
+  final num exclusiveMaximum;
 }
 
 final class NotAMultiple implements LimitProblem {
@@ -106,10 +116,10 @@ final class NumberLimits {
   LimitProblem? check(num value) => switch (this) {
     NumberLimits(:final minimum?) when value < minimum => TooSmall(minimum),
     NumberLimits(:final exclusiveMinimum?) when value <= exclusiveMinimum =>
-      TooSmall(exclusiveMinimum, isExclusive: true),
+      NotGreaterThan(exclusiveMinimum),
     NumberLimits(:final maximum?) when value > maximum => TooLarge(maximum),
     NumberLimits(:final exclusiveMaximum?) when value >= exclusiveMaximum =>
-      TooLarge(exclusiveMaximum, isExclusive: true),
+      NotLessThan(exclusiveMaximum),
     NumberLimits(:final multipleOf?) when !_isExactMultiple(value, multipleOf) =>
       NotAMultiple(multipleOf),
     _ => null,

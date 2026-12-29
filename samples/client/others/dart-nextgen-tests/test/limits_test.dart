@@ -62,9 +62,37 @@ void main() {
 
     // then
     expect(problems, [
-      for (var tenths = -5; tenths <= 0; tenths++) isA<TooSmall>(),
+      for (var tenths = -5; tenths <= 0; tenths++)
+        isA<NotGreaterThan>().having(
+          (problem) => problem.exclusiveMinimum,
+          'exclusiveMinimum',
+          0,
+        ),
       for (var tenths = 1; tenths <= 100; tenths++) isNull,
-      for (var tenths = 101; tenths <= 105; tenths++) isA<TooLarge>(),
+      for (var tenths = 101; tenths <= 105; tenths++)
+        isA<TooLarge>().having((problem) => problem.maximum, 'maximum', 10),
+    ]);
+  });
+
+  test('A number is allowed from its minimum to below its exclusive maximum', () {
+    // given
+    const limits = NumberLimits(minimum: 1, exclusiveMaximum: 3);
+
+    // when
+    final problems = [0, 1, 2, 3, 4].map(limits.check);
+
+    // then
+    final isNotLessThanThree = isA<NotLessThan>().having(
+      (problem) => problem.exclusiveMaximum,
+      'exclusiveMaximum',
+      3,
+    );
+    expect(problems, [
+      isA<TooSmall>().having((problem) => problem.minimum, 'minimum', 1),
+      isNull,
+      isNull,
+      isNotLessThanThree,
+      isNotLessThanThree,
     ]);
   });
 

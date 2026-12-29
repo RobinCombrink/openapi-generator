@@ -23,7 +23,7 @@ public final class ReservedNames {
             "ApiExceptionWithBody", "ApiHeaders", "ApiRequest", "ApiResponse", "ApiSignature", "AnswerDecoder", "BodyPart",
             "CredentialPlaces", "Decoder", "DocumentedApiException", "FieldWriter", "FileBody", "FilePart", "FormBody",
             "ItemLimits", "JsonBody", "JsonMismatch", "JsonReader", "LimitProblem", "MultipartBody", "NotAMultiple",
-            "NumberLimits", "ParameterStyle", "PropertyLimits", "RawResponse", "ReceivedAnswer", "ReceivedBody", "RequestBody", "Server",
+            "NotGreaterThan", "NotLessThan", "NumberLimits", "ParameterStyle", "PropertyLimits", "RawResponse", "ReceivedAnswer", "ReceivedBody", "RequestBody", "Server",
             "SendRequest", "TextBody", "TextLimits", "TextPart", "TooFew", "TooLarge", "TooLong", "TooMany", "TooShort",
             "TooSmall", "TupleReader", "UndecodableBodyException", "UndocumentedStatusException", "UnsignedRequest",
             "UploadFile", "WrongPattern");
