@@ -437,7 +437,7 @@ final class OperationBuilder {
             if (!argument.required) {
                 continue;
             }
-            String value = argument.place == Place.PATH ?examples.withAValue(argument.type) : examples.of(argument.type);
+            String value = argument.place == Place.PATH ? examples.withAValue(argument.type) : examples.of(argument.type);
             if (value == null) {
                 return null;
             }
@@ -736,7 +736,7 @@ final class OperationBuilder {
                 .key(parameter.getName())
                 .place(place)
                 .required(isRequired)
-                .declaration(deprecated + (isRequired && place != Place.PATH ?"required " : "") + declared.getSource() + " " + name)
+                .declaration(deprecated + (isRequired && place != Place.PATH ? "required " : "") + declared.getSource() + " " + name)
                 .expression(written(parameter, place, reason == null ? style : place.defaultStyle, declared.encode(name), isJson && reason == null, reason != null))
                 .type(type)
                 .doc(given(notes))
