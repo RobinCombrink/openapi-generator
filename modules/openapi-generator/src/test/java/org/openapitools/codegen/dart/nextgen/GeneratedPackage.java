@@ -3,7 +3,9 @@ package org.openapitools.codegen.dart.nextgen;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.filter.Filter;
 import ch.qos.logback.core.read.ListAppender;
+import ch.qos.logback.core.spi.FilterReply;
 import lombok.Getter;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.DefaultGenerator;
@@ -69,6 +71,7 @@ final class GeneratedPackage {
     private static GeneratedPackage generate(String document, Consumer<CodegenConfigurator> configure) {
         Logger logger = (Logger) LoggerFactory.getLogger(DartNextgenClientCodegen.class);
         ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.addFilter(onlyOf(Thread.currentThread().getName()));
         logged.start();
         logger.addAppender(logged);
         try {
@@ -92,6 +95,15 @@ final class GeneratedPackage {
         } finally {
             logger.detachAppender(logged);
         }
+    }
+
+    private static Filter<ILoggingEvent> onlyOf(String thread) {
+        return new Filter<>() {
+            @Override
+            public FilterReply decide(ILoggingEvent event) {
+                return event.getThreadName().equals(thread) ? FilterReply.NEUTRAL : FilterReply.DENY;
+            }
+        };
     }
 
     private static Map<String, String> read(Path folder) throws IOException {
