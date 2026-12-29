@@ -33,8 +33,8 @@ final class Limits {
             return;
         }
         Schemas.Kind kind = schemas.kind(resolved);
-        if (kind == Schemas.Kind.LIST && resolved.getItems() != null) {
-            collect(entries, name + "Item", resolved.getItems(), depth + 1);
+        if (kind == Schemas.Kind.LIST && Schemas.itemsOf(resolved) != null) {
+            collect(entries, name + "Item", Schemas.itemsOf(resolved), depth + 1);
         }
         if (kind == Schemas.Kind.MAP && resolved.getAdditionalProperties() instanceof Schema) {
             collect(entries, name + "Value", (Schema<?>) resolved.getAdditionalProperties(), depth + 1);

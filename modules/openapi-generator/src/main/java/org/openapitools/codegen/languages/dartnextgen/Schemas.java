@@ -203,7 +203,7 @@ final class Schemas {
                 single.setAdditionalProperties(schema.getAdditionalProperties());
                 break;
             case "array":
-                single.setItems(schema.getItems());
+                single.setItems((Schema) itemsOf(schema));
                 break;
             default:
                 single.setFormat(schema.getFormat());
@@ -305,6 +305,11 @@ final class Schemas {
             default:
                 return Kind.RAW;
         }
+    }
+
+    static Schema<?> itemsOf(Schema<?> schema) {
+        boolean isEachOther = schema.getPrefixItems() != null && !schema.getPrefixItems().isEmpty();
+        return isEachOther ? null : schema.getItems();
     }
 
     static boolean hasItemSchema(Schema<?> schema) {

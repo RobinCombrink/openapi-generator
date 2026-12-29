@@ -160,7 +160,8 @@ final class ModelBuilder {
             case ANY:
                 return DartType.JSON;
             case LIST:
-                DartType item = resolved.getItems() == null ? DartType.JSON : typeOf(resolved.getItems(), location, isInFileForm);
+                Schema<?> items = Schemas.itemsOf(resolved);
+                DartType item = items == null ? DartType.JSON : typeOf(items, location, isInFileForm);
                 return Boolean.TRUE.equals(resolved.getUniqueItems()) ? DartType.setOf(item) : DartType.listOf(item);
             case TUPLE:
                 return tupleOf(resolved, location);
@@ -550,7 +551,7 @@ final class ModelBuilder {
                 return scalarDefault(schema, type, text);
             case LIST:
                 return stated instanceof Collection || stated instanceof com.fasterxml.jackson.databind.node.ArrayNode
-                        ? decodedDefault(resolved.getItems(), type, stated)
+                        ? decodedDefault(Schemas.itemsOf(resolved), type, stated)
                         : null;
             default:
                 return null;

@@ -445,17 +445,14 @@ final class Preparation {
         if (lists.size() < 2) {
             return schema;
         }
-        List<Schema> items = new ArrayList<>();
-        for (Schema<?> list : lists) {
-            Schema<?> item = schemas.resolved(list).getItems();
-            if (item != null && items.stream().noneMatch(earlier -> earlier.equals(item))) {
-                items.add(item);
-            }
-        }
+        List<Schema> items = lists.stream()
+                .map(list -> (Schema) Schemas.itemsOf(schemas.resolved(list)))
+                .distinct()
+                .collect(Collectors.toList());
         boolean isOneOf = schema.getOneOf() != null && !schema.getOneOf().isEmpty();
         Schema merged = new JsonSchema();
         merged.setTypes(new LinkedHashSet<>(Set.of("array")));
-        merged.setItems(items.size() == 1 ? items.get(0) : choiceOf(items, isOneOf));
+        merged.setItems(items.size() == 1 ? items.get(0) : items.contains(null) ? null : choiceOf(items, isOneOf));
         if (lists.size() == members.stream().filter(member -> !Schemas.isNullType(member)).count()) {
             merged.setNullable(schemas.isNullable(schema) ? true : null);
             merged.setDescription(schema.getDescription());
