@@ -160,6 +160,20 @@ public class DartNextgenAllOfTest {
     }
 
     @Test
+    public void saysTheRuleAboutFieldsOfAPartInsideAPart() {
+        // given
+        String bed = "Bed: {type: object, allOf: [{allOf: [{oneOf: [{required: [a]}, {required: [b]}]}, {anyOf: [{required: [c]}, {required: [d]}]}]}], "
+                + "properties: {a: {type: integer}, b: {type: integer}, c: {type: integer}, d: {type: integer}}}";
+
+        // when
+        DartObject model = bedOf(bed);
+
+        // then
+        assertThat(model.getDoc()).contains("/// Exactly one of these must be set: `a`, or `b`.",
+                "/// At least one of these must be set: `c`, or `d`.");
+    }
+
+    @Test
     public void givesAChoiceWithFieldsToTheFamilyItIsIn() {
         // given
         String shed = "Shed: {type: object, required: [kind], discriminator: {propertyName: kind}, properties: {kind: {type: string}}}";

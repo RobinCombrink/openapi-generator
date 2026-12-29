@@ -353,6 +353,7 @@ final class Preparation {
             merged.setDescription(part.getDescription());
         }
         takeChoice(part, merged);
+        addNotes(merged, Notes.given(part));
         if (merged.getTypes() == null && merged.getType() == null) {
             merged.setTypes(part.getTypes());
             merged.setType(part.getType());
