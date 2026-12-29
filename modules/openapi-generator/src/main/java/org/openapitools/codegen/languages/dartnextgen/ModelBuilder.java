@@ -481,6 +481,11 @@ final class ModelBuilder {
             notes.add("Always `" + DartSource.textOf(fixed) + "`.");
         }
         notes.addAll(notesOf(schema, type));
+        Schema<?> part = schema.getItems() == null ? schema : schema.getItems();
+        String reason = Schemas.extension(part, Schemas.RAW_REASON);
+        if (reason != null) {
+            notes.add(rawParts.add(location, Schemas.extension(part, Schemas.RAW_FORM), reason));
+        }
         boolean isPatched = !options.isPatchOnly() || Boolean.TRUE.equals(Schemas.extension(owner, Schemas.PATCHED));
         boolean isOptional = !isRequired && isNullable && options.isUseOptional() && isPatched && !isInFileForm;
         Object stated = schema.getDefault() == null ? schemas.resolved(schema).getDefault() : schema.getDefault();

@@ -114,6 +114,38 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void leavesAFieldRawWhoseMediaTypeNoClassIsWrittenAs() {
+        // given
+        String form = "{schema: {$ref: '#/components/schemas/Bed'}, encoding: {place: {contentType: application/xml}, "
+                + "sheet: {contentType: application/yaml}, rows: {contentType: text/plain}, note: {contentType: application/json}}}";
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(Stream.concat(Stream.of(SAVE_BED), Stream.of(
+                "      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}, "
+                        + "multipart/form-data: " + form + "}}",
+                "components:",
+                "  schemas:",
+                "    Bed: {type: object, properties: {place: {$ref: '#/components/schemas/Place'}, sheet: {$ref: '#/components/schemas/Place'}, "
+                        + "rows: {type: array, items: {$ref: '#/components/schemas/Place'}}, note: {$ref: '#/components/schemas/Place'}}}",
+                "    Place: {type: object, properties: {row: {type: integer}}}"
+        )).toArray(String[]::new));
+
+        // then
+        assertThat(typesOf(generated.model("Bed"))).containsExactly("Place?", "Place?", "List<Place>?", "Place?");
+        assertThat(typesOf(generated.model("SaveBedRequestAsMultipart"))).containsExactly("String?", "UploadFile?", "List<String>?", "Place?");
+        assertThat(generated.getDocument().getRawParts()).containsExactlyInAnyOrder(
+                "saveBed_request_as_multipart.place is a `String` sent as given: classes are not written as XML",
+                "saveBed_request_as_multipart.sheet is an `UploadFile` sent as given: `application/yaml` is not written",
+                "saveBed_request_as_multipart.rows is a `String` sent as given: classes are not written as `text/plain`");
+        assertThat(generated.getFiles().get("lib/src/model/save_bed_request_as_multipart.dart"))
+                .contains("/// This is a `String` sent as given, since classes are not written as XML.");
+    }
+
+    private static Stream<String> typesOf(DartModel model) {
+        return model.getFields().stream().map(field -> field.getType().getSource());
+    }
+
+    @Test
     public void namesWhereARawAnswerIsOnce() {
         // given
         String[] document = {

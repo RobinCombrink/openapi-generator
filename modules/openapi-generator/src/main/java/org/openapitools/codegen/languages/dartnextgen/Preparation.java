@@ -737,7 +737,7 @@ final class Preparation {
     private void prepareSharedParts() {
         Components components = openAPI.getComponents();
         if (components.getRequestBodies() != null) {
-            components.getRequestBodies().forEach((key, body) -> prepareContent(body.getContent(), withRole(key, "request")));
+            components.getRequestBodies().forEach((key, body) -> prepareBody(body, withRole(key, "request")));
         }
         if (components.getResponses() != null) {
             components.getResponses().forEach((key, response) -> prepareContent(response.getContent(), withRole(key, "response")));
@@ -788,8 +788,78 @@ final class Preparation {
 
     private void prepareBody(RequestBody body, String key) {
         if (body != null && body.get$ref() == null) {
+            leaveFieldsRaw(body.getContent());
             prepareContent(body.getContent(), key);
         }
+    }
+
+    private void leaveFieldsRaw(Content content) {
+        if (content == null) {
+            return;
+        }
+        content.forEach((name, form) -> {
+            boolean isMultipart = MediaTypes.bare(name).equals("multipart/form-data");
+            boolean isForm = isMultipart || MediaTypes.bare(name).equals("application/x-www-form-urlencoded");
+            if (!isForm || form.getSchema() == null || form.getEncoding() == null) {
+                return;
+            }
+            Map<String, Schema> raw = rawFieldsOf(form, isMultipart);
+            if (raw.isEmpty()) {
+                return;
+            }
+            Schema own = SchemaCopy.of(schemas.target(form.getSchema()));
+            if (own.getExtensions() != null) {
+                own.getExtensions().keySet().removeIf(mark -> ((String) mark).startsWith("x-dart-") && !mark.equals(Schemas.NOTES));
+            }
+            Map<String, Schema> properties = own.getProperties() == null ? new LinkedHashMap<>() : own.getProperties();
+            properties.putAll(raw);
+            own.setProperties(properties);
+            form.setSchema(own);
+        });
+    }
+
+    private Map<String, Schema> rawFieldsOf(MediaType form, boolean isMultipart) {
+        Map<String, Schema<?>> properties = schemas.properties(form.getSchema());
+        Map<String, Schema> raw = new LinkedHashMap<>();
+        form.getEncoding().forEach((name, encoding) -> {
+            boolean isLabelled = properties.containsKey(name) && MediaTypes.isOne(encoding.getContentType())
+                    && !MediaTypes.isJson(encoding.getContentType()) && !OperationBuilder.isStyled(encoding);
+            Schema<?> field = isLabelled ? rawField(properties.get(name), encoding.getContentType(), isMultipart) : null;
+            if (field != null) {
+                raw.put(name, field);
+            }
+        });
+        return raw;
+    }
+
+    private Schema<?> rawField(Schema<?> field, String mediaType, boolean isMultipart) {
+        Schema<?> resolved = schemas.resolved(field);
+        Schema<?> items = Schemas.itemsOf(resolved);
+        if (items != null) {
+            Schema<?> item = rawField(items, mediaType, isMultipart);
+            Schema list = item == null ? null : SchemaCopy.of(resolved);
+            if (list != null) {
+                list.setItems(item);
+            }
+            return list;
+        }
+        boolean isWritable = !new Selection(schemas, field).jsonTypes(field).contains("object") && schemas.kind(resolved) != Schemas.Kind.TUPLE;
+        if (isWritable) {
+            return null;
+        }
+        MediaTypes.Format format = MediaTypes.formatOf(mediaType, field, schemas);
+        boolean isFile = isMultipart && format != MediaTypes.Format.XML && format != MediaTypes.Format.TEXT;
+        Schema raw = new JsonSchema();
+        raw.setTypes(new LinkedHashSet<>(Set.of("string")));
+        raw.setFormat(isFile ? "binary" : null);
+        raw.setNullable(schemas.isNullable(field) ? true : null);
+        raw.setDescription(field.getDescription() == null ? resolved.getDescription() : field.getDescription());
+        raw.setDeprecated(field.getDeprecated());
+        raw.setReadOnly(field.getReadOnly());
+        raw.setWriteOnly(field.getWriteOnly());
+        Schemas.extend(raw, Schemas.RAW_FORM, isFile ? "an `UploadFile` sent as given" : "a `String` sent as given");
+        Schemas.extend(raw, Schemas.RAW_REASON, MediaTypes.unwritten(mediaType, format));
+        return raw;
     }
 
     private void prepareParameter(Parameter parameter, String key) {

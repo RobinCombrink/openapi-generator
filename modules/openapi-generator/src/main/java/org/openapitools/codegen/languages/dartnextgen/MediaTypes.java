@@ -108,6 +108,10 @@ final class MediaTypes {
         return isLabelled ? mediaType : CHARSET.matcher(mediaType).replaceAll("") + "; charset=utf-8";
     }
 
+    static boolean isOne(String mediaTypes) {
+        return mediaTypes != null && !mediaTypes.contains(",") && !isRange(mediaTypes);
+    }
+
     static boolean isRange(String mediaType) {
         return mediaType.contains("*");
     }

@@ -457,8 +457,7 @@ final class OperationBuilder {
             return "";
         }
         String entries = variant.encoding.entrySet().stream()
-                .filter(entry -> entry.getValue().getContentType() != null)
-                .filter(entry -> !entry.getValue().getContentType().contains(",") && !MediaTypes.isRange(entry.getValue().getContentType()))
+                .filter(entry -> MediaTypes.isOne(entry.getValue().getContentType()))
                 .map(entry -> DartSource.literal(entry.getKey()) + ": " + DartSource.literal(entry.getValue().getContentType()))
                 .collect(Collectors.joining(", "));
         return entries.isEmpty() ? "" : ", contentTypes: const {" + entries + "}";
@@ -481,7 +480,7 @@ final class OperationBuilder {
     }
 
     // The parser fills in `form`, exploded, where a document gives neither.
-    private static boolean isStyled(Encoding encoding) {
+    static boolean isStyled(Encoding encoding) {
         boolean isUnlikeDefault = encoding.getStyle() != null && encoding.getStyle() != Encoding.StyleEnum.FORM
                 || Boolean.FALSE.equals(encoding.getExplode())
                 || Boolean.TRUE.equals(encoding.getAllowReserved());

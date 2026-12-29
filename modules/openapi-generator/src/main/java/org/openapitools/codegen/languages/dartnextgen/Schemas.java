@@ -46,6 +46,8 @@ final class Schemas {
     static final String HOISTED = "x-dart-hoisted";
     static final String NUMBERED = "x-dart-numbered";
     static final String LEFT_OUT = "x-dart-left-out";
+    static final String RAW_FORM = "x-dart-raw-form";
+    static final String RAW_REASON = "x-dart-raw-reason";
 
     private static final String PREFIX = "#/components/schemas/";
 

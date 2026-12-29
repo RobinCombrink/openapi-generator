@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:binary/binary.dart';
 import 'package:clients/clients.dart';
 import 'package:multipart/multipart.dart' as multipart;
+import 'package:raw_parts/raw_parts.dart' as raw;
 import 'package:test/test.dart';
 
 import 'support/server.dart';
@@ -353,6 +354,29 @@ void main() {
       await expectLater(call, throwsA(isAborted));
       expect(server.requests, isEmpty);
     }, timeout: const Timeout(Duration(seconds: 10)));
+  });
+
+  test('A part whose media type no class is written as is sent raw', () async {
+    // given
+    final server = await TestServer.answering(empty());
+    final api = raw.AnonymousRawApi(raw.ApiClient(server.uri, newHttpClient()));
+
+    // when
+    await api.sendParts(
+      raw.SendPartsRequest(
+        leaf: '<leaf/>',
+        leaves: ['one', 'two'],
+        sheet: raw.UploadFile.bytes(utf8.encode('name: leaf')),
+      ),
+    );
+
+    // then
+    final parts = server.only.body.toLowerCase().split('--');
+    String part(String text) => parts.singleWhere((part) => part.contains(text));
+    expect(part('<leaf/>'), contains('content-type: application/xml'));
+    expect(part('one'), contains('content-type: text/plain'));
+    expect(part('two'), contains('name="leaves"'));
+    expect(part('name: leaf'), contains('content-type: application/yaml'));
   });
 
   test('A large download can be piped to a file', () async {

@@ -55,6 +55,27 @@ paths:
       operationId: sendText
       requestBody: {required: true, content: {text/plain: {schema: {$ref: '#/components/schemas/Leaf'}}}}
       responses: {'200': {description: The leaf, content: {text/plain: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /parts:
+    post:
+      tags: [raw]
+      operationId: sendParts
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                leaf: {$ref: '#/components/schemas/Leaf'}
+                leaves: {type: array, items: {$ref: '#/components/schemas/Leaf'}}
+                sheet: {$ref: '#/components/schemas/Leaf'}
+            encoding:
+              name: {contentType: text/plain}
+              leaf: {contentType: application/xml}
+              leaves: {contentType: text/plain}
+              sheet: {contentType: application/yaml}
+      responses: {'204': {description: Done}}
   /events:
     get:
       tags: [raw]
