@@ -54,6 +54,7 @@ public final class DartServers {
     private final List<Address> addresses = new ArrayList<>();
     private final Set<String> documentAddresses = new LinkedHashSet<>();
     private final List<String> relative = new ArrayList<>();
+    private final Set<String> unlistedDefaults = new LinkedHashSet<>();
     private final DartNames names;
 
     DartServers(List<Server> servers, DartNames names) {
@@ -108,16 +109,18 @@ public final class DartServers {
             return urls;
         }
         for (Map.Entry<String, ServerVariable> variable : server.getVariables().entrySet()) {
-            Set<String> values = new LinkedHashSet<>();
-            values.add(variable.getValue().getDefault());
-            if (variable.getValue().getEnum() != null) {
-                values.addAll(variable.getValue().getEnum());
-            }
+            Set<String> values = valuesOf(variable.getValue());
             urls = urls.stream()
                     .flatMap(url -> values.stream().map(value -> url.replace("{" + variable.getKey() + "}", String.valueOf(value))))
                     .collect(Collectors.toList());
         }
         return urls;
+    }
+
+    private static Set<String> valuesOf(ServerVariable variable) {
+        Set<String> values = new LinkedHashSet<>(variable.getEnum() == null ? List.of() : variable.getEnum());
+        values.add(String.valueOf(variable.getDefault()));
+        return values;
     }
 
     private Address addressOf(Server server, String name) {
@@ -162,29 +165,35 @@ public final class DartServers {
 
     private Variable variableOf(String server, String key, ServerVariable variable) {
         String name = names.fieldName(key);
+        String assumed = String.valueOf(variable.getDefault());
         if (variable.getEnum() == null || variable.getEnum().isEmpty()) {
             return Variable.builder()
                     .name(name)
                     .values(List.of())
-                    .defaultValue(DartSource.literal(String.valueOf(variable.getDefault())))
+                    .defaultValue(DartSource.literal(assumed))
                     .build();
+        }
+        if (!variable.getEnum().contains(assumed)) {
+            unlistedDefaults.add("The default `" + assumed + "` of the server variable `" + key
+                    + "` is not in its enum, and was added to it.");
         }
         boolean isShared = addresses.stream().flatMap(address -> address.getVariables().stream())
                 .anyMatch(other -> ("Server" + StringUtils.capitalize(name)).equals(other.getEnumName()));
         String enumName = "Server" + (isShared ? StringUtils.capitalize(server) : "") + StringUtils.capitalize(name);
-        List<DartModel.Entry> values = variable.getEnum().stream()
-                .map(value -> new DartModel.Entry(names.enumValueName(value, true), DartSource.literal(value)))
-                .collect(Collectors.toList());
-        String chosen = values.stream()
-                .filter(value -> value.getValue().equals(DartSource.literal(String.valueOf(variable.getDefault()))))
-                .map(DartModel.Entry::getName)
-                .findFirst()
-                .orElse(values.get(0).getName());
+        NameRegistry registry = NameRegistry.ofMembers();
+        List<DartModel.Entry> values = new ArrayList<>();
+        for (String value : valuesOf(variable)) {
+            String valueName = names.enumValueName(value, true);
+            registry.claim(valueName, "value " + value + " of the server variable " + key,
+                    "--enum-name-mappings '" + value + "=otherName'");
+            values.add(new DartModel.Entry(valueName, DartSource.literal(value)));
+        }
+        registry.refuseClashes();
         return Variable.builder()
                 .name(name)
                 .enumName(enumName)
                 .values(values)
-                .defaultValue(enumName + "." + chosen)
+                .defaultValue(enumName + "." + names.enumValueName(assumed, true))
                 .doc(DartSource.docLines(variable.getDescription()))
                 .build();
     }

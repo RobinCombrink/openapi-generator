@@ -1,5 +1,6 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.languages.dartnextgen.DartModel;
 import org.openapitools.codegen.languages.dartnextgen.DartServers;
 import org.testng.annotations.Test;
 
@@ -69,6 +70,44 @@ public class DartNextgenServersTest {
 
         // then
         assertThat(names).containsExactly("exampleComV1", "exampleComV2");
+    }
+
+    @Test
+    public void addsADefaultToTheEnumThatLacksIt() {
+        // given
+        String server = "{url: 'https://{region}.example.com', variables: {region: {default: mars, enum: [eu, us]}}}";
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                "openapi: 3.0.4",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "servers: [" + server + "]");
+
+        // then
+        DartServers.Address address = generated.getDocument().getServers().getAddresses().get(0);
+        DartServers.Variable region = address.getVariables().get(0);
+        assertThat(address.getLiteral()).isEqualTo("'https://mars.example.com'");
+        assertThat(region.getDefaultValue()).isEqualTo("ServerRegion.mars");
+        assertThat(region.getValues()).extracting(DartModel.Entry::getName).containsExactly("eu", "us", "mars");
+        assertThat(generated.getWarnings())
+                .containsOnlyOnce("The default `mars` of the server variable `region` is not in its enum, and was added to it.");
+    }
+
+    @Test
+    public void refusesValuesOfAServerVariableThatGiveOneName() {
+        // given
+        String server = "{url: 'https://{region}.example.com', variables: {region: {default: us-east, enum: [us_east, eu]}}}";
+
+        // when
+        Throwable refusal = catchThrowable(() -> GeneratedPackage.from(
+                "openapi: 3.0.4",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "servers: [" + server + "]"));
+
+        // then
+        assertThat(refusal).hasStackTraceContaining("us-east").hasStackTraceContaining("us_east");
     }
 
     @Test

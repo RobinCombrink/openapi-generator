@@ -230,6 +230,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                         + "Name it with --model-name-mappings {}=YourName.", name, key));
         document.getLeftOut().forEach(member -> LOGGER.warn("{}, since no JSON fits it.", member));
         document.getUnsentHeaders().forEach(LOGGER::warn);
+        document.getServers().getUnlistedDefaults().forEach(LOGGER::warn);
         if (!document.getServers().isListed()) {
             supportingFiles.removeIf(file -> file.getTemplateFile().equals("server.mustache"));
         }
