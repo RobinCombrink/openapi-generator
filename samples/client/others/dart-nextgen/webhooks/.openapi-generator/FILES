@@ -27,7 +27,3 @@ lib/src/runtime/upload_file.dart
 lib/webhooks.dart
 pubspec.yaml
 test/client_for.dart
-test/job_done_test.dart
-test/order_paid_test.dart
-test/subscription_test.dart
-test/subscriptions_api_test.dart

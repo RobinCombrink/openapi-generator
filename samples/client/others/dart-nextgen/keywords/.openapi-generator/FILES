@@ -31,9 +31,3 @@ lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
 test/client_for.dart
-test/payment_test.dart
-test/reading_shares_key_test.dart
-test/reading_test.dart
-test/reading_value_test.dart
-test/trigger_mode_test.dart
-test/trigger_test.dart

@@ -30,10 +30,4 @@ lib/src/runtime/runtime.dart
 lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
-test/bodies_api_test.dart
 test/client_for.dart
-test/commit_test.dart
-test/plant_test.dart
-test/queued_test.dart
-test/report_test.dart
-test/upload_test.dart

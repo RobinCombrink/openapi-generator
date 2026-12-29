@@ -24,7 +24,4 @@ lib/src/runtime/runtime.dart
 lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
-test/address_test.dart
 test/client_for.dart
-test/customer_test.dart
-test/customers_api_test.dart

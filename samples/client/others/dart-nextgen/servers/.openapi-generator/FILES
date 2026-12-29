@@ -22,4 +22,3 @@ lib/src/runtime/upload_file.dart
 lib/src/server.dart
 pubspec.yaml
 test/client_for.dart
-test/plants_api_test.dart

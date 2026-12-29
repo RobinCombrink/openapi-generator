@@ -33,10 +33,3 @@ lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
 test/client_for.dart
-test/colour_test.dart
-test/headers_api_test.dart
-test/line_test.dart
-test/query_api_test.dart
-test/send_headers_x_filter_age_test.dart
-test/send_headers_x_filter_test.dart
-test/styles_api_test.dart

@@ -36,13 +36,4 @@ lib/src/runtime/runtime.dart
 lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
-test/change_test.dart
 test/client_for.dart
-test/contact_test.dart
-test/email_test.dart
-test/line_test.dart
-test/mailbox_test.dart
-test/member_test.dart
-test/phone_test.dart
-test/tagged_test.dart
-test/text_or_contact_test.dart

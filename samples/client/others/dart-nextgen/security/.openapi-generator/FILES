@@ -42,16 +42,4 @@ lib/src/runtime/runtime.dart
 lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
-test/admin_api_test.dart
-test/certified_api_test.dart
 test/client_for.dart
-test/either_api_test.dart
-test/health_api_test.dart
-test/keyed_api_test.dart
-test/notes_api_test.dart
-test/open_api_test.dart
-test/paired_api_test.dart
-test/query_api_test.dart
-test/session_api_test.dart
-test/signed_api_test.dart
-test/user_api_test.dart

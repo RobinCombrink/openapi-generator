@@ -23,5 +23,3 @@ lib/src/runtime/upload_file.dart
 lib/text.dart
 pubspec.yaml
 test/client_for.dart
-test/text_api_test.dart
-test/user_test.dart
