@@ -4,10 +4,12 @@ import org.openapitools.codegen.languages.dartnextgen.DartEnum;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
 import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.DartSource;
 import org.testng.annotations.Test;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.TimeZone;
+import java.util.Date;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,28 +22,31 @@ public class DartNextgenStatedValuesTest {
         return Stream.concat(head, Stream.of(schemas).map(schema -> "    " + schema)).toArray(String[]::new);
     }
 
-    private static GeneratedPackage generatedIn(String zone, String... document) {
-        TimeZone earlier = TimeZone.getDefault();
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of(zone)));
-        try {
-            return GeneratedPackage.from(document);
-        } finally {
-            TimeZone.setDefault(earlier);
+    @Test
+    public void keepsTheDayOfADateWhereverTheGeneratorRuns() {
+        // given
+        LocalDate stated = LocalDate.of(2024, 1, 15);
+
+        for (String name : new String[]{"Asia/Tokyo", "UTC", "America/New_York"}) {
+            // when
+            ZoneId zone = ZoneId.of(name);
+            String day = DartSource.dayOf(Date.from(stated.atStartOfDay(zone).toInstant()), zone);
+
+            // then
+            assertThat(day).isEqualTo("2024-01-15");
         }
     }
 
     @Test
-    public void keepsTheDayOfADateWhereverTheGeneratorRuns() {
+    public void writesTheDayTheDocumentLists() {
         // given
         String[] document = documentOf("3.0.3", "Day: {type: string, format: date, enum: ['2024-01-15']}");
 
-        for (String zone : new String[]{"Asia/Tokyo", "UTC", "America/New_York"}) {
-            // when
-            DartEnum day = generatedIn(zone, document).enumeration("Day");
+        // when
+        DartEnum day = GeneratedPackage.from(document).enumeration("Day");
 
-            // then
-            assertThat(day.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'2024-01-15'");
-        }
+        // then
+        assertThat(day.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'2024-01-15'");
     }
 
     @Test

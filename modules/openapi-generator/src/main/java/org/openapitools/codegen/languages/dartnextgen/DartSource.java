@@ -83,7 +83,7 @@ public final class DartSource {
 
     static String textOf(Object value) {
         if (value instanceof java.util.Date) {
-            return ((java.util.Date) value).toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString();
+            return dayOf((java.util.Date) value, ZoneId.systemDefault());
         }
         if (value instanceof byte[]) {
             return java.util.Base64.getEncoder().encodeToString((byte[]) value);
@@ -91,6 +91,10 @@ public final class DartSource {
         return value instanceof OffsetDateTime
                 ? DateTimeFormatter.ISO_OFFSET_DATE_TIME.format((OffsetDateTime) value)
                 : String.valueOf(value);
+    }
+
+    public static String dayOf(java.util.Date midnight, ZoneId zone) {
+        return midnight.toInstant().atZone(zone).toLocalDate().toString();
     }
 
     public static List<String> docLines(String description) {
