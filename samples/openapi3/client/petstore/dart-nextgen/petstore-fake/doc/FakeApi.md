@@ -259,9 +259,9 @@ To test enum parameters
 Parameter | Type | Description
 --- | --- | ---
 `enumHeaderStringArray` | `List<TestEnumParametersEnumHeaderStringArray>` | Optional. Header parameter enum test (string array)
-`enumHeaderString` | `TestEnumParametersEnumHeaderString` | Optional. Header parameter enum test (string)
+`enumHeaderString` | `TestEnumParametersEnumHeaderString` | Optional. Header parameter enum test (string) The server assumes `-efg` where this is left out.
 `enumQueryStringArray` | `List<TestEnumParametersEnumQueryStringArray>` | Optional. Query parameter enum test (string array)
-`enumQueryString` | `TestEnumParametersEnumQueryString` | Optional. Query parameter enum test (string)
+`enumQueryString` | `TestEnumParametersEnumQueryString` | Optional. Query parameter enum test (string) The server assumes `-efg` where this is left out.
 `enumQueryInteger` | `TestEnumParametersEnumQueryInteger` | Optional. Query parameter enum test (double)
 `enumQueryDouble` | `TestEnumParametersEnumQueryDouble` | Optional. Query parameter enum test (double)
 `enumQueryModelArray` | `List<EnumClass>` | Optional.

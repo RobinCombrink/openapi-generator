@@ -239,11 +239,11 @@ interface class AnonymousFakeApi {
   ///
   /// [enumHeaderStringArray]: Header parameter enum test (string array)
   ///
-  /// [enumHeaderString]: Header parameter enum test (string)
+  /// [enumHeaderString]: Header parameter enum test (string) The server assumes `-efg` where this is left out.
   ///
   /// [enumQueryStringArray]: Query parameter enum test (string array)
   ///
-  /// [enumQueryString]: Query parameter enum test (string)
+  /// [enumQueryString]: Query parameter enum test (string) The server assumes `-efg` where this is left out.
   ///
   /// [enumQueryInteger]: Query parameter enum test (double)
   ///
