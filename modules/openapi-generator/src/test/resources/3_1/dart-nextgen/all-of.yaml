@@ -1,0 +1,58 @@
+openapi: 3.1.0
+info: {title: All of, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Tool:
+      type: object
+      required: [kind, name]
+      properties: {kind: {type: string}, name: {type: string}}
+      discriminator:
+        propertyName: kind
+        mapping: {saw: '#/components/schemas/Saw', chainsaw: '#/components/schemas/Chainsaw', rake: '#/components/schemas/Rake'}
+    Saw:
+      allOf:
+        - $ref: '#/components/schemas/Tool'
+        - {type: object, required: [teeth], properties: {teeth: {type: integer}}}
+    Chainsaw:
+      allOf:
+        - $ref: '#/components/schemas/Saw'
+        - {type: object, required: [power], properties: {power: {type: integer}}}
+    Rake:
+      allOf:
+        - $ref: '#/components/schemas/Tool'
+    Shed:
+      type: object
+      required: [tools]
+      properties:
+        tools: {type: array, items: {$ref: '#/components/schemas/Tool'}}
+        favourite:
+          description: The saw used most.
+          allOf: [{$ref: '#/components/schemas/Saw'}]
+    Person:
+      type: object
+      required: [name]
+      properties: {name: {type: string}, age: {type: integer}}
+    ListedPerson:
+      allOf:
+        - $ref: '#/components/schemas/Person'
+        - {type: object, required: [id], properties: {id: {type: string}}}
+    AgelessPerson:
+      allOf:
+        - $ref: '#/components/schemas/Person'
+        - {type: object, properties: {age: {type: string}}}
+    Email:
+      type: object
+      required: [email]
+      properties: {email: {type: string}}
+    Phone:
+      type: object
+      required: [phone]
+      properties: {phone: {type: string}}
+    Contact:
+      type: object
+      required: [id]
+      properties: {id: {type: string}}
+      oneOf:
+        - $ref: '#/components/schemas/Email'
+        - $ref: '#/components/schemas/Phone'

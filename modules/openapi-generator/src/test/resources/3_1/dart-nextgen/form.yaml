@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info: {title: Form, version: 1.0.0}
+paths:
+  /customers:
+    post:
+      tags: [customers]
+      operationId: addCustomer
+      requestBody:
+        required: true
+        content: {application/x-www-form-urlencoded: {schema: {$ref: '#/components/schemas/Customer'}}}
+      responses: {'204': {description: Added}}
+  /customers/nested:
+    post:
+      tags: [customers]
+      operationId: addNestedCustomer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: {$ref: '#/components/schemas/Customer'}
+            encoding: {address: {style: deepObject, explode: true}, tags: {style: form, explode: false}}
+      responses: {'204': {description: Added}}
+components:
+  schemas:
+    Customer:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        email: {type: string}
+        tags: {type: array, items: {type: string}}
+        address: {$ref: '#/components/schemas/Address'}
+    Address:
+      type: object
+      properties: {city: {type: string}, lines: {type: array, items: {type: string}}}

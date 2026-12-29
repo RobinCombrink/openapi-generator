@@ -1,0 +1,10 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen/models-options
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/models.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: models_options
+  enumUnknownDefaultCase: "true"
+  useExtensionTypes: "true"
+  patchOnly: "false"

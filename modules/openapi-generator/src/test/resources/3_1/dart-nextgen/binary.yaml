@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info: {title: Binary, version: 1.0.0}
+paths:
+  /report:
+    get:
+      tags: [files]
+      operationId: getReport
+      responses:
+        '200': {description: The report, content: {application/pdf: {}}}
+        '404': {description: No report, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+  /picture:
+    put:
+      tags: [files]
+      operationId: putPicture
+      requestBody: {required: true, content: {image/png: {}}}
+      responses: {'204': {description: Stored}}
+  /image:
+    put:
+      tags: [files]
+      operationId: putImage
+      requestBody: {required: true, content: {image/*: {}}}
+      responses: {'204': {description: Stored}}
+  /old:
+    get:
+      tags: [files]
+      operationId: getOld
+      responses:
+        '200': {description: The file, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+  /events:
+    get:
+      tags: [files]
+      operationId: getEvents
+      responses:
+        '200': {description: Events, content: {text/event-stream: {schema: {$ref: '#/components/schemas/Fault'}}}}
+components:
+  schemas:
+    Fault:
+      type: object
+      required: [detail]
+      properties: {detail: {type: string}}

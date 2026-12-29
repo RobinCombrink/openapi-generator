@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info: {title: Security, version: 1.0.0}
+security: [{userToken: []}]
+paths:
+  /keyed: {get: {tags: [keyed], operationId: getKeyed, security: [{appKey: []}], responses: {'204': {description: Done}}}}
+  /admin: {get: {tags: [admin], operationId: getAdmin, security: [{adminToken: []}], responses: {'204': {description: Done}}}}
+  /either: {get: {tags: [either], operationId: getEither, security: [{adminToken: [], basicAuth: []}, {adminToken: [], userToken: []}], responses: {'204': {description: Done}}}}
+  /login: {post: {tags: [user], operationId: login, security: [{}], responses: {'204': {description: Done}}}}
+  /logout: {post: {tags: [user], operationId: logout, responses: {'204': {description: Done}}}}
+  /feed: {get: {tags: [user], operationId: getFeed, security: [{}, {userToken: []}], responses: {'204': {description: Done}}}}
+  /open: {get: {tags: [open], operationId: getOpen, security: [{}, {userToken: []}], responses: {'204': {description: Done}}}}
+  /health: {get: {tags: [health], operationId: getHealth, security: [], responses: {'204': {description: Done}}}}
+  /notes:
+    get: {tags: [notes], operationId: readNotes, security: [{oauth: [read]}], responses: {'204': {description: Done}}}
+    post: {tags: [notes], operationId: writeNotes, security: [{oauth: [write]}], responses: {'204': {description: Done}}}
+  /signed:
+    post:
+      tags: [signed]
+      operationId: postSigned
+      security: [{signature: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: array, items: {type: integer}}}}}
+      responses: {'204': {description: Done}}
+  /query: {get: {tags: [query], operationId: getQuery, security: [{queryKey: []}], responses: {'204': {description: Done}}}}
+  /session:
+    get:
+      tags: [session]
+      operationId: getSession
+      security: [{session: []}]
+      parameters: [{name: theme, in: cookie, schema: {type: string}}]
+      responses: {'204': {description: Done}}
+  /certified: {get: {tags: [certified], operationId: getCertified, security: [{certificate: []}], responses: {'204': {description: Done}}}}
+components:
+  securitySchemes:
+    appKey: {type: apiKey, in: header, name: X-App-Key}
+    queryKey: {type: apiKey, in: query, name: key}
+    session: {type: apiKey, in: cookie, name: session}
+    adminToken: {type: http, scheme: bearer}
+    userToken: {type: http, scheme: bearer}
+    basicAuth: {type: http, scheme: basic}
+    signature: {type: http, scheme: signature}
+    certificate: {type: mutualTLS}
+    oauth:
+      type: oauth2
+      flows: {clientCredentials: {tokenUrl: 'https://example.com/token', scopes: {read: Read, write: Write}}}

@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info: {title: Several bodies, version: 1.0.0}
+paths:
+  /plants:
+    put:
+      tags: [bodies]
+      operationId: savePlant
+      responses:
+        '200': {description: Edited, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+        '201': {description: Stored, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+    delete:
+      tags: [bodies]
+      operationId: uprootPlant
+      responses:
+        '201': {description: What was left, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+        '204': {description: Nothing left}
+  /report:
+    post:
+      tags: [bodies]
+      operationId: createReport
+      responses:
+        '200': {description: Done, content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '202': {description: Queued, content: {application/json: {schema: {$ref: '#/components/schemas/Queued'}}}}
+        '409': {description: Already running}
+  /upload:
+    post:
+      tags: [bodies]
+      operationId: upload
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Upload'}}
+          multipart/form-data: {schema: {$ref: '#/components/schemas/Upload'}}
+      responses: {'204': {description: Stored}}
+  /commit:
+    get:
+      tags: [bodies]
+      operationId: getCommit
+      responses:
+        '200':
+          description: The commit
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Commit'}}
+            text/x-diff: {schema: {type: string}}
+        '404': {description: No commit, content: {application/json: {schema: {$ref: '#/components/schemas/Queued'}}}}
+components:
+  schemas:
+    Plant: {type: object, required: [name], properties: {name: {type: string}}}
+    Report: {type: object, required: [pages], properties: {pages: {type: integer}}}
+    Queued: {type: object, required: [place], properties: {place: {type: integer}}}
+    Commit: {type: object, required: [sha], properties: {sha: {type: string}}}
+    Upload: {type: object, required: [file], properties: {file: {type: string, format: binary}}}

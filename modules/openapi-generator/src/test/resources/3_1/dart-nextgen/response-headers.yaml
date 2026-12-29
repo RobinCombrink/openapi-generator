@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info: {title: Response headers, version: 1.0.0}
+paths:
+  /users/{id}:
+    get:
+      tags: [users]
+      operationId: getUser
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The user
+          headers:
+            ETag: {schema: {type: string}}
+            X-RateLimit-Remaining: {schema: {type: integer}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}
+          links:
+            address:
+              operationId: getUserAddress
+              parameters: {userId: $response.body#/uuid}
+              description: Where the user lives.
+        '429':
+          description: Too many calls
+          headers: {Retry-After: {schema: {type: integer}}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}
+  /addresses/{userId}:
+    get:
+      tags: [users]
+      operationId: getUserAddress
+      parameters: [{name: userId, in: path, required: true, schema: {type: string}}]
+      responses: {'204': {description: None}}
+components:
+  schemas:
+    User: {type: object, required: [uuid], properties: {uuid: {type: string}}}

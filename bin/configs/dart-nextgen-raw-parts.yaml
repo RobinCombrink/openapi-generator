@@ -1,0 +1,8 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen/raw-parts
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/raw-parts.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+validateSpec: false
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: raw_parts

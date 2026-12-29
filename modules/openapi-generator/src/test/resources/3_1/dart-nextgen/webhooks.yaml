@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info: {title: Webhooks, version: 1.0.0}
+paths:
+  /subscriptions:
+    post:
+      tags: [subscriptions]
+      operationId: subscribe
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Subscription'}}}}
+      responses: {'204': {description: Subscribed}}
+      callbacks:
+        jobDone:
+          '{$request.body#/url}':
+            post:
+              requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/JobDone'}}}}
+              responses: {'204': {description: Received}}
+webhooks:
+  orderPaid:
+    post:
+      parameters: [{name: X-Signature, in: header, schema: {type: string}}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order, total]
+              properties: {order: {type: string}, total: {type: number}}
+      responses: {'204': {description: Received}}
+components:
+  schemas:
+    Subscription: {type: object, required: [url], properties: {url: {type: string}}}
+    JobDone: {type: object, required: [job], properties: {job: {type: string}}}

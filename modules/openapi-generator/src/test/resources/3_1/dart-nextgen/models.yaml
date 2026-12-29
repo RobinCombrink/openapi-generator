@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info: {title: Models, version: 1.0.0}
+paths:
+  /plants/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/PlantId'}}
+    get:
+      tags: [plants]
+      operationId: getPlant
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+    patch:
+      tags: [plants]
+      operationId: patchPlant
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PlantPatch'}}}
+      responses:
+        '204': {description: Changed}
+components:
+  schemas:
+    PlantId: {type: string}
+    SeedId: {type: string}
+    Growth: {type: string, enum: [seedling, grown]}
+    Bed:
+      type: object
+      required: [row]
+      properties:
+        row: {type: integer}
+    Plant:
+      type: object
+      required: [id, growth]
+      properties:
+        id: {$ref: '#/components/schemas/PlantId'}
+        seed: {$ref: '#/components/schemas/SeedId'}
+        growth: {$ref: '#/components/schemas/Growth'}
+        note: {type: string}
+        height: {type: number, format: double}
+        planted: {type: string, format: date}
+        wateredAt: {type: string, format: date-time}
+        beds: {type: array, items: {$ref: '#/components/schemas/Bed'}}
+        bedsByName: {type: object, additionalProperties: {$ref: '#/components/schemas/Bed'}}
+        anything: {}
+    PlantPatch:
+      type: object
+      properties:
+        note: {type: [string, 'null']}
+        height: {type: number}
+        care: {$ref: '#/components/schemas/CarePatch'}
+    CarePatch:
+      type: object
+      properties:
+        litres: {type: [number, 'null']}
+    Labels:
+      type: object
+      required: [name]
+      properties: {name: {type: string}}
+      additionalProperties: {type: string}
+    Strict:
+      type: object
+      required: [name]
+      properties: {name: {type: string}}
+      additionalProperties: false
+    Loose:
+      type: object
+      required: [name]
+      properties: {name: {type: string}}

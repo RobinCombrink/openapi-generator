@@ -1,0 +1,37 @@
+openapi: 3.1.0
+info: {title: Keywords, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Trigger:
+      type: object
+      required: [event, branch]
+      properties:
+        event: {const: manual}
+        branch: {type: string}
+        mode: {type: string, enum: [fast]}
+    Reading:
+      type: object
+      properties:
+        value: {type: [string, integer]}
+        note: {type: [string, 'null']}
+        point:
+          type: array
+          prefixItems: [{type: number}, {type: number}]
+          minItems: 2
+        partial:
+          type: array
+          prefixItems: [{type: string}, {type: integer}]
+          minItems: 1
+        picture: {type: string, contentEncoding: base64}
+        shares:
+          type: object
+          propertyNames: {enum: [red, blue]}
+          additionalProperties: {type: integer}
+        sizes:
+          type: object
+          patternProperties: {'^x-': {type: integer}, '^y-': {type: integer}}
+    Payment:
+      type: object
+      properties: {card: {type: string}, address: {type: string}}
+      dependentRequired: {card: [address]}

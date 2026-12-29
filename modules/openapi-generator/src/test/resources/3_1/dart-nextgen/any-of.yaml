@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info: {title: Any of, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Email:
+      type: object
+      required: [kind, email]
+      properties: {kind: {type: string}, email: {type: string}}
+    Phone:
+      type: object
+      required: [kind, phone]
+      properties: {kind: {type: string}, phone: {type: string}}
+    Tagged:
+      anyOf:
+        - $ref: '#/components/schemas/Email'
+        - $ref: '#/components/schemas/Phone'
+      discriminator: {propertyName: kind}
+    Mailbox:
+      type: object
+      required: [email]
+      properties: {email: {type: string}}
+    Line:
+      type: object
+      required: [phone]
+      properties: {phone: {type: string}, email: {type: string}}
+    Contact:
+      anyOf:
+        - $ref: '#/components/schemas/Mailbox'
+        - $ref: '#/components/schemas/Line'
+    TextOrContact:
+      anyOf:
+        - {type: string}
+        - $ref: '#/components/schemas/Mailbox'
+        - $ref: '#/components/schemas/Line'
+    Change:
+      type: object
+      properties: {state: {type: string}, owner: {type: string}}
+      anyOf:
+        - required: [state]
+        - required: [owner]
+    Member:
+      type: object
+      properties:
+        mailbox:
+          anyOf:
+            - $ref: '#/components/schemas/Mailbox'
+            - {type: 'null'}
+        plan:
+          anyOf:
+            - {type: string, enum: [free, paid]}
+            - {type: string}

@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info: {title: Raw parts, version: 1.0.0}
+paths:
+  /undefined-style:
+    get:
+      tags: [raw]
+      operationId: undefinedStyle
+      parameters: [{name: list, in: query, style: spaceDelimited, explode: true, schema: {type: array, items: {type: string}}}]
+      responses: {'204': {description: Done}}
+  /single-value:
+    get:
+      tags: [raw]
+      operationId: singleValue
+      parameters: [{name: one, in: query, style: deepObject, explode: true, schema: {type: string}}]
+      responses: {'204': {description: Done}}
+  /no-brackets:
+    get:
+      tags: [raw]
+      operationId: noBrackets
+      parameters: [{name: X-Nested, in: header, schema: {type: array, items: {type: array, items: {type: string}}}}]
+      responses: {'204': {description: Done}}
+  /content:
+    get:
+      tags: [raw]
+      operationId: xmlParameter
+      parameters: [{name: filter, in: query, content: {application/xml: {schema: {$ref: '#/components/schemas/Leaf'}}}}]
+      responses: {'204': {description: Done}}
+  /xml:
+    post:
+      tags: [raw]
+      operationId: sendXml
+      requestBody: {required: true, content: {application/xml: {schema: {$ref: '#/components/schemas/Leaf'}}}}
+      responses: {'200': {description: The leaf, content: {application/xml: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /mixed:
+    post:
+      tags: [raw]
+      operationId: sendMixed
+      requestBody: {required: true, content: {multipart/mixed: {schema: {$ref: '#/components/schemas/Leaf'}}}}
+      responses: {'200': {description: The parts, content: {multipart/mixed: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /events:
+    get:
+      tags: [raw]
+      operationId: readEvents
+      responses: {'200': {description: The events, content: {text/event-stream: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /missing:
+    get:
+      tags: [raw]
+      operationId: readMissing
+      security: [{odd: []}]
+      responses: {'200': {description: Nothing the document has, content: {application/json: {schema: {$ref: '#/components/schemas/Nowhere'}}}}}
+components:
+  securitySchemes:
+    odd: {type: handshake}
+  schemas:
+    Leaf:
+      type: object
+      properties:
+        name: {type: string}
+        next: {$dynamicRef: '#leaf'}
+        both: {allOf: [{type: string}, {type: integer}]}
+        odd: {type: colour}

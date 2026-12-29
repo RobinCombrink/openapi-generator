@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info: {title: Text, version: 1.0.0}
+paths:
+  /name:
+    get:
+      tags: [text]
+      operationId: getName
+      responses: {'200': {description: The name, content: {text/plain: {schema: {type: string}}}}}
+    put:
+      tags: [text]
+      operationId: putName
+      requestBody: {required: true, content: {text/plain: {schema: {type: string}}}}
+      responses: {'204': {description: Changed}}
+  /scim:
+    post:
+      tags: [text]
+      operationId: addUser
+      requestBody: {required: true, content: {application/scim+json: {schema: {$ref: '#/components/schemas/User'}}}}
+      responses: {'200': {description: The user, content: {application/scim+json: {schema: {$ref: '#/components/schemas/User'}}}}}
+  /any:
+    post:
+      tags: [text]
+      operationId: addAny
+      requestBody: {required: true, content: {'*/*': {schema: {$ref: '#/components/schemas/User'}}}}
+      responses: {'200': {description: The user, content: {'*/*': {schema: {$ref: '#/components/schemas/User'}}}}}
+  /feed:
+    get:
+      tags: [text]
+      operationId: getFeed
+      responses: {'200': {description: The feed, content: {application/xml: {schema: {$ref: '#/components/schemas/User'}}}}}
+components:
+  schemas:
+    User: {type: object, required: [name], properties: {name: {type: string}}}

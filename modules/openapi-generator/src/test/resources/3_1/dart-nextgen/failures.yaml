@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info: {title: Failures, version: 1.0.0}
+paths:
+  /beds/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [beds]
+      operationId: getBed
+      responses:
+        '200': {description: The bed, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}
+        '404': {description: No such bed, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+        '410': {description: Dug over}
+    delete:
+      tags: [beds]
+      operationId: deleteBed
+      responses:
+        '204': {description: Gone}
+        '404': {description: No such bed, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+        '409': {description: In use, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+    post:
+      tags: [beds]
+      operationId: rentBed
+      responses:
+        '200': {description: The bed, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}
+        '402': {description: Not paid, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+        4XX: {description: Refused}
+        default: {description: Anything else, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+  /latest:
+    get:
+      tags: [beds]
+      operationId: getLatest
+      responses:
+        '200': {description: The bed, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}
+        '303': {description: The bed is elsewhere}
+components:
+  schemas:
+    Bed:
+      type: object
+      required: [name]
+      properties: {name: {type: string}}
+    Fault:
+      type: object
+      required: [detail]
+      properties: {detail: {type: string}}

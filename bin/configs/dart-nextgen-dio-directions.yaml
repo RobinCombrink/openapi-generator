@@ -1,0 +1,8 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen-dio/directions
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/directions.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: directions
+  library: dio

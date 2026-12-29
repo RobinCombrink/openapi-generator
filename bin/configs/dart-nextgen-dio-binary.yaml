@@ -1,0 +1,8 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen-dio/binary
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/binary.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: binary
+  library: dio

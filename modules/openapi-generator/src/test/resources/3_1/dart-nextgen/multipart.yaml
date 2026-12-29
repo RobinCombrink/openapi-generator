@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info: {title: Multipart, version: 1.0.0}
+paths:
+  /photos:
+    post:
+      tags: [photos]
+      operationId: addPhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: {type: string, contentMediaType: application/octet-stream}
+                caption: {type: string}
+                place: {$ref: '#/components/schemas/Place'}
+                tags: {type: array, items: {type: string}}
+                sheet: {$ref: '#/components/schemas/Place'}
+            encoding:
+              sheet: {contentType: application/vnd.place+json}
+      responses:
+        '204': {description: Stored}
+        '503': {description: Busy}
+components:
+  schemas:
+    Place:
+      type: object
+      required: [row]
+      properties: {row: {type: integer}}

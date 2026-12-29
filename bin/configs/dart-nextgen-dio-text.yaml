@@ -1,0 +1,8 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen-dio/text
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/text.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: text
+  library: dio

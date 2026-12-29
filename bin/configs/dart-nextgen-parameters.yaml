@@ -1,0 +1,7 @@
+generatorName: dart-nextgen
+outputDir: samples/client/others/dart-nextgen/parameters
+inputSpec: modules/openapi-generator/src/test/resources/3_1/dart-nextgen/parameters.yaml
+templateDir: modules/openapi-generator/src/main/resources/dart-nextgen
+additionalProperties:
+  hideGenerationTimestamp: "true"
+  pubName: parameters

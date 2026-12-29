@@ -1,0 +1,39 @@
+openapi: 3.1.0
+info: {title: Operations, version: 1.0.0}
+paths:
+  /plants/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [plants]
+      operationId: getPlant
+      summary: Reads one plant.
+      responses:
+        '200': {description: The plant, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+    put:
+      tags: [plants, admin]
+      operationId: replacePlant
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}
+      responses:
+        '200': {description: The plant, content: {application/json: {schema: {$ref: '#/components/schemas/Plant'}}}}
+        '409': {description: Changed meanwhile}
+    delete:
+      tags: [plants]
+      operationId: deletePlant
+      responses:
+        '204': {description: Gone}
+  /ping:
+    post:
+      operationId: ping
+      requestBody:
+        content: {application/json: {schema: {type: string}}}
+      responses:
+        '200': {description: Any answer}
+components:
+  schemas:
+    Plant:
+      type: object
+      required: [name]
+      properties: {name: {type: string}}

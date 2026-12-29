@@ -1,0 +1,73 @@
+openapi: 3.1.0
+info: {title: Parameters, version: 1.0.0}
+paths:
+  /simple/{simple}/{simpleExploded}:
+    get:
+      tags: [styles]
+      operationId: sendSimple
+      parameters:
+        - {name: simple, in: path, required: true, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: simpleExploded, in: path, required: true, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
+      responses: {'204': {description: Done}}
+  /label/{one}{list}{listExploded}{object}{objectExploded}:
+    get:
+      tags: [styles]
+      operationId: sendLabel
+      parameters:
+        - {name: one, in: path, required: true, style: label, schema: {type: string}}
+        - {name: list, in: path, required: true, style: label, schema: {type: array, items: {type: string}}}
+        - {name: listExploded, in: path, required: true, style: label, explode: true, schema: {type: array, items: {type: string}}}
+        - {name: object, in: path, required: true, style: label, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: objectExploded, in: path, required: true, style: label, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
+      responses: {'204': {description: Done}}
+  /matrix/{one}{list}{listExploded}{object}{objectExploded}:
+    get:
+      tags: [styles]
+      operationId: sendMatrix
+      parameters:
+        - {name: one, in: path, required: true, style: matrix, schema: {type: string}}
+        - {name: list, in: path, required: true, style: matrix, schema: {type: array, items: {type: string}}}
+        - {name: listExploded, in: path, required: true, style: matrix, explode: true, schema: {type: array, items: {type: string}}}
+        - {name: object, in: path, required: true, style: matrix, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: objectExploded, in: path, required: true, style: matrix, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
+      responses: {'204': {description: Done}}
+  /query:
+    get:
+      tags: [query]
+      operationId: sendQuery
+      parameters:
+        - {name: text, in: query, schema: {type: string}}
+        - {name: tags, in: query, schema: {type: array, items: {type: string}}}
+        - {name: joined, in: query, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: spaced, in: query, style: spaceDelimited, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: piped, in: query, style: pipeDelimited, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: colour, in: query, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: joinedColour, in: query, explode: false, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: deep, in: query, style: deepObject, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: lines, in: query, style: deepObject, explode: true, schema: {type: array, items: {$ref: '#/components/schemas/Line'}}}
+        - {name: day, in: query, schema: {type: string, format: date}}
+        - {name: moment, in: query, schema: {type: string, format: date-time}}
+        - {name: filter, in: query, content: {application/json: {schema: {$ref: '#/components/schemas/Line'}}}}
+        - {name: path, in: query, allowReserved: true, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, default: 20}}
+      responses: {'204': {description: Done}}
+  /headers:
+    get:
+      tags: [headers]
+      operationId: sendHeaders
+      parameters:
+        - {name: If-Match, in: header, schema: {type: [string, 'null']}}
+        - {name: X-Tags, in: header, schema: {type: array, items: {type: string}}}
+        - {name: X-Colour, in: header, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: X-Filter, in: header, schema: {type: object, properties: {age: {type: object, properties: {min: {type: integer}}}}}}
+        - {name: theme, in: cookie, schema: {type: string}}
+        - {name: owner, in: query, required: true, schema: {type: [string, 'null']}}
+      responses: {'204': {description: Done}}
+components:
+  schemas:
+    Colour:
+      type: object
+      properties: {R: {type: integer}, G: {type: integer}, B: {type: integer}}
+    Line:
+      type: object
+      properties: {amount: {type: integer}}

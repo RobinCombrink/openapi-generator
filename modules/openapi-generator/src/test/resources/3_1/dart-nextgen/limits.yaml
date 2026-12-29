@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info: {title: Limits, version: 1.0.0}
+paths:
+  /seeds:
+    get:
+      tags: [seeds]
+      operationId: listSeeds
+      parameters:
+        - {name: count, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+      responses: {'200': {description: The seeds, content: {application/json: {schema: {$ref: '#/components/schemas/Seed'}}}}}
+components:
+  schemas:
+    Seed:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 5}
+        code: {type: string, pattern: '^[a-z]+$'}
+        weight: {type: number, exclusiveMinimum: 0, maximum: 10, multipleOf: 0.1}
+        huge: {type: integer, maximum: 9223372036854775807}
+        months: {type: array, uniqueItems: true, minItems: 1, maxItems: 12, items: {type: integer}}
+        notes: {type: array, items: {type: string}, contains: {type: string, pattern: sun}}
+        prices: {type: object, minProperties: 1, maxProperties: 2, additionalProperties: {type: number}}

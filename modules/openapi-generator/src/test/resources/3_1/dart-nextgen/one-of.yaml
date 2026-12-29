@@ -1,0 +1,76 @@
+openapi: 3.1.0
+info: {title: One of, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Watering:
+      oneOf:
+        - type: object
+          required: [state, message]
+          properties: {state: {const: planned}, message: {type: string}}
+        - type: object
+          required: [state, message, since]
+          properties: {state: {const: running}, message: {type: string}, since: {type: integer}}
+        - type: object
+          required: [state, message, litres]
+          properties: {state: {const: done}, message: {type: string}, litres: {type: number}}
+    Reminder:
+      oneOf:
+        - $ref: '#/components/schemas/Mail'
+        - $ref: '#/components/schemas/Push'
+      discriminator:
+        propertyName: kind
+        mapping: {mail: '#/components/schemas/Mail', push: '#/components/schemas/Push'}
+    Mail:
+      type: object
+      required: [kind, address]
+      properties: {kind: {type: string}, address: {type: string}}
+    Push:
+      type: object
+      required: [kind, device]
+      properties: {kind: {type: string}, device: {type: string}}
+    TextOrMail:
+      oneOf:
+        - {type: string}
+        - $ref: '#/components/schemas/Mail'
+    Place:
+      oneOf:
+        - $ref: '#/components/schemas/Indoor'
+        - $ref: '#/components/schemas/Outdoor'
+    Indoor:
+      type: object
+      required: [room]
+      properties: {room: {type: string}}
+    Outdoor:
+      type: object
+      required: [field]
+      properties: {field: {type: string}}
+    Goal:
+      oneOf:
+        - type: object
+          required: [fixed]
+          properties:
+            fixed:
+              type: object
+              required: [low, high]
+              properties: {low: {type: integer}, high: {type: integer}}
+        - type: object
+          required: [relative]
+          properties:
+            relative:
+              type: object
+              required: [share]
+              properties: {share: {type: number}}
+    Unnamed:
+      oneOf:
+        - type: object
+          properties: {size: {type: integer}}
+        - type: object
+          properties: {size: {type: string}}
+    Holder:
+      type: object
+      properties:
+        mail:
+          oneOf:
+            - $ref: '#/components/schemas/Mail'
+            - {type: 'null'}
