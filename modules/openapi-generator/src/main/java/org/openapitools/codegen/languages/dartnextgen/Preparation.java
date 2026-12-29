@@ -345,8 +345,11 @@ final class Preparation {
             return;
         }
         prepareComponent(schemas.classKey(part) == null ? Schemas.keyOf(part) : schemas.classKey(part));
-        Schema<?> union = schemas.target(part);
-        takeChoice(union, merged);
+        Schema<?> choice = schemas.target(part);
+        takeChoice(choice, merged);
+        if (hasFields(choice) && schemas.kind(choice) == Schemas.Kind.VIEWS) {
+            merged.getAllOf().add(part);
+        }
     }
 
     private static void takeChoice(Schema<?> from, Schema merged) {

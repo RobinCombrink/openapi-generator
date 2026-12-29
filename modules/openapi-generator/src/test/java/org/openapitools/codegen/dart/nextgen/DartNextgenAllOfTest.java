@@ -3,6 +3,7 @@ package org.openapitools.codegen.dart.nextgen;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
 import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.DartViews;
 import org.testng.annotations.Test;
 
 import java.util.stream.Stream;
@@ -206,6 +207,21 @@ public class DartNextgenAllOfTest {
             assertThat(generated.views("Bed").getMemberViews()).extracting(field -> field.getType().getSource())
                     .containsExactly("Oak?", "Pine?", "Wide?", "Long?");
         }
+    }
+
+    @Test
+    public void keepsTheFieldsBesideTheChoiceOfAPart() {
+        // given
+        String sizes = "Sizes: {type: object, properties: {depth: {type: integer}}, "
+                + "anyOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}";
+        String bed = "Bed: {allOf: [{$ref: '#/components/schemas/Sizes'}, {type: object, properties: {row: {type: integer}}}]}";
+
+        // when
+        DartViews model = generatedOf(bed, sizes, OAK, PINE).views("Bed");
+
+        // then
+        assertThat(model.getMemberViews()).extracting(field -> field.getType().getSource()).containsExactly("Oak?", "Pine?");
+        assertThat(model.getFields()).extracting(DartField::getName).containsExactlyInAnyOrder("depth", "row");
     }
 
     @Test
