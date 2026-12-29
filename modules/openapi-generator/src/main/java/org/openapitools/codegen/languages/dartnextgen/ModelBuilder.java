@@ -445,8 +445,7 @@ final class ModelBuilder {
                 : DartField.builder()
                 .name("additionalProperties")
                 .type(DartType.mapOf(value))
-                .required(true)
-                .keepingOthers(true)
+                .presence(Presence.keepingOthers())
                 .doc(List.of("/// The properties the document does not name."))
                 .build();
     }
@@ -456,7 +455,7 @@ final class ModelBuilder {
                 .name(names.fieldName(property))
                 .key(property)
                 .type(DartType.STRING)
-                .required(true)
+                .presence(Presence.required())
                 .doc(DartSource.paragraphs(java.util.Arrays.asList(
                         declared == null ? null : declared.getDescription(), "What the server calls this kind.")))
                 .build();
@@ -498,14 +497,21 @@ final class ModelBuilder {
                 .name(names.fieldName(property))
                 .key(property)
                 .type(allowsNull ? DartType.nullable(type) : type)
-                .explicitNull(isNullable)
-                .required(isRequired)
-                .optional(isOptional)
-                .defaultValue(defaultValue)
-                .fixedValue(fixed == null ? null : fixedLiteral(type, fixed))
+                .presence(isRequired ? alwaysPresent(type, fixed) : presentAtTimes(defaultValue, isNullable, isOptional))
                 .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
                 .doc(DartSource.paragraphs(notes))
                 .build();
+    }
+
+    private static Presence alwaysPresent(DartType type, Object fixed) {
+        return fixed == null ? Presence.required() : Presence.fixed(fixedLiteral(type, fixed));
+    }
+
+    private static Presence presentAtTimes(String defaultValue, boolean isNullable, boolean isOptional) {
+        if (isOptional) {
+            return Presence.optional();
+        }
+        return defaultValue == null ? Presence.omittable(isNullable) : Presence.defaulted(defaultValue);
     }
 
     private static String textOfDefault(Object value) {
@@ -707,7 +713,7 @@ final class ModelBuilder {
                         && other.getName().equals(field.getName())
                         && Objects.equals(other.getKey(), field.getKey())
                         && other.getType().equals(field.getType()))))
-                .map(field -> field.toBuilder().inherited(false).fixedValue(null).build())
+                .map(field -> field.toBuilder().inherited(false).presence(Presence.required()).build())
                 .collect(Collectors.toList());
     }
 
@@ -1106,6 +1112,7 @@ final class ModelBuilder {
                     .name(view)
                     .key(view)
                     .type(DartType.nullable(nonNullTypeOf(member, key, false)))
+                    .presence(Presence.omittable(false))
                     .doc(List.of())
                     .build());
         }
