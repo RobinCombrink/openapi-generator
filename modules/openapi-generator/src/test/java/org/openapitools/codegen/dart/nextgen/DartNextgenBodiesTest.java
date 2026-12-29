@@ -146,6 +146,23 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void namesTheHeadersOfAPartThatAreNotSent() {
+        // given
+        String form = "multipart/form-data: {schema: {type: object, properties: {photo: {type: string}, note: {type: string}}}, "
+                + "encoding: {photo: {contentType: image/png, headers: {X-Row: {schema: {type: integer}}, X-Column: {schema: {type: integer}}, "
+                + "Content-Type: {schema: {type: string}}}}, note: {headers: {content-type: {schema: {type: string}}}}}}";
+        String note = "The part `photo` is sent without `X-Row`, `X-Column`, since RFC 7578 allows no such header in a form.";
+
+        // when
+        GeneratedPackage generated = saving(form);
+
+        // then
+        assertThat(generated.getFiles().get(BEDS_API)).contains("/// The body: " + note).contains("contentTypes: const {'photo': 'image/png'}");
+        assertThat(generated.getWarnings()).containsOnlyOnce("saveBed body: " + note).noneMatch(warning -> warning.contains("`note`"));
+        assertThat(generated.getDocument().getRawParts()).isEmpty();
+    }
+
+    @Test
     public void namesWhereARawAnswerIsOnce() {
         // given
         String[] document = {

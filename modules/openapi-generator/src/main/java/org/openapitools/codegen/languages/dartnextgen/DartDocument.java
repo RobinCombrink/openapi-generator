@@ -36,6 +36,8 @@ public final class DartDocument {
     private final Map<String, String> numbered = new LinkedHashMap<>();
     private final RawParts rawParts = new RawParts();
     @Getter
+    private final Set<String> unsentHeaders;
+    @Getter
     private final DartCredentials credentials;
     @Getter
     private final DartServers servers;
@@ -81,6 +83,7 @@ public final class DartDocument {
             operation.getTags().forEach(tag ->
                     files.putIfAbsent(names.apiFileName(tag), new ApiFile(names.apiName(tag), names.apiFileName(tag))));
         }
+        this.unsentHeaders = builder.getUnsentHeaders();
         this.apis = new ArrayList<>(files.values());
         claimNames();
     }

@@ -20,6 +20,7 @@ paths:
                 sheet: {$ref: '#/components/schemas/Place'}
             encoding:
               sheet: {contentType: application/vnd.place+json}
+              caption: {headers: {X-Language: {schema: {type: string}}, Content-Type: {schema: {type: string}}}}
       responses:
         '204': {description: Stored}
         '503': {description: Busy}

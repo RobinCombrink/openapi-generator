@@ -146,6 +146,14 @@ Every question about the generator here is settled, and the last entry waits for
 
 **Instead:** fall back to the place's default style.
 
+## Are the headers an `encoding` gives a part of a form sent?
+
+**Decided:** no. The operation's doc comment and a warning name the part and its headers. A `Content-Type` among them is ignored without either, as the specification says, and the `contentType` of the `encoding` is sent.
+
+**Why:** RFC 7578 says that a part of `multipart/form-data` must not have any other header.
+
+**Instead:** send them as the document asks, or leave them out without saying so.
+
 ## How does an app reach what only its HTTP client knows?
 
 **Decided:** `rawResponse`, on an `ApiResponse` and on every `ApiException`, is the object the client returned. Its type is `http.BaseResponse` or Dio's `Response<Object?>`, named by one alias. The status and headers are read from it.

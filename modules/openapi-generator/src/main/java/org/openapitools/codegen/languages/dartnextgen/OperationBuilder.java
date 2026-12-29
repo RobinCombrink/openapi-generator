@@ -10,7 +10,9 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
+import lombok.AccessLevel;
 import lombok.Builder;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 final class OperationBuilder {
 
     private static final Set<String> HEADERS_SET_ELSEWHERE = Set.of("accept", "content-type", "authorization");
+    private static final Set<String> HEADERS_OF_A_PART = Set.of("content-type", "content-disposition");
     private static final String ABORT_TRIGGER = "abortTrigger";
     private static final DartType RECEIVED_BODY = DartType.named("ReceivedBody");
     private static final String BYTES_DECODER = "bytesBody";
@@ -46,6 +49,8 @@ final class OperationBuilder {
     private final Examples examples;
     private final Resolver resolver;
     private final Limits limits;
+    @Getter(AccessLevel.PACKAGE)
+    private final Set<String> unsentHeaders = new LinkedHashSet<>();
 
     OperationBuilder(OpenAPI openAPI, ModelBuilder models, DartNames names, DartOptions options, RawParts rawParts,
                      DartCredentials credentials, Examples examples) {
@@ -339,6 +344,11 @@ final class OperationBuilder {
             String name = arguments.stream().anyMatch(argument -> argument.name.equals("body")) ? "body_" : "body";
             MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
             DartType type = sentType(format, variant, location, notes);
+            if (format == MediaTypes.Format.MULTIPART) {
+                List<String> unsent = headersNotSent(variant);
+                unsent.forEach(note -> unsentHeaders.add(location + ": " + note));
+                notes.addAll(unsent);
+            }
             boolean isRequired = Boolean.TRUE.equals(body.getRequired());
             boolean isFirst = options.isPrependFormOrBodyParameters();
             String present = sent(format, variant, isRequired ? type : type.getNonNull(), isRequired ? name : "sent");
@@ -450,6 +460,24 @@ final class OperationBuilder {
             default:
                 return "FileBody(" + value + (MediaTypes.isRange(variant.mediaType) ? "" : ", contentType: " + mediaType) + ")";
         }
+    }
+
+    private static List<String> headersNotSent(Variant variant) {
+        List<String> notes = new ArrayList<>();
+        if (variant.encoding == null) {
+            return notes;
+        }
+        variant.encoding.forEach((part, encoding) -> {
+            List<String> unsent = encoding.getHeaders() == null ? List.of() : encoding.getHeaders().keySet().stream()
+                    .filter(header -> !HEADERS_OF_A_PART.contains(header.toLowerCase(Locale.ROOT)))
+                    .map(header -> "`" + header + "`")
+                    .collect(Collectors.toList());
+            if (!unsent.isEmpty()) {
+                notes.add("The part `" + part + "` is sent without " + String.join(", ", unsent)
+                        + ", since RFC 7578 allows no such header in a form.");
+            }
+        });
+        return notes;
     }
 
     private static String contentTypes(Variant variant) {

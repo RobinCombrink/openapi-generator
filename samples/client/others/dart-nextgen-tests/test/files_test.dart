@@ -268,6 +268,22 @@ void main() {
       expect(part('caption'), isNot(contains('filename')));
     });
 
+    test('is sent without the headers its encoding gives a part', () async {
+      // given
+      final photos = await photosAnswering(empty());
+
+      // when
+      await photos.addPhoto(
+        multipart.AddPhotoRequest(
+          photo: multipart.UploadFile.bytes([65]),
+          caption: 'Cat',
+        ),
+      );
+
+      // then
+      expect(part('caption'), isNot(contains('x-language')));
+    });
+
     test("names a file without a name after its field", () async {
       // given
       final photos = await photosAnswering(empty());
