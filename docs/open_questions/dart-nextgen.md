@@ -60,9 +60,9 @@ Every question about the generator here is settled, and the last entry waits for
 
 ## Which of today's Dart options are left out?
 
-**Decided:** only `legacyDiscriminatorBehavior`. Every other one works, and where today's generators accept an option without using it, it has an effect here: `pubAuthor` and `pubAuthorEmail` appear in the README. `disallowAdditionalPropertiesIfNotPresent` is off unless set, although the core's default is on. `ensureUniqueParams=false` stops generation where two parameters share a name.
+**Decided:** `legacyDiscriminatorBehavior` of both generators; `serializationLibrary` and `useFinalProperties` of `dart`; and `serializationLibrary`, `dateLibrary`, `equalityCheckMethod`, `finalProperties` and `skipCopyWith` of `dart-dio`. Every other one works, and where today's generators accept an option without using it, it has an effect here: `pubAuthor` and `pubAuthorEmail` appear in the README. `disallowAdditionalPropertiesIfNotPresent` is off unless set, although the core's default is on. `ensureUniqueParams=false` stops generation where two parameters share a name.
 
-**Why:** an app moving from another generator keeps its settings. `legacyDiscriminatorBehavior` returns to an older way of finding a choice's members, which this generator never had. Refusing unlisted fields by default would break an app as soon as its server adds one.
+**Why:** an app moving from another generator keeps its settings. `legacyDiscriminatorBehavior` returns to an older way of finding a choice's members, which this generator never had. The others choose how `dart` and `dart-dio` write a model, and a model here is written in one way: its fields are final, it has `copyWith` and equality, and it needs no other package for JSON or dates. Refusing unlisted fields by default would break an app as soon as its server adds one.
 
 **Instead:** leave out every option that changes only names or layout.
 
