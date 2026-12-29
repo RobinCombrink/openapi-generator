@@ -19,8 +19,8 @@ public class DartNextgenModelTest {
         return union.getCases().stream().map(DartModel.Case::getPattern).collect(Collectors.toList());
     }
 
-    private static List<String> tagsOf(DartModel union) {
-        return union.getCases().stream().map(DartModel.Case::getTag).collect(Collectors.toList());
+    private static List<String> subjectsOf(DartModel union) {
+        return union.getCases().stream().map(DartModel.Case::getSubject).collect(Collectors.toList());
     }
 
     private static Map<String, String> fieldsOf(DartModel model) {
@@ -37,7 +37,7 @@ public class DartNextgenModelTest {
         DartModel reminder = generated.model("Reminder");
 
         // then
-        assertThat(tagsOf(reminder)).containsOnly("kind");
+        assertThat(subjectsOf(reminder)).containsOnly("object['kind']");
         assertThat(reminder.getCases()).noneMatch(DartModel.Case::isTried);
         assertThat(generated.model("Mail").getInterfaces()).contains("Reminder");
     }
@@ -51,7 +51,7 @@ public class DartNextgenModelTest {
         DartModel watering = generated.model("Watering");
 
         // then
-        assertThat(tagsOf(watering)).containsOnly("state");
+        assertThat(subjectsOf(watering)).containsOnly("object['state']");
         assertThat(watering.getMemberClasses())
                 .containsExactly("WateringPlanned", "WateringRunning", "WateringDone");
         assertThat(watering.getCommon()).extracting(DartField::getName).containsExactly("message");

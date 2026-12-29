@@ -1029,16 +1029,19 @@ final class ModelBuilder {
                 known.addAll(isTagged ? selection.valuesOf(member) : accepted);
             }
             String expected = known.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", ""));
-            return new DartModel.Case(pattern, null, isTagged ? selection.getTag() : null, values, expected, unlistedPattern(known));
+            return isTagged
+                    ? DartModel.Case.toldApart("final Map<String, Object?> object", "object[" + DartSource.literal(selection.getTag()) + "]",
+                    DartSource.literal(union + "." + selection.getTag()), values, DartSource.literal(expected), unlistedPattern(known))
+                    : DartModel.Case.toldApart(pattern, "json", DartSource.literal(union), values, DartSource.literal(expected), unlistedPattern(known));
         }
         if (members.size() == 1) {
-            return new DartModel.Case(pattern, memberName(members.get(0)) + ".fromJson(json)", null, null, null, null);
+            return DartModel.Case.decodedBy(pattern, memberName(members.get(0)) + ".fromJson(json)");
         }
         String decoders = members.stream()
                 .map(member -> DartSource.literal(memberName(member)) + ": " + memberName(member) + ".fromJson")
                 .collect(Collectors.joining(", ", "{", "}"));
         String match = "onlyMatch<" + union + ">(" + DartSource.literal(union) + ", json, " + decoders + ")";
-        return new DartModel.Case(pattern, match, null, null, null, null);
+        return DartModel.Case.triedWith(pattern, match);
     }
 
     private static String unlistedPattern(List<Object> known) {

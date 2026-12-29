@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -75,25 +76,27 @@ public final class DartModel {
     }
 
     @Getter
-    @RequiredArgsConstructor
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class Case {
         private final String pattern;
         private final String result;
-        private final String tag;
+        private final boolean tried;
+        private final String subject;
+        private final String location;
         private final List<Entry> values;
         private final String expected;
         private final String unlisted;
 
-        public boolean isTried() {
-            return result != null && result.startsWith("onlyMatch");
+        static Case decodedBy(String pattern, String result) {
+            return new Case(pattern, result, false, null, null, null, null, null);
         }
 
-        public String getTagLiteral() {
-            return tag == null ? null : DartSource.literal(tag);
+        static Case triedWith(String pattern, String result) {
+            return new Case(pattern, result, true, null, null, null, null, null);
         }
 
-        public String getExpectedLiteral() {
-            return expected == null ? null : DartSource.literal(expected);
+        static Case toldApart(String pattern, String subject, String location, List<Entry> values, String expected, String unlisted) {
+            return new Case(pattern, null, false, subject, location, values, expected, unlisted);
         }
     }
 

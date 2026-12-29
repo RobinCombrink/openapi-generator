@@ -64,6 +64,28 @@ public class DartNextgenNamesTest {
     }
 
     @Test
+    public void escapesADiscriminatorWhoseNameDartWouldReadAsAVariable() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Pet:",
+                "      oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}]",
+                "      discriminator: {propertyName: $type}",
+                "    Cat: {type: object, required: [$type], properties: {$type: {type: string}}}",
+                "    Dog: {type: object, required: [$type], properties: {$type: {type: string}}}",
+        };
+
+        // when
+        DartModel pet = GeneratedPackage.from(document).model("Pet");
+
+        // then
+        assertThat(pet.getCases()).extracting(DartModel.Case::getLocation).containsExactly("'Pet.\\$type'");
+    }
+
+    @Test
     public void keepsTagsAndPathsWrittenInNoLatinLetterApart() {
         // given
         String[] document = {

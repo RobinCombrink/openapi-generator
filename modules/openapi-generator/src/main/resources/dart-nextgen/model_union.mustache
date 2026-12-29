@@ -19,22 +19,22 @@ sealed class {{name}}{{{declaration}}} {
     {{{pattern}}} => {{{result}}},
 {{/result}}
 {{^result}}
-    {{#tagLiteral}}final Map<String, Object?> object{{/tagLiteral}}{{^tagLiteral}}{{{pattern}}}{{/tagLiteral}} => switch ({{#tagLiteral}}object[{{{tagLiteral}}}]{{/tagLiteral}}{{^tagLiteral}}json{{/tagLiteral}}) {
+    {{{pattern}}} => switch ({{{subject}}}) {
 {{#values}}
       {{{value}}} => {{{name}}},
 {{/values}}
 {{#unknownMember}}
       {{{unlisted}}} => unlisted(
         () => {{unknownMember}}.fromJson(json),
-        {{{expectedLiteral}}},
+        {{{expected}}},
         tag,
-        '{{name}}{{#tag}}.{{{tag}}}{{/tag}}',
+        {{{location}}},
       ),
 {{/unknownMember}}
       final tag => throw unexpected(
-        {{{expectedLiteral}}},
+        {{{expected}}},
         tag,
-        type: '{{name}}{{#tag}}.{{{tag}}}{{/tag}}',
+        type: {{{location}}},
       ),
     },
 {{/result}}
