@@ -44,8 +44,10 @@ final class Directions {
         splitKeys(both).forEach(key -> requestKeys.put(key, freeRequestKey(key)));
         requestKeys.forEach((key, requestKey) -> schemas.components().put(requestKey, requestOf(key, requestKeys)));
         requestKeys.forEach((key, requestKey) -> {
-            keepOnly(schemas.components().get(key), property -> !isWriteOnly(property), true);
-            keepOnly(schemas.components().get(requestKey), property -> !isReadOnly(property), true);
+            Schema<?> response = schemas.components().get(key);
+            Schema<?> request = schemas.components().get(requestKey);
+            remove(response, propertiesThat(response, this::isWriteOnly));
+            remove(request, propertiesThat(request, this::isReadOnly));
         });
         relax(sent, received, requestKeys.keySet());
         contentsSent().forEach(content -> rename(content, requestKeys));
@@ -63,35 +65,38 @@ final class Directions {
             }
             Schema<?> schema = schemas.components().get(key);
             if (sent.contains(key) && !received.contains(key)) {
-                keepOnly(schema, property -> !isReadOnly(property), false);
+                makeOptional(schema, propertiesThat(schema, this::isReadOnly));
             } else if (received.contains(key) && !sent.contains(key)) {
-                keepOnly(schema, property -> !isWriteOnly(property), false);
+                makeOptional(schema, propertiesThat(schema, this::isWriteOnly));
             }
         }
     }
 
-    private void keepOnly(Schema<?> schema, Predicate<Schema<?>> isKept, boolean removes) {
-        if (!ModelUtils.hasProperties(schema)) {
-            return;
-        }
-        Map<String, Schema> properties = new LinkedHashMap<>((Map) schema.getProperties());
-        Set<String> dropped = properties.entrySet().stream()
-                .filter(property -> !isKept.test(property.getValue()))
+    private static Set<String> propertiesThat(Schema<?> schema, Predicate<Schema<?>> isMeant) {
+        return Schemas.ownProperties(schema).entrySet().stream()
+                .filter(property -> isMeant.test(property.getValue()))
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
+    }
+
+    private static void remove(Schema<?> schema, Set<String> dropped) {
         if (dropped.isEmpty()) {
             return;
         }
-        if (removes) {
-            properties.keySet().removeAll(dropped);
-            ((Schema) schema).setProperties(properties);
+        Map<String, Schema> properties = new LinkedHashMap<>((Map) schema.getProperties());
+        properties.keySet().removeAll(dropped);
+        ((Schema) schema).setProperties(properties);
+        makeOptional(schema, dropped);
+    }
+
+    private static void makeOptional(Schema<?> schema, Set<String> names) {
+        if (names.isEmpty() || schema.getRequired() == null) {
+            return;
         }
-        if (schema.getRequired() != null) {
-            List<String> required = schema.getRequired().stream().filter(name -> !dropped.contains(name)).collect(Collectors.toList());
-            schema.setRequired(null);
-            if (!required.isEmpty()) {
-                schema.setRequired(required);
-            }
+        List<String> required = schema.getRequired().stream().filter(name -> !names.contains(name)).collect(Collectors.toList());
+        schema.setRequired(null);
+        if (!required.isEmpty()) {
+            schema.setRequired(required);
         }
     }
 
