@@ -198,7 +198,6 @@ final class _DioAnswer implements ReceivedAnswer {
   @override
   ApiHeaders get headers => headersOf(rawResponse);
 
-  /// Dio has decoded a body whose type is JSON already, and no other.
   bool get _isDecodedByDio => Transformer.isJsonMimeType(_contentType);
 
   @override
