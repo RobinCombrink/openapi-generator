@@ -49,6 +49,7 @@ paths:
         - {name: moment, in: query, schema: {type: string, format: date-time}}
         - {name: filter, in: query, content: {application/json: {schema: {$ref: '#/components/schemas/Line'}}}}
         - {name: path, in: query, allowReserved: true, schema: {type: string}}
+        - {name: ratio, in: query, schema: {type: number}}
         - {name: limit, in: query, schema: {type: integer, default: 20}}
       responses: {'204': {description: Done}}
   /headers:

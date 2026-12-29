@@ -147,8 +147,9 @@ String? jsonText(Object? json) => json == null ? null : jsonEncode(json);
 /// `1`.
 String textOf(Object? json) => switch (json) {
   null => '',
-  final double value when value.isFinite && value.toInt() == value =>
-    '${value.toInt()}',
+  final double value
+      when value.isFinite && value == value.truncateToDouble() =>
+    '${BigInt.from(value)}',
   Map() || Iterable() => jsonEncode(json),
   _ => '$json',
 };

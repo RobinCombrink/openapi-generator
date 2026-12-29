@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:models/models.dart';
 import 'package:models_options/models_options.dart' as options;
 import 'package:test/test.dart';
@@ -12,6 +14,17 @@ Matcher failsAt(String type, String path) => throwsA(
 
 void main() {
   const plant = {'id': 'fern', 'growth': 'grown'};
+
+  test('A whole number too large for an integer is refused', () {
+    // given
+    final json = jsonDecode('{"row": 9223372036854775808}');
+
+    // when
+    Bed read() => Bed.fromJson(json);
+
+    // then
+    expect(read, throwsFormatException);
+  });
 
   test('Two models read from the same map of objects are equal', () {
     // given

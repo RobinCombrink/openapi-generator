@@ -110,6 +110,11 @@ void main() {
             query.sendQuery(lines: const [Line(amount: 1), Line(amount: 3)]),
         'lines[0][amount]=1&lines[1][amount]=3',
       ),
+      (
+        'writes a large whole number with all of its digits',
+        (query) => query.sendQuery(ratio: 9223372036854775808.0),
+        'ratio=9223372036854775808',
+      ),
       ('sends an empty text', (query) => query.sendQuery(text: ''), 'text='),
       (
         'sends an object described as JSON as its JSON',
