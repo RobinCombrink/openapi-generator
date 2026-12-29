@@ -246,4 +246,22 @@ public class DartNextgenPackageTest {
         assertThat(api).contains("Leads to [RowsApi.listRows].")
                 .contains("Leads to `https://example.com/guide.yaml#/paths/~1guide/get`.");
     }
+
+    @Test
+    public void writesAPubspecWhoseTextsHoldAnApostrophe() {
+        // given
+        String description = "The shop's client\nfor its staff";
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(configurator -> configurator
+                .addAdditionalProperty("pubDescription", description)
+                .addAdditionalProperty("pubHomepage", "https://example.com/shop's"), HEAD, "paths: {}");
+
+        // then
+        Map<String, Object> pubspec = new org.yaml.snakeyaml.Yaml().load(generated.getFiles().get("pubspec.yaml"));
+        assertThat(pubspec).containsEntry("description", "The shop's client for its staff")
+                .containsEntry("homepage", "https://example.com/shop's")
+                .containsEntry("version", "1.0.0")
+                .doesNotContainKey("publish_to");
+    }
 }

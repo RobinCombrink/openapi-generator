@@ -63,6 +63,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String API = "dartApi";
     private static final String MODEL = "dartModel";
     private static final String AUTHOR = "author";
+    private static final String PUBSPEC = "pubspec";
     private static final String SOURCE_PATH = "sourcePath";
     private static final List<String> OPTIONS_LEFT_OUT = List.of(CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR);
     private static final List<String> SHOWN_ONLY_WHERE_GIVEN = List.of(PUB_LIBRARY, PUB_AUTHOR, PUB_AUTHOR_EMAIL);
@@ -158,6 +159,9 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         if (!author.isEmpty()) {
             additionalProperties.put(AUTHOR, author);
         }
+        additionalProperties.put(PUBSPEC, Stream.of(PUB_NAME, PUB_VERSION, PUB_DESCRIPTION, PUB_HOMEPAGE, PUB_REPOSITORY, PUB_PUBLISH_TO)
+                .filter(name -> additionalProperties.get(name) != null)
+                .collect(Collectors.toMap(name -> name, name -> yamlLiteral(additionalProperties.get(name).toString()))));
         additionalProperties.put(SOURCE_PATH, sourceFolder.isEmpty() ? "" : sourceFolder.replace(File.separatorChar, '/') + "/");
         useOptional = false;
         patchOnly = false;
@@ -169,6 +173,10 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         }
         additionalProperties.put(getLibrary(), true);
         addSupportingFiles();
+    }
+
+    private static String yamlLiteral(String text) {
+        return "'" + text.strip().replaceAll("\\s*\\R\\s*", " ").replace("'", "''") + "'";
     }
 
     private static String authorOf(Object name, Object email) {

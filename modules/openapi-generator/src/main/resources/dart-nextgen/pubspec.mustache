@@ -1,13 +1,15 @@
-name: '{{{pubName}}}'
-version: '{{{pubVersion}}}'
-description: '{{{pubDescription}}}'
-homepage: '{{{pubHomepage}}}'
+{{#pubspec}}
+name: {{{pubName}}}
+version: {{{pubVersion}}}
+description: {{{pubDescription}}}
+homepage: {{{pubHomepage}}}
 {{#pubRepository}}
-repository: '{{{.}}}'
+repository: {{{.}}}
 {{/pubRepository}}
 {{#pubPublishTo}}
-publish_to: '{{{.}}}'
+publish_to: {{{.}}}
 {{/pubPublishTo}}
+{{/pubspec}}
 environment:
   sdk: ^3.8.0
 dependencies:
