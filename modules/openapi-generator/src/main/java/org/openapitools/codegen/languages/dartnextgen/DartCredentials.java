@@ -205,17 +205,21 @@ public final class DartCredentials {
         built.token(true);
         switch (scheme.getIn()) {
             case QUERY:
-                built.placement("places.query.add(" + DartSource.literal(encoded(scheme.getName()) + "=")
-                        + " + Uri.encodeComponent(credential));");
+                built.placement("places.query.add(" + interpolated(encoded(scheme.getName()) + "=", "${Uri.encodeComponent(credential)}") + ");");
                 break;
             case COOKIE:
                 notes.add("A browser ignores a cookie set by code.");
-                built.placement("places.cookies.add(" + DartSource.literal(scheme.getName() + "=") + " + credential);");
+                built.placement("places.cookies.add(" + interpolated(scheme.getName() + "=", "$credential") + ");");
                 break;
             default:
                 notes.add(redirectNote());
                 built.placement("places.headers[" + DartSource.literal(scheme.getName().toLowerCase(Locale.ROOT)) + "] = credential;");
         }
+    }
+
+    private static String interpolated(String text, String expression) {
+        String literal = DartSource.literal(text);
+        return literal.substring(0, literal.length() - 1) + expression + "'";
     }
 
     private static String encoded(String name) {

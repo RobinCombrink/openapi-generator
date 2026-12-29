@@ -55,7 +55,6 @@ public final class DartServers {
         if (servers == null) {
             return;
         }
-        NameRegistry registry = new NameRegistry();
         Set<String> taken = new LinkedHashSet<>();
         for (Server server : servers) {
             if (!isAbsolute(server)) {
@@ -63,7 +62,6 @@ public final class DartServers {
                 continue;
             }
             Address address = addressOf(server, taken);
-            registry.claim(address.getName(), "server " + server.getUrl(), "a short description in the document");
             addresses.add(address);
             documentAddresses.addAll(combinations(server));
         }

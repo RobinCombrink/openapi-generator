@@ -104,20 +104,40 @@ public final class DartDocument {
                 }
             });
         });
-        return given;
+        Set<String> derivedKeys = new LinkedHashSet<>(given.keySet());
+        schemas.components().forEach((key, component) -> {
+            if (Schemas.extension(component, Schemas.HOISTED) != null) {
+                derivedKeys.add(key);
+            }
+        });
+        Map<String, String> renamed = new LinkedHashMap<>(given);
+        derivedKeys.forEach(key -> renamed.put(key, afterMappedParent(key, given)));
+        return renamed;
+    }
+
+    private String afterMappedParent(String key, Map<String, String> given) {
+        String name = given.getOrDefault(key, key);
+        for (int end = key.lastIndexOf('_'); end > 0; end = key.lastIndexOf('_', end - 1)) {
+            String parent = key.substring(0, end);
+            String parentName = given.getOrDefault(parent, parent);
+            if (names.isMapped(parent) && name.startsWith(parentName + "_")) {
+                return names.modelName(parent) + name.substring(parentName.length());
+            }
+        }
+        return name;
     }
 
     private void claimNames() {
-        NameRegistry registry = new NameRegistry();
+        NameRegistry registry = NameRegistry.ofFiles();
         modelsByKey.forEach((key, model) -> {
-            claimModel(registry, model.getName(), key, model.isNumbered());
+            boolean isFree = claimModel(registry, model.getName(), key, model.isNumbered());
             if (model.getWrappers() != null) {
                 model.getWrappers().forEach(wrapper -> claimModel(registry, wrapper.getName(), wrapper.getKey(), wrapper.isNumbered()));
             }
             if (model.getUnknownMember() != null) {
                 claimModel(registry, model.getUnknownMember(), key + "_unknown", false);
             }
-            if (model.isLimited()) {
+            if (isFree && model.isLimited()) {
                 registry.claim(model.getName() + "Limits", "the limits of " + key, "--model-name-mappings " + key + "=OtherName");
             }
         });
@@ -134,21 +154,23 @@ public final class DartDocument {
                 outcomes.add(operation.getFailures());
             }
             outcomes.forEach(outcome -> {
-                registry.claim(outcome.getOutcomeName(), "an answer of " + operation.getId(), "--operation-id-name-mappings");
+                registry.claim(outcome.getOutcomeName(), "an answer of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName");
                 outcome.getAnswers().forEach(answer ->
-                        registry.claim(answer.getName(), "status " + answer.getStatus() + " of " + operation.getId(), "--operation-id-name-mappings"));
+                        registry.claim(answer.getName(), "status " + answer.getStatus() + " of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName"));
             });
             if (operation.isLimited()) {
-                registry.claim(operation.getLimitsName(), "the limits of " + operation.getId(), "--operation-id-name-mappings");
+                registry.claim(operation.getLimitsName(), "the limits of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName");
             }
         });
+        registry.refuseClashes();
     }
 
-    private void claimModel(NameRegistry registry, String name, String key, boolean isNumbered) {
-        registry.claim(name, "schema " + key, "--model-name-mappings " + key + "=OtherName");
+    private boolean claimModel(NameRegistry registry, String name, String key, boolean isNumbered) {
+        boolean isFree = registry.claim(name, "schema " + key, "--model-name-mappings " + key + "=OtherName");
         if (isNumbered && !names.isMapped(key)) {
             numbered.put(key, name);
         }
+        return isFree;
     }
 
     public String getInfoDescription() {
@@ -196,9 +218,12 @@ public final class DartDocument {
                 .filter(text -> text != null)
                 .findFirst()
                 .orElse(null);
-        NameRegistry registry = new NameRegistry();
-        grouped.stream().flatMap(operation -> operation.getMethods().stream()).forEach(method ->
-                registry.claim(method.getName(), method.getHttpMethod() + " " + method.getPath(), "--operation-id-name-mappings"));
+        NameRegistry registry = NameRegistry.ofMembers();
+        grouped.forEach(operation -> operation.getMethods().forEach(method -> registry.claim(
+                method.getName(),
+                method.getShownMethod() + " " + method.getShownPath(),
+                "--operation-id-name-mappings " + operation.getId() + "=otherName")));
+        registry.refuseClashes();
         DartApi api = new ApiBuilder(credentials).build(name, fileName, ModelBuilder.paragraphs(
                 java.util.Collections.singletonList(description)), grouped, homes);
         dartApis.add(api);

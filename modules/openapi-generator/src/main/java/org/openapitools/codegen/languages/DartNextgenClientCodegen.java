@@ -177,6 +177,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 .build(), usedImports);
         additionalProperties.put(DOCUMENT, document);
         openAPI.setWebhooks(null);
+        openAPI.getComponents().setSecuritySchemes(null);
         document.getNumberedKeys().forEach((key, name) -> LOGGER.warn(
                 "Nothing in the document names {}, so it is numbered and may change with the document. "
                         + "Name it with --model-name-mappings {}=YourName.", name, key));

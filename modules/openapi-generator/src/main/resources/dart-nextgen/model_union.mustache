@@ -19,7 +19,7 @@ sealed class {{name}}{{{declaration}}} {
     {{{pattern}}} => {{{result}}},
 {{/result}}
 {{^result}}
-    {{#tagLiteral}}final Map<String, Object?> object => switch (object[{{{tagLiteral}}}]) { {{/tagLiteral}}{{^tagLiteral}}{{{pattern}}} => switch (json) { {{/tagLiteral}}
+    {{#tagLiteral}}final Map<String, Object?> object{{/tagLiteral}}{{^tagLiteral}}{{{pattern}}}{{/tagLiteral}} => switch ({{#tagLiteral}}object[{{{tagLiteral}}}]{{/tagLiteral}}{{^tagLiteral}}json{{/tagLiteral}}) {
 {{#values}}
       {{{value}}} => {{{name}}},
 {{/values}}

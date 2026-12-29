@@ -100,8 +100,12 @@ public final class DartField {
             return "reader.presence(" + literal + ", " + type.getDecoder() + ")";
         }
         String method = required ? "required" : "optional";
-        String nullableType = !required && explicitNull ? "<" + type.getSource() + ">" : "";
+        String nullableType = !required && decodesNull() ? "<" + type.getSource() + ">" : "";
         return "reader." + method + nullableType + "(" + literal + ", " + decoder() + ")";
+    }
+
+    private boolean decodesNull() {
+        return explicitNull || type.getNonNull().getSource().endsWith("?");
     }
 
     private String decoder() {

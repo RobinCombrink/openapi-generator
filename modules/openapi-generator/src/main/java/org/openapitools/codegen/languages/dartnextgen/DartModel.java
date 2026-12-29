@@ -203,7 +203,7 @@ public final class DartModel {
     }
 
     public boolean isUnread() {
-        return getRead().isEmpty() && getKeeper() == null && !closed;
+        return getRead().isEmpty() && getKeeper() == null && !closed && kindField == null;
     }
 
     public boolean hasRequestParameters() {

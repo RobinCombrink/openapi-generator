@@ -1,14 +1,14 @@
 {{>header}}
+import 'package:collection/collection.dart';
 
-/// The headers of an answer, by lower-case name, and the ones the document
+/// The headers of an answer, by name in any case, and the ones the document
 /// describes by getter. A getter gives `null` where the answer has no such
 /// header, or has one that is not of the type the document says.
 extension type const ApiHeaders._(Map<String, String> _all)
     implements Map<String, String> {
-  factory ApiHeaders.of(Map<String, String> headers) => ApiHeaders._({
-    for (final MapEntry(:key, :value) in headers.entries)
-      key.toLowerCase(): value,
-  });
+  factory ApiHeaders.of(Map<String, String> headers) => ApiHeaders._(
+    CanonicalizedMap.from(headers, (name) => name.toLowerCase()),
+  );
 {{#document.headers}}
 
 {{#doc}}

@@ -14,11 +14,11 @@ enum {{name}} {
 
   factory {{name}}.fromJson(Object? json) => switch (json) {
 {{#values}}
-    {{{value}}} => {{name}},
+    {{{value}}} => {{dartModel.name}}.{{name}},
 {{/values}}
 {{#unknownValue}}
     {{{valueType}}}() => unlisted(
-      () => {{name}},
+      () => {{dartModel.name}}.{{name}},
       {{{expectedLiteral}}},
       json,
       '{{dartModel.name}}',

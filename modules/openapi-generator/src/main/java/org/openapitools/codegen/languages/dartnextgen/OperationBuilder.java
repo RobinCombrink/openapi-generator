@@ -415,11 +415,19 @@ final class OperationBuilder {
             return "";
         }
         String entries = variant.encoding.entrySet().stream()
-                .filter(entry -> entry.getValue().getStyle() != null || entry.getValue().getExplode() != null
-                        || Boolean.TRUE.equals(entry.getValue().getAllowReserved()))
+                .filter(entry -> isStyled(entry.getValue()))
                 .map(entry -> DartSource.literal(entry.getKey()) + ": (name, json) => queryParameter(name, json" + styleOf(entry.getValue()) + ")")
                 .collect(Collectors.joining(", "));
         return entries.isEmpty() ? "" : ", writers: {" + entries + "}";
+    }
+
+    // The parser fills in `form`, exploded, where a document gives neither.
+    private static boolean isStyled(Encoding encoding) {
+        boolean isUnlikeDefault = encoding.getStyle() != null && encoding.getStyle() != Encoding.StyleEnum.FORM
+                || Boolean.FALSE.equals(encoding.getExplode())
+                || Boolean.TRUE.equals(encoding.getAllowReserved());
+        boolean isOnlyStyled = encoding.getContentType() == null && encoding.getHeaders() == null;
+        return isUnlikeDefault || isOnlyStyled && (encoding.getStyle() != null || encoding.getExplode() != null);
     }
 
     private static String styleOf(Encoding encoding) {

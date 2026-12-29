@@ -7,6 +7,8 @@ import io.swagger.v3.oas.models.media.Schema;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,11 +43,13 @@ final class Schemas {
     static final String PATCHED = "x-dart-patched";
     static final String FILES = "x-dart-files";
     static final String NOTES = "x-dart-notes";
+    static final String HOISTED = "x-dart-hoisted";
     static final String NUMBERED = "x-dart-numbered";
 
     private static final String PREFIX = "#/components/schemas/";
 
     private final OpenAPI openAPI;
+    private final Set<Schema<?>> underWay = Collections.newSetFromMap(new IdentityHashMap<>());
 
     Schemas(OpenAPI openAPI) {
         this.openAPI = openAPI;
@@ -249,6 +253,17 @@ final class Schemas {
         if (schema.get$dynamicRef() != null) {
             return Kind.RAW;
         }
+        if (!underWay.add(schema)) {
+            return Kind.RAW;
+        }
+        try {
+            return kindOfContent(schema);
+        } finally {
+            underWay.remove(schema);
+        }
+    }
+
+    private Kind kindOfContent(Schema<?> schema) {
         if (!parts(schema).isEmpty()) {
             Kind choice = choices(schema).isEmpty() || isRuleAboutFields(schema) ? null : kindOfChoice(schema);
             return choice == Kind.UNION || choice == Kind.VIEWS ? choice : kindOfAllOf(schema);
@@ -290,7 +305,7 @@ final class Schemas {
     }
 
     static boolean hasItemSchema(Schema<?> schema) {
-        return schema.getItems() != null && !Boolean.FALSE.equals(schema.getItems().getBooleanSchemaValue());
+        return schema.getItems() != null && schema.getItems().getBooleanSchemaValue() == null && !saysNothing(schema.getItems());
     }
 
     private Kind kindOfAllOf(Schema<?> schema) {
@@ -299,7 +314,7 @@ final class Schemas {
             return hasProperties(schema) ? Kind.OBJECT : Kind.ANY;
         }
         if (parts.size() == 1 && !hasProperties(schema) && schema.getRequired() == null && choices(schema).isEmpty()) {
-            return Kind.ALIAS;
+            return isKindOfFamily(schema, parts.get(0)) ? Kind.COMBINED : Kind.ALIAS;
         }
         List<Kind> kinds = parts.stream().map(this::resolvedKind).collect(Collectors.toList());
         if (kinds.stream().allMatch(kind -> kind.isObjectClass() || kind == Kind.MAP || kind == Kind.ANY)) {
@@ -308,6 +323,13 @@ final class Schemas {
         boolean isOneScalar = kinds.stream().filter(kind -> kind != Kind.ANY).distinct().count() == 1
                 && kinds.stream().noneMatch(kind -> kind == Kind.UNION || kind == Kind.VIEWS);
         return isOneScalar ? Kind.ALIAS : Kind.RAW;
+    }
+
+    private boolean isKindOfFamily(Schema<?> schema, Schema<?> part) {
+        String parent = keyOf(part);
+        return parent != null
+                && isInFamily(parent)
+                && components().values().stream().anyMatch(component -> component == schema);
     }
 
     List<Schema<?>> meaningfulParts(Schema<?> schema) {
@@ -425,6 +447,15 @@ final class Schemas {
 
     Object additional(Schema<?> schema) {
         Schema<?> target = resolved(schema);
+        Object inherited = parts(target).stream()
+                .filter(part -> keyOf(part) != null && isInFamily(keyOf(part)))
+                .map(this::additional)
+                .filter(additional -> additional != null && !isFalse(additional))
+                .findFirst()
+                .orElse(null);
+        if (inherited != null) {
+            return inherited;
+        }
         if (target.getAdditionalProperties() != null) {
             return target.getAdditionalProperties();
         }

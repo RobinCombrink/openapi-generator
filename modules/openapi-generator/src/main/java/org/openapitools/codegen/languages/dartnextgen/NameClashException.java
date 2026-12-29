@@ -1,9 +1,10 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import java.util.List;
+
 public class NameClashException extends RuntimeException {
 
-    public NameClashException(String name, String first, String second, String setting) {
-        super("Both " + first + " and " + second + " are named " + name + " in Dart. "
-                + "Give one of them another name with " + setting + ".");
+    public NameClashException(List<String> clashes) {
+        super(String.join(System.lineSeparator(), clashes));
     }
 }

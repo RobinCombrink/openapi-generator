@@ -244,6 +244,14 @@ final class TupleReader {
 Decoder<T> tupleOf<T>(int length, T Function(TupleReader reader) read) =>
     (json) => read(TupleReader(json, length: length));
 
+List<Object?> withoutTrailingNulls(List<Object?> items, int required) {
+  var length = items.length;
+  while (length > required && items[length - 1] == null) {
+    length--;
+  }
+  return items.sublist(0, length);
+}
+
 var _attempts = 0;
 
 /// Decodes [json], or gives `null` where it does not fit.

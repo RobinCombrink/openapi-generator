@@ -65,7 +65,7 @@ final class Selection {
     }
 
     boolean isOverlapping() {
-        return objects.size() > 1 && tag == null && objects.stream().allMatch(this::isView);
+        return objects.size() > 1 && objects.size() == members.size() && tag == null && objects.stream().allMatch(this::isView);
     }
 
     private boolean isView(Schema<?> member) {

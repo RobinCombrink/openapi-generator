@@ -214,8 +214,7 @@ final class ModelBuilder {
         }
         List<DartType> positions = new ArrayList<>();
         for (int index = 0; index < prefix.size(); index++) {
-            DartType type = typeOf(prefix.get(index), location);
-            positions.add(index < required ? type : DartType.nullable(type));
+            positions.add(typeOf(prefix.get(index), location));
         }
         return DartType.tupleOf(positions, required);
     }
@@ -296,15 +295,16 @@ final class ModelBuilder {
         List<String> given = textList(schema, "x-enum-varnames");
         List<String> descriptions = textList(schema, "x-enum-descriptions");
         List<DartModel.Entry> values = new ArrayList<>();
-        NameRegistry registry = new NameRegistry();
+        NameRegistry registry = NameRegistry.ofMembers();
         for (int index = 0; index < listed.size(); index++) {
             String text = DartSource.textOf(listed.get(index));
             String name = index < given.size() ? names.enumValueName(given.get(index), true) : names.enumValueName(text, isText);
-            registry.claim(name, key + " value " + text, "--enum-name-mappings");
+            registry.claim(name, "value " + text + " of " + key, "--enum-name-mappings '" + text + "=otherName'");
             String literal = isText ? DartSource.literal(text) : DartSource.jsonLiteral(listed.get(index));
             List<String> doc = index < descriptions.size() ? DartSource.docLines(descriptions.get(index)) : List.of();
             values.add(new DartModel.Entry(name, literal, doc));
         }
+        registry.refuseClashes();
         DartModel.DartModelBuilder model = start(key)
                 .enumeration(true)
                 .valueType(isText ? DartType.STRING : isWhole(listed) ? DartType.INT : DartType.NUM)
@@ -370,15 +370,16 @@ final class ModelBuilder {
         Set<String> required = schemas.required(schema);
         boolean isUnionBase = kindOf(key) == Schemas.Kind.UNION;
         String sharedTag = isUnionBase ? new Selection(schemas, schema).getTag() : null;
-        NameRegistry registry = new NameRegistry();
+        NameRegistry registry = NameRegistry.ofMembers();
         schemas.properties(schema).forEach((property, value) -> {
             if (property.equals(kind) || tags.containsKey(property) || property.equals(sharedTag)) {
                 return;
             }
             DartField field = fieldOf(key, property, value, required.contains(property));
-            registry.claim(field.getName(), key + "." + property, "--name-mappings");
+            registry.claim(field.getName(), key + "." + property, "--name-mappings " + property + "=otherName");
             fields.putIfAbsent(field.getName(), field);
         });
+        registry.refuseClashes();
         DartField keeper = keeperOf(key);
         if (keeper != null) {
             fields.putIfAbsent(keeper.getName(), keeper);
@@ -652,6 +653,7 @@ final class ModelBuilder {
                 .filter(field -> field != kindField && (!field.isFixed() || copiedAbove.contains(field.getName())))
                 .collect(Collectors.toList());
         List<DartModel.Entry> constants = tagsOf(key).entrySet().stream()
+                .filter(tag -> kindField == null || !tag.getKey().equals(kindField.getKey()))
                 .map(tag -> new DartModel.Entry(DartSource.literal(tag.getKey()), DartSource.jsonLiteral(tag.getValue())))
                 .collect(Collectors.toList());
         DartType kept = additionalType(schema, key + ".additionalProperties");
@@ -999,9 +1001,9 @@ final class ModelBuilder {
     private DartModel buildViews(String key) {
         Schema<?> schema = component(key);
         List<DartField> views = new ArrayList<>();
-        NameRegistry registry = new NameRegistry();
+        NameRegistry registry = NameRegistry.ofMembers();
         List<DartField> fields = fieldsOf(key);
-        fields.forEach(field -> registry.claim(field.getName(), key + "." + field.getKey(), "--name-mappings"));
+        fields.forEach(field -> registry.claim(field.getName(), key + "." + field.getKey(), "--name-mappings " + field.getKey() + "=otherName"));
         for (Schema<?> member : schemas.members(schema)) {
             String memberKey = schemas.classKey(member);
             String memberName = memberKey == null ? "map" : names.modelName(memberKey);
@@ -1009,7 +1011,7 @@ final class ModelBuilder {
             boolean isPrefixed = memberKey != null && memberKey.startsWith(key + "_") && memberName.startsWith(union) && memberName.length() > union.length();
             String view = names.fieldName(isPrefixed ? memberName.substring(union.length()) : memberName);
             view = Set.of("json", "reader").contains(view) ? view + "_" : view;
-            registry.claim(view, String.valueOf(memberKey), "--model-name-mappings");
+            registry.claim(view, "schema " + memberKey + " in " + key, "--model-name-mappings " + memberKey + "=OtherName");
             views.add(DartField.builder()
                     .name(view)
                     .key(view)
@@ -1017,6 +1019,7 @@ final class ModelBuilder {
                     .doc(List.of())
                     .build());
         }
+        registry.refuseClashes();
         Set<String> supertypes = supertypesOf(key);
         return start(key)
                 .views(true)

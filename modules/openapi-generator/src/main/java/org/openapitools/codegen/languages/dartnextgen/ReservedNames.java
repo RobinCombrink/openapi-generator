@@ -31,7 +31,7 @@ public final class ReservedNames {
             "deepEquality", "encodeDate", "encodeDateTime", "formField", "formFields", "formParts", "headerParameter",
             "headersOf", "jsonBody", "jsonText", "keyedMapOf", "listOf", "mapOf", "mergeViews", "noBody", "nullable",
             "onlyMatch", "partsOf", "pathParameter", "queryParameter", "setOf", "statusCodeOf", "textBody", "textOf",
-            "tupleOf", "unexpected", "unlisted", "base64", "identical");
+            "tupleOf", "withoutTrailingNulls", "unexpected", "unlisted", "base64", "bool", "double", "int", "num");
 
     private static final Set<String> MEMBERS = Set.of(
             "copyWith", "fromJson", "hashCode", "noSuchMethod", "runtimeType", "toJson", "toRequest", "toString");

@@ -64,11 +64,11 @@ public final class DartHeaders {
     }
 
     List<DocumentedHeader> getters(DartNames names) {
-        NameRegistry registry = new NameRegistry();
+        NameRegistry registry = NameRegistry.ofMembers();
         List<DocumentedHeader> getters = new ArrayList<>();
         headers.forEach((key, found) -> {
             String name = names.headerName(found.name);
-            registry.claim(name, "header " + found.name, "--name-mappings");
+            registry.claim(name, "header " + found.name, "--name-mappings " + found.name + "=otherName");
             String text = "_all[" + DartSource.literal(key) + "]";
             DartType type = typeOf(found.kinds);
             List<String> notes = new ArrayList<>();
@@ -76,6 +76,7 @@ public final class DartHeaders {
             notes.add(found.description);
             getters.add(new DocumentedHeader(name, type.getSource(), readerOf(type, text), ModelBuilder.paragraphs(notes)));
         });
+        registry.refuseClashes();
         return getters;
     }
 

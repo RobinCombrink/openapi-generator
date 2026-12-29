@@ -316,16 +316,24 @@ public abstract class DartType {
 
         @Override
         public String getSource() {
-            String types = positions.stream().map(DartType::getSource).collect(Collectors.joining(", "));
-            return "(" + types + (positions.size() == 1 ? ",)" : ")");
+            List<String> types = new ArrayList<>();
+            for (int index = 0; index < positions.size(); index++) {
+                types.add(typeAt(index).getSource());
+            }
+            return "(" + String.join(", ", types) + (types.size() == 1 ? ",)" : ")");
+        }
+
+        private DartType typeAt(int index) {
+            return index < required ? positions.get(index) : DartType.nullable(positions.get(index));
         }
 
         @Override
         public String getDecoder() {
             List<String> reads = new ArrayList<>();
             for (int index = 0; index < positions.size(); index++) {
-                String read = index < required ? "at" : "maybeAt";
-                reads.add("reader." + read + "(" + index + ", " + positions.get(index).getDecoder() + ")");
+                DartType position = positions.get(index);
+                String optional = "maybeAt<" + position.getSource() + ">";
+                reads.add("reader." + (index < required ? "at" : optional) + "(" + index + ", " + position.getDecoder() + ")");
             }
             return "tupleOf(" + required + ", (reader) => (" + String.join(", ", reads) + (reads.size() == 1 ? ",))" : "))");
         }
@@ -335,9 +343,10 @@ public abstract class DartType {
             List<String> items = new ArrayList<>();
             for (int index = 0; index < positions.size(); index++) {
                 String item = value + ".$" + (index + 1);
-                items.add((index < required ? "" : "?") + positions.get(index).encode(item));
+                items.add(typeAt(index).encode(item));
             }
-            return "[" + String.join(", ", items) + "]";
+            String list = "[" + String.join(", ", items) + "]";
+            return required == positions.size() ? list : "withoutTrailingNulls(" + list + ", " + required + ")";
         }
 
         @Override
