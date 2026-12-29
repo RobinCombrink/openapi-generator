@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.tags.Tag;
 import lombok.Getter;
+import org.openapitools.codegen.CodegenConstants;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -89,7 +90,7 @@ public final class DartDocument {
     }
 
     private static boolean isInternal(Operation operation) {
-        return operation.getExtensions() != null && Boolean.TRUE.equals(operation.getExtensions().get("x-internal"));
+        return operation.getExtensions() != null && Boolean.TRUE.equals(operation.getExtensions().get(CodegenConstants.X_INTERNAL));
     }
 
     private Map<String, String> givenNames() {

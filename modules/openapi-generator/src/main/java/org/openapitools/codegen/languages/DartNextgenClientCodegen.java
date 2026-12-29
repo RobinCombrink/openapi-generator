@@ -208,7 +208,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         super.preprocessOpenAPI(openAPI);
         DartDocument.prepare(openAPI, treatsAnyOfAsOneOf);
         document = new DartDocument(openAPI, this, DartOptions.builder()
-                .enumUnknownDefaultCase(Boolean.TRUE.equals(enumUnknownDefaultCase))
+                .enumUnknownDefaultCaseName(Boolean.TRUE.equals(enumUnknownDefaultCase) ? enumUnknownDefaultCaseName : null)
                 .oneOfUnknownDefaultCase(hasUnknownMembers)
                 .useExtensionTypes(usesExtensionTypes)
                 .useOptional(usesOptional)
@@ -237,7 +237,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     }
 
     private static boolean isSkippedByCore(OpenAPI openAPI, Schema<?> schema) {
-        boolean isInternal = schema.getExtensions() != null && Boolean.TRUE.equals(schema.getExtensions().get("x-internal"));
+        boolean isInternal = schema.getExtensions() != null && Boolean.TRUE.equals(schema.getExtensions().get(CodegenConstants.X_INTERNAL));
         return isInternal || ModelUtils.isFreeFormObject(schema, openAPI)
                 || ModelUtils.isMapSchema(schema) || ModelUtils.isArraySchema(schema);
     }

@@ -1,6 +1,8 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.media.Schema;
+import org.openapitools.codegen.CodegenConstants;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.utils.EnumUtils;
 
 import java.util.ArrayList;
@@ -304,11 +306,15 @@ final class ModelBuilder {
 
     private DartModel buildEnum(String key) {
         Schema<?> schema = component(key);
-        List<Map<String, Object>> described = describedValues(schema);
+        List<Map<String, String>> described = describedValues(schema);
         List<Object> listed = described.isEmpty() ? schemas.listedValues(schema) : valuesOf(described, schema);
         boolean isText = listed.stream().anyMatch(value -> !(value instanceof Number));
-        List<String> given = described.isEmpty() ? textList(schema, "x-enum-varnames") : textsOf(described, "identifier");
-        List<String> descriptions = described.isEmpty() ? textList(schema, "x-enum-descriptions") : textsOf(described, "description");
+        List<String> given = described.isEmpty()
+                ? textList(schema, CodegenConstants.X_ENUM_VARNAMES)
+                : textsOf(described, EnumVarMap.ENUM_NAME);
+        List<String> descriptions = described.isEmpty()
+                ? textList(schema, CodegenConstants.X_ENUM_DESCRIPTIONS)
+                : textsOf(described, EnumVarMap.ENUM_DESCRIPTION);
         List<DartModel.Entry> values = new ArrayList<>();
         NameRegistry registry = NameRegistry.ofMembers();
         for (int index = 0; index < listed.size(); index++) {
@@ -326,18 +332,22 @@ final class ModelBuilder {
                 .valueType(isText ? DartType.STRING : isWhole(listed) ? DartType.INT : DartType.NUM)
                 .expected(listed.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", "")))
                 .values(values);
-        if (options.isEnumUnknownDefaultCase()) {
-            String unknown = isText ? "unknown_default_open_api" : "11184809";
+        if (options.getEnumUnknownDefaultCaseName() != null) {
+            String unknown = isText ? options.getEnumUnknownDefaultCaseName() : "11184809";
             model.unknownValue(new DartModel.Entry(names.enumValueName(unknown, isText), isText ? DartSource.literal(unknown) : unknown));
         }
         return model.build();
     }
 
-    private List<Map<String, Object>> describedValues(Schema<?> schema) {
-        List<Map<String, Object>> described = options.isUseEnumExtension()
+    private List<Map<String, String>> describedValues(Schema<?> schema) {
+        List<Map<String, Object>> stated = options.isUseEnumExtension()
                 ? Schemas.extension(schema, EnumUtils.BUNGIE_X_ENUM_VALUES)
                 : null;
-        boolean isNumbered = described != null && described.stream().allMatch(value -> value.get("numericValue") != null);
+        if (stated == null) {
+            return List.of();
+        }
+        List<Map<String, String>> described = EnumUtils.getBungieEnumValues(stated);
+        boolean isNumbered = described.stream().allMatch(value -> value.get(EnumVarMap.ENUM_VALUE) != null);
         if (!isNumbered) {
             return List.of();
         }
@@ -351,15 +361,15 @@ final class ModelBuilder {
                 : DartSource.textOf(value);
     }
 
-    private List<Object> valuesOf(List<Map<String, Object>> described, Schema<?> schema) {
+    private List<Object> valuesOf(List<Map<String, String>> described, Schema<?> schema) {
         boolean isNumber = schemas.listedValues(schema).stream().allMatch(Number.class::isInstance);
         return described.stream()
-                .map(value -> String.valueOf(value.get("numericValue")))
+                .map(value -> value.get(EnumVarMap.ENUM_VALUE))
                 .map(value -> isNumber ? (Object) new java.math.BigDecimal(value) : value)
                 .collect(Collectors.toList());
     }
 
-    private static List<String> textsOf(List<Map<String, Object>> described, String key) {
+    private static List<String> textsOf(List<Map<String, String>> described, String key) {
         return described.stream().map(value -> Objects.toString(value.get(key), "")).collect(Collectors.toList());
     }
 
