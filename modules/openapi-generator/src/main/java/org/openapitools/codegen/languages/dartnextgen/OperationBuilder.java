@@ -908,9 +908,12 @@ final class OperationBuilder {
     }
 
     private String operationIdAt(String reference) {
+        if (reference == null) {
+            return null;
+        }
+        String place = Schemas.unescape(reference);
         return Operations.all(openAPI).stream()
-                .filter(entry -> reference != null && Schemas.unescape(reference.replace("~1", "/"))
-                        .equals("#/paths/" + entry.getPath() + "/" + entry.getMethod().toLowerCase(Locale.ROOT)))
+                .filter(entry -> place.equals("#/paths/" + entry.getPath() + "/" + entry.getMethod().toLowerCase(Locale.ROOT)))
                 .map(entry -> entry.getOperation().getOperationId())
                 .findFirst()
                 .orElse(null);
