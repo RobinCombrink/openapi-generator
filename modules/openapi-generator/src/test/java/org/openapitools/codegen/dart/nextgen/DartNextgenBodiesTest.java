@@ -239,7 +239,8 @@ public class DartNextgenBodiesTest {
         String api = GeneratedPackage.from(document).getFiles().get(BEDS_API);
 
         // then
-        assertThat(api).containsOnlyOnce("/// [site]: `&` and `#` in it change the address unless the app escapes them.");
+        assertThat(api).containsOnlyOnce("/// [site]: `&` and `#` in it change the address unless the app escapes them, "
+                + "and a server may read `+` as a space.");
     }
 
     @Test

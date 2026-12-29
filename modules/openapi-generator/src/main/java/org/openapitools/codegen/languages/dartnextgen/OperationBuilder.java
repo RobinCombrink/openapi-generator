@@ -723,7 +723,7 @@ final class OperationBuilder {
             notes.add("The server assumes `" + DartSource.textOf(schemas.assumedValue(schema)) + "` where this is left out.");
         }
         if (place == Place.QUERY && Boolean.TRUE.equals(parameter.getAllowReserved())) {
-            notes.add("`&` and `#` in it change the address unless the app escapes them.");
+            notes.add("`&` and `#` in it change the address unless the app escapes them, and a server may read `+` as a space.");
         }
         if (place == Place.COOKIE) {
             notes.add("A browser ignores a cookie set by code.");
