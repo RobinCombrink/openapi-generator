@@ -123,16 +123,12 @@ final class Directions {
     }
 
     private String freeRequestKey(String key) {
-        Set<String> taken = schemas.components().keySet().stream().map(Directions::comparable).collect(Collectors.toSet());
+        Set<String> taken = schemas.components().keySet().stream().map(AsciiWords::comparable).collect(Collectors.toSet());
         String free = key + "_request";
-        for (int number = 1; taken.contains(comparable(free)); number++) {
+        for (int number = 1; taken.contains(AsciiWords.comparable(free)); number++) {
             free = key + "_request_" + number;
         }
         return free;
-    }
-
-    private static String comparable(String key) {
-        return AsciiWords.of(key).replaceAll("[^A-Za-z0-9]", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     private Schema<?> requestOf(String key, Map<String, String> requestKeys) {

@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -31,11 +30,11 @@ final class MemberNames {
         Map<Schema<?>, String> derived = new IdentityHashMap<>();
         selection.getMembers().forEach(member -> derived.put(member, derive(member)));
         Map<String, Integer> uses = new HashMap<>();
-        derived.values().stream().filter(name -> name != null).forEach(name -> uses.merge(comparable(name), 1, Integer::sum));
+        derived.values().stream().filter(name -> name != null).forEach(name -> uses.merge(AsciiWords.comparable(name), 1, Integer::sum));
         int number = 0;
         for (Schema<?> member : selection.getMembers()) {
             String name = derived.get(member);
-            String given = name != null && uses.get(comparable(name)) == 1 ? name : null;
+            String given = name != null && uses.get(AsciiWords.comparable(name)) == 1 ? name : null;
             String refKey = Schemas.keyOf(member);
             if (refKey != null) {
                 names.put(member, new Name(unionKey + "_" + refKey, given == null ? unionName + "_" + refKey : given));
@@ -48,10 +47,6 @@ final class MemberNames {
 
     Name of(Schema<?> member) {
         return names.get(member);
-    }
-
-    private static String comparable(String name) {
-        return AsciiWords.of(name).replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
     }
 
     private String derive(Schema<?> member) {

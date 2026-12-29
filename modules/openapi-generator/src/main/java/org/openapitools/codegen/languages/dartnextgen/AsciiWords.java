@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -17,6 +18,10 @@ public final class AsciiWords {
 
     public static String numbered(int symbol) {
         return "symbol" + symbol;
+    }
+
+    static String comparable(String name) {
+        return of(name).replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
     }
 
     private static String spelled(String word) {
