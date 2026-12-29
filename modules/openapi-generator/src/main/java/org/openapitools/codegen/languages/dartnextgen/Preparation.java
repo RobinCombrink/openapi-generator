@@ -928,10 +928,12 @@ final class Preparation {
         Schema<?> items = Schemas.itemsOf(resolved);
         if (items != null) {
             Schema<?> item = rawField(items, mediaType, isMultipart);
-            Schema list = item == null ? null : SchemaCopy.of(resolved);
-            if (list != null) {
-                list.setItems(item);
+            if (item == null) {
+                return null;
             }
+            Schema list = SchemaCopy.of(resolved);
+            list.setItems(item);
+            useAs(field, resolved, list);
             return list;
         }
         boolean isWritable = !new Selection(schemas, field).jsonTypes(field).contains("object") && schemas.kind(resolved) != Schemas.Kind.TUPLE;
@@ -943,14 +945,18 @@ final class Preparation {
         Schema raw = new JsonSchema();
         raw.setTypes(new LinkedHashSet<>(Set.of("string")));
         raw.setFormat(isFile ? "binary" : null);
-        raw.setNullable(schemas.isNullable(field) ? true : null);
-        raw.setDescription(field.getDescription() == null ? resolved.getDescription() : field.getDescription());
-        raw.setDeprecated(field.getDeprecated());
-        raw.setReadOnly(field.getReadOnly());
-        raw.setWriteOnly(field.getWriteOnly());
+        useAs(field, resolved, raw);
         Schemas.extend(raw, Schemas.RAW_FORM, isFile ? "an `UploadFile` sent as given" : "a `String` sent as given");
         Schemas.extend(raw, Schemas.RAW_REASON, MediaTypes.unwritten(mediaType, format));
         return raw;
+    }
+
+    private void useAs(Schema<?> field, Schema<?> resolved, Schema raw) {
+        raw.setNullable(schemas.isNullable(field) ? true : null);
+        raw.setDescription(field.getDescription() == null ? resolved.getDescription() : field.getDescription());
+        raw.setDeprecated(field.getDeprecated());
+        raw.setReadOnly(Schemas.either(field, resolved, Schema::getReadOnly));
+        raw.setWriteOnly(Schemas.either(field, resolved, Schema::getWriteOnly));
     }
 
     private void prepareParameter(Parameter parameter, String key) {

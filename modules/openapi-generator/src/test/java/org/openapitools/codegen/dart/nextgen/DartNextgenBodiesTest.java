@@ -181,6 +181,22 @@ public class DartNextgenBodiesTest {
         assertThat(api).contains(" saveBed(").contains("MultipartBody(").doesNotContain("saveBedAs").doesNotContain("FormBody(formFields");
     }
 
+    @Test
+    public void keepsWhatAFieldSaysOfARawList() {
+        // given
+        String rows = "Rows: {type: array, items: {type: object, properties: {row: {type: integer}}}}";
+        String form = "multipart/form-data: {schema: {type: object, required: [rows], properties: {rows: {description: The rows., deprecated: true, "
+                + "oneOf: [{type: 'null'}, {$ref: '#/components/schemas/Rows'}]}}}, encoding: {rows: {contentType: text/csv}}}";
+
+        // when
+        DartObject request = savingInAForm(form, rows).object("SaveBedRequest");
+
+        // then
+        assertThat(typesOf(request)).containsExactly("List<String>?");
+        assertThat(request.getFields().get(0).isDeprecated()).isTrue();
+        assertThat(request.getFields().get(0).getDoc()).contains("/// The rows.");
+    }
+
     private static Stream<String> typesOf(DartObject model) {
         return model.getFields().stream().map(field -> field.getType().getSource());
     }
