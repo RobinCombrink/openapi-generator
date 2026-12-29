@@ -1,0 +1,720 @@
+package org.openapitools.codegen.languages.dartnextgen;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.JsonSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.parameters.RequestBody;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
+import org.openapitools.codegen.utils.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@SuppressWarnings({"rawtypes", "unchecked"})
+final class Preparation {
+
+    private final OpenAPI openAPI;
+    private final boolean treatsAnyOfAsOneOf;
+    private final Schemas schemas;
+    private final Set<String> prepared = new HashSet<>();
+
+    Preparation(OpenAPI openAPI, boolean treatsAnyOfAsOneOf) {
+        this.openAPI = openAPI;
+        this.treatsAnyOfAsOneOf = treatsAnyOfAsOneOf;
+        this.schemas = new Schemas(openAPI);
+    }
+
+    static boolean isDone(OpenAPI openAPI) {
+        return openAPI.getExtensions() != null && openAPI.getExtensions().containsKey(Schemas.PREPARED);
+    }
+
+    void run() {
+        if (isDone(openAPI)) {
+            return;
+        }
+        if (openAPI.getComponents() == null) {
+            openAPI.setComponents(new Components());
+        }
+        openAPI.getComponents().setSchemas(openAPI.getComponents().getSchemas() == null
+                ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(openAPI.getComponents().getSchemas()));
+        linkMembersThatNameTheirUnion();
+        new ArrayList<>(schemas.components().keySet()).forEach(this::prepareComponent);
+        prepareSharedParts();
+        Operations.all(openAPI).forEach(this::prepareOperation);
+        prepareReceived();
+        openAPI.addExtension(Schemas.PREPARED, true);
+    }
+
+    private void prepareComponent(String key) {
+        if (!prepared.add(key)) {
+            return;
+        }
+        Schema<?> schema = schemas.components().get(key);
+        if (schema == null || schema.get$ref() != null) {
+            return;
+        }
+        String name = Schemas.extension(schema, Schemas.NAME);
+        Schema<?> shaped = shape(schema, key, name);
+        schemas.components().put(key, shaped);
+        if (shaped.get$ref() == null) {
+            descend(shaped, key, name, true);
+        }
+    }
+
+    private void linkMembersThatNameTheirUnion() {
+        for (Map.Entry<String, Schema> entry : new ArrayList<>(schemas.components().entrySet())) {
+            Schema<?> union = entry.getValue();
+            if (Schemas.choices(union).isEmpty() || Schemas.isRuleAboutFields(union)) {
+                continue;
+            }
+            List<String> members = Schemas.choices(union).stream()
+                    .map(Schemas::keyOf)
+                    .filter(key -> key != null && schemas.components().get(key) != null)
+                    .filter(key -> Schemas.hasPart(schemas.components().get(key), entry.getKey()))
+                    .collect(Collectors.toList());
+            if (members.isEmpty()) {
+                continue;
+            }
+            descendProperties(union, entry.getKey(), null, schemas.required(union));
+            members.forEach(member -> inheritFrom(union, entry.getKey(), schemas.components().get(member)));
+        }
+    }
+
+    private void inheritFrom(Schema<?> union, String unionKey, Schema<?> member) {
+        List<Schema> parts = new ArrayList<>();
+        for (Schema<?> part : Schemas.parts(member)) {
+            if (!unionKey.equals(Schemas.keyOf(part))) {
+                parts.add(part);
+                continue;
+            }
+            parts.addAll((List) Schemas.parts(union));
+            Schema<?> base = baseOf(union);
+            if (base != null) {
+                parts.add(base);
+            }
+        }
+        member.setAllOf(parts);
+        if (Schemas.extension(member, Schemas.EXTENDS) == null) {
+            Schemas.extend(member, Schemas.EXTENDS, unionKey);
+        }
+    }
+
+    private static Schema<?> baseOf(Schema<?> union) {
+        if (!Schemas.hasProperties(union) && union.getAdditionalProperties() == null) {
+            return null;
+        }
+        Schema base = new JsonSchema();
+        base.setTypes(new LinkedHashSet<>(Set.of("object")));
+        base.setProperties(union.getProperties() == null ? null : new LinkedHashMap<>(union.getProperties()));
+        base.setRequired(union.getRequired());
+        base.setAdditionalProperties(union.getAdditionalProperties());
+        return base;
+    }
+
+    private Schema<?> hoist(Schema<?> schema, String key, String name) {
+        if (schema == null || schema.get$ref() != null) {
+            return schema;
+        }
+        Schema<?> shaped = shape(schema, key, name);
+        if (shaped.get$ref() != null) {
+            return shaped;
+        }
+        if (!schemas.kind(shaped).hasClass()) {
+            descend(shaped, key, name, false);
+            return shaped;
+        }
+        String freeKey = freeKey(key);
+        schemas.components().put(freeKey, shaped);
+        prepared.add(freeKey);
+        if (name != null) {
+            Schemas.extend(shaped, Schemas.NAME, name);
+        }
+        descend(shaped, freeKey, name, true);
+        return referTo(freeKey, shaped);
+    }
+
+    private String freeKey(String key) {
+        String free = key;
+        for (int number = 1; schemas.components().containsKey(free); number++) {
+            free = key + "_" + number;
+        }
+        return free;
+    }
+
+    private static Schema<?> referTo(String key, Schema<?> original) {
+        Schema reference = Schemas.referTo(key);
+        reference.setDescription(original.getDescription());
+        reference.setDeprecated(original.getDeprecated());
+        reference.setReadOnly(original.getReadOnly());
+        reference.setWriteOnly(original.getWriteOnly());
+        reference.setDefault(original.getDefault());
+        original.setDeprecated(null);
+        original.setReadOnly(null);
+        original.setWriteOnly(null);
+        original.setDefault(null);
+        return reference;
+    }
+
+    private Schema<?> shape(Schema<?> schema, String key, String name) {
+        Schema<?> shaped = spellOutTypes(unwrapOnlyChoice(mergeParts(schema)));
+        if (shaped.get$ref() != null || Schemas.choices(shaped).isEmpty() || Schemas.isRuleAboutFields(shaped)) {
+            return shaped;
+        }
+        shaped = mergeLists(shaped);
+        if (shaped.getAnyOf() != null && treatsAnyOfAsOneOf && schemas.kind(shaped) == Schemas.Kind.VIEWS) {
+            shaped = SchemaCopy.of(shaped);
+            ((Schema) shaped).setOneOf(shaped.getAnyOf());
+            shaped.setAnyOf(null);
+        }
+        return separateOverlappingObjects(shaped, key, name);
+    }
+
+    private Schema<?> mergeParts(Schema<?> schema) {
+        if (Schemas.parts(schema).isEmpty()) {
+            return schema;
+        }
+        Schema merged = SchemaCopy.of(schema);
+        merged.setAllOf(new ArrayList<>());
+        Map<String, Schema> own = new LinkedHashMap<>();
+        for (Schema<?> part : Schemas.parts(schema)) {
+            mergePart(part, merged, own);
+        }
+        if (schema.getProperties() != null) {
+            own.putAll(schema.getProperties());
+        }
+        merged.setProperties(own.isEmpty() ? null : own);
+        if (merged.getAllOf().isEmpty()) {
+            merged.setAllOf(null);
+        }
+        return merged;
+    }
+
+    private void mergePart(Schema<?> part, Schema merged, Map<String, Schema> own) {
+        if (part.get$ref() != null) {
+            mergeReference(part, merged);
+            return;
+        }
+        Schema<?> inline = mergeParts(part);
+        Schemas.parts(inline).forEach(inner -> merged.getAllOf().add(inner));
+        if (inline.getProperties() != null) {
+            own.putAll((Map) inline.getProperties());
+        }
+        takeRules(inline, merged);
+    }
+
+    private void mergeReference(Schema<?> part, Schema merged) {
+        Schema<?> target = schemas.target(part);
+        boolean isUnion = target.get$ref() == null && !Schemas.choices(target).isEmpty()
+                && !Schemas.isRuleAboutFields(target) && Schemas.choices(merged).isEmpty()
+                && schemas.members(target).size() > 1;
+        if (!isUnion) {
+            merged.getAllOf().add(part);
+            return;
+        }
+        prepareComponent(schemas.classKey(part) == null ? Schemas.keyOf(part) : schemas.classKey(part));
+        Schema<?> union = schemas.target(part);
+        merged.setOneOf(union.getOneOf());
+        merged.setAnyOf(union.getAnyOf());
+        merged.setDiscriminator(union.getDiscriminator());
+    }
+
+    private static void takeRules(Schema<?> part, Schema merged) {
+        if (part.getRequired() != null) {
+            Set<String> required = new LinkedHashSet<>(part.getRequired());
+            if (merged.getRequired() != null) {
+                required.addAll(merged.getRequired());
+            }
+            merged.setRequired(new ArrayList<>(required));
+        }
+        if (merged.getAdditionalProperties() == null && !Schemas.isFalse(part.getAdditionalProperties())) {
+            merged.setAdditionalProperties(part.getAdditionalProperties());
+        }
+        if (merged.getDescription() == null) {
+            merged.setDescription(part.getDescription());
+        }
+        if (Schemas.choices(merged).isEmpty() && !Schemas.choices(part).isEmpty()) {
+            merged.setOneOf((List) part.getOneOf());
+            merged.setAnyOf((List) part.getAnyOf());
+            merged.setDiscriminator(part.getDiscriminator());
+        }
+        if (merged.getTypes() == null && merged.getType() == null) {
+            merged.setTypes(part.getTypes());
+            merged.setType(part.getType());
+            merged.setFormat(merged.getFormat() == null ? part.getFormat() : merged.getFormat());
+            merged.setItems(merged.getItems() == null ? part.getItems() : merged.getItems());
+        }
+        if (merged.getEnum() == null) {
+            merged.setEnum((List) part.getEnum());
+        }
+        if (merged.getConst() == null) {
+            merged.setConst(part.getConst());
+        }
+        if (Boolean.TRUE.equals(part.getNullable())) {
+            merged.setNullable(true);
+        }
+        merged.setPattern(merged.getPattern() == null ? part.getPattern() : merged.getPattern());
+        merged.setMinLength(merged.getMinLength() == null ? part.getMinLength() : merged.getMinLength());
+        merged.setMaxLength(merged.getMaxLength() == null ? part.getMaxLength() : merged.getMaxLength());
+        merged.setMinimum(merged.getMinimum() == null ? part.getMinimum() : merged.getMinimum());
+        merged.setMaximum(merged.getMaximum() == null ? part.getMaximum() : merged.getMaximum());
+        merged.setDependentRequired(merged.getDependentRequired() == null ? part.getDependentRequired() : merged.getDependentRequired());
+        merged.setNot(merged.getNot() == null ? part.getNot() : merged.getNot());
+        merged.setIf(merged.getIf() == null ? part.getIf() : merged.getIf());
+        merged.setThen(merged.getThen() == null ? part.getThen() : merged.getThen());
+        merged.setElse(merged.getElse() == null ? part.getElse() : merged.getElse());
+    }
+
+    private Schema<?> unwrapOnlyChoice(Schema<?> schema) {
+        List<Schema<?>> choices = Schemas.choices(schema);
+        if (choices.isEmpty() || Schemas.isRuleAboutFields(schema)) {
+            return schema;
+        }
+        List<Schema<?>> members = choices.stream().filter(member -> !Schemas.isNullType(member)).collect(Collectors.toList());
+        if (members.size() != 1) {
+            return schema;
+        }
+        Schema<?> member = members.get(0);
+        boolean isNullable = members.size() < choices.size() || schemas.isNullable(schema);
+        boolean hasFields = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
+        if (hasFields) {
+            Schema combined = SchemaCopy.of(schema);
+            combined.setOneOf(null);
+            combined.setAnyOf(null);
+            combined.setNullable(isNullable ? true : null);
+            List<Schema> parts = new ArrayList<>((List) Schemas.parts(schema));
+            parts.add(member);
+            combined.setAllOf(parts);
+            return mergeParts(combined);
+        }
+        if (member.get$ref() != null) {
+            return schema;
+        }
+        Schema single = SchemaCopy.of(mergeParts(member));
+        single.setNullable(isNullable ? true : single.getNullable());
+        single.setDescription(schema.getDescription() == null ? member.getDescription() : schema.getDescription());
+        single.setDeprecated(schema.getDeprecated());
+        single.setReadOnly(schema.getReadOnly());
+        single.setWriteOnly(schema.getWriteOnly());
+        single.setDefault(schema.getDefault() == null ? member.getDefault() : schema.getDefault());
+        return unwrapOnlyChoice(single);
+    }
+
+    private Schema<?> spellOutTypes(Schema<?> schema) {
+        Set<String> types = Schemas.types(schema);
+        boolean isList = schema.get$ref() == null && types.size() > 1 && Schemas.choices(schema).isEmpty()
+                && Schemas.parts(schema).isEmpty() && !types.equals(Set.of("integer", "number"));
+        if (!isList) {
+            return schema;
+        }
+        Set<String> distinct = new LinkedHashSet<>(types);
+        if (distinct.contains("number")) {
+            distinct.remove("integer");
+        }
+        Schema union = new JsonSchema();
+        Schema narrowed = SchemaCopy.of(schema);
+        narrowed.setTypes(distinct);
+        narrowed.setType(null);
+        union.setOneOf(new ArrayList<>(schemas.members(narrowed)));
+        union.setNullable(schemas.isNullable(schema) ? true : null);
+        union.setDescription(schema.getDescription());
+        union.setDeprecated(schema.getDeprecated());
+        union.setReadOnly(schema.getReadOnly());
+        union.setWriteOnly(schema.getWriteOnly());
+        union.setDefault(schema.getDefault());
+        union.setExtensions(schema.getExtensions());
+        return union;
+    }
+
+    private Schema<?> mergeLists(Schema<?> schema) {
+        List<Schema<?>> members = Schemas.choices(schema);
+        List<Schema<?>> lists = members.stream()
+                .filter(member -> schemas.resolvedKind(member) == Schemas.Kind.LIST)
+                .collect(Collectors.toList());
+        if (lists.size() < 2) {
+            return schema;
+        }
+        List<Schema> items = new ArrayList<>();
+        for (Schema<?> list : lists) {
+            Schema<?> item = schemas.resolved(list).getItems();
+            if (item != null && items.stream().noneMatch(earlier -> earlier.equals(item))) {
+                items.add(item);
+            }
+        }
+        boolean isOneOf = schema.getOneOf() != null && !schema.getOneOf().isEmpty();
+        Schema merged = new JsonSchema();
+        merged.setTypes(new LinkedHashSet<>(Set.of("array")));
+        merged.setItems(items.size() == 1 ? items.get(0) : choiceOf(items, isOneOf));
+        if (lists.size() == members.stream().filter(member -> !Schemas.isNullType(member)).count()) {
+            merged.setNullable(schemas.isNullable(schema) ? true : null);
+            merged.setDescription(schema.getDescription());
+            merged.setDeprecated(schema.getDeprecated());
+            merged.setReadOnly(schema.getReadOnly());
+            merged.setWriteOnly(schema.getWriteOnly());
+            merged.setExtensions(schema.getExtensions());
+            return merged;
+        }
+        List<Schema> others = new ArrayList<>((List) members);
+        int place = others.indexOf(lists.get(0));
+        others.removeIf(member -> lists.stream().anyMatch(list -> list == member));
+        others.add(Math.min(place, others.size()), merged);
+        return withChoices(schema, others, isOneOf);
+    }
+
+    private static Schema choiceOf(List<Schema> members, boolean isOneOf) {
+        return withChoices(new JsonSchema(), members, isOneOf);
+    }
+
+    private static Schema withChoices(Schema<?> schema, List<Schema> members, boolean isOneOf) {
+        Schema copy = SchemaCopy.of(schema);
+        copy.setOneOf(isOneOf ? members : null);
+        copy.setAnyOf(isOneOf ? null : members);
+        return copy;
+    }
+
+    private Schema<?> separateOverlappingObjects(Schema<?> schema, String key, String name) {
+        if (schema.getAnyOf() == null || schemas.kind(schema) != Schemas.Kind.UNION) {
+            return schema;
+        }
+        Selection selection = new Selection(schemas, schema);
+        boolean isMixed = selection.getObjects().size() < selection.getMembers().size();
+        if (!isMixed || treatsAnyOfAsOneOf) {
+            return schema;
+        }
+        Schema objects = choiceOf(new ArrayList<>(selection.getObjects()), false);
+        if (schemas.kind(objects) != Schemas.Kind.VIEWS) {
+            return schema;
+        }
+        List<Schema> members = new ArrayList<>((List) Schemas.choices(schema));
+        int place = members.indexOf(selection.getObjects().get(0));
+        members.removeIf(member -> selection.getObjects().stream().anyMatch(object -> object == member));
+        members.add(Math.min(place, members.size()), hoist(objects, key + "_object", suffixed(name, "object")));
+        return withChoices(schema, members, false);
+    }
+
+    private static String suffixed(String name, String suffix) {
+        return name == null ? null : name + "_" + suffix;
+    }
+
+    private void descend(Schema<?> schema, String key, String name, boolean isComponent) {
+        Set<String> required = schemas.required(schema);
+        descendProperties(schema, key, name, required);
+        Schemas.Kind kind = schemas.kind(schema);
+        boolean isUnion = kind == Schemas.Kind.UNION || kind == Schemas.Kind.VIEWS;
+        if (!isUnion) {
+            descendContainers(schema, key, name, isComponent);
+            if (!Schemas.isRuleAboutFields(schema) && kind == Schemas.Kind.ALIAS) {
+                descendAlias(schema, key, name, isComponent);
+            }
+            return;
+        }
+        boolean hasFields = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
+        if (hasFields && kind == Schemas.Kind.UNION) {
+            giveMembersTheFields(schema, key, name);
+        } else {
+            nameMembers(schema, key, name);
+        }
+    }
+
+    private void descendAlias(Schema<?> schema, String key, String name, boolean isComponent) {
+        List<Schema<?>> choices = Schemas.choices(schema);
+        for (int index = 0; index < choices.size(); index++) {
+            if (!Schemas.isNullType(choices.get(index))) {
+                ((List) choices).set(index, hoist(choices.get(index), isComponent ? key + "_value" : key, name));
+            }
+        }
+    }
+
+    private void descendProperties(Schema<?> schema, String key, String name, Set<String> required) {
+        if (!Schemas.hasProperties(schema)) {
+            return;
+        }
+        Map<String, Schema> properties = (Map) schema.getProperties();
+        for (Map.Entry<String, Schema> property : new ArrayList<>(properties.entrySet())) {
+            Schema<?> value = property.getValue();
+            boolean isFixed = required.contains(property.getKey()) && schemas.fixedValue(value) != null;
+            if (!isFixed) {
+                String part = "_" + property.getKey();
+                properties.put(property.getKey(), hoist(listOnlyValue(value), key + part, name == null ? null : name + part));
+            }
+        }
+    }
+
+    private static Schema<?> listOnlyValue(Schema<?> schema) {
+        boolean isListable = schema.get$ref() == null && schema.getConst() != null
+                && Set.of("string", "integer", "number").contains(Schemas.typeOf(schema.getConst()));
+        if (!isListable) {
+            return schema;
+        }
+        Schema listed = SchemaCopy.of(schema);
+        listed.setEnum(new ArrayList<>(List.of(schema.getConst())));
+        listed.setConst(null);
+        return listed;
+    }
+
+    private void descendContainers(Schema<?> schema, String key, String name, boolean isComponent) {
+        boolean isObject = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
+        String value = isObject ? "_additionalProperties" : isComponent ? "_value" : "";
+        String item = isComponent ? "_item" : "";
+        if (schema.getAdditionalProperties() instanceof Schema) {
+            schema.setAdditionalProperties(hoist((Schema<?>) schema.getAdditionalProperties(), key + value, name == null ? null : name + value));
+        }
+        if (schema.getPropertyNames() != null) {
+            schema.setPropertyNames(hoist(schema.getPropertyNames(), key + "_key", suffixed(name, "key")));
+        }
+        if (schema.getPatternProperties() != null) {
+            schema.getPatternProperties().replaceAll((pattern, inner) -> hoist(inner, key + value, name == null ? null : name + value));
+        }
+        if (schema.getItems() != null) {
+            schema.setItems((Schema) hoist(schema.getItems(), key + item, name == null ? null : name + item));
+        }
+        if (schema.getPrefixItems() != null) {
+            List<Schema> positions = (List) new ArrayList<>(schema.getPrefixItems());
+            for (int index = 0; index < positions.size(); index++) {
+                String position = "_item" + (index + 1);
+                positions.set(index, hoist(positions.get(index), key + position, name == null ? null : name + position));
+            }
+            schema.setPrefixItems((List) positions);
+        }
+    }
+
+    private void setMembers(Schema<?> union, List<Schema> members) {
+        if (union.getOneOf() != null && !union.getOneOf().isEmpty()) {
+            ((Schema) union).setOneOf(members);
+        } else {
+            ((Schema) union).setAnyOf(members);
+        }
+    }
+
+    private void nameMembers(Schema<?> union, String key, String name) {
+        MemberNames names = new MemberNames(schemas, union, key, name);
+        List<Schema> members = new ArrayList<>();
+        for (Schema<?> member : schemas.members(union)) {
+            members.add(nameMember(member, names));
+        }
+        if (schemas.isNullable(union)) {
+            union.setNullable(true);
+        }
+        setMembers(union, members);
+    }
+
+    private Schema<?> nameMember(Schema<?> member, MemberNames names) {
+        Schemas.Kind kind = schemas.kind(member);
+        MemberNames.Name name = names.of(member);
+        if (member.get$ref() != null) {
+            boolean isWrapped = schemas.classKey(member) == null || schemas.resolvedKind(member) == Schemas.Kind.ENUM;
+            if (isWrapped) {
+                Schemas.extend(member, Schemas.WRAPPER, name.key);
+                Schemas.extend(member, Schemas.NAME, name.given);
+            }
+            return member;
+        }
+        boolean isFixed = kind != Schemas.Kind.OBJECT && schemas.fixedValue(member) != null;
+        if (isFixed || !kind.hasClass() || kind == Schemas.Kind.ENUM) {
+            Schema<?> content = isFixed
+                    ? member
+                    : hoist(member, name.key + "_value", (name.given == null ? name.key : name.given) + "_value");
+            Schemas.extend(content, Schemas.WRAPPER, name.key);
+            Schemas.extend(content, Schemas.NAME, name.given);
+            Schemas.extend(content, Schemas.NUMBERED, name.given == null);
+            return content;
+        }
+        Schema<?> reference = hoist(unwrapOnlyObject(member), name.key, name.given);
+        if (name.given == null) {
+            Schemas.extend(schemas.target(reference), Schemas.NUMBERED, true);
+        }
+        return reference;
+    }
+
+    private Schema<?> unwrapOnlyObject(Schema<?> member) {
+        boolean isWrapper = schemas.kind(member) == Schemas.Kind.OBJECT && member.getProperties().size() == 1
+                && member.getAdditionalProperties() == null;
+        if (!isWrapper) {
+            return member;
+        }
+        Map.Entry<String, Schema> only = member.getProperties().entrySet().iterator().next();
+        Schema<?> content = only.getValue();
+        boolean isUnnamedObject = content.get$ref() == null && schemas.kind(content) == Schemas.Kind.OBJECT
+                && schemas.required(member).contains(only.getKey()) && !schemas.isNullable(content);
+        if (!isUnnamedObject) {
+            return member;
+        }
+        Schema<?> unwrapped = SchemaCopy.of(content);
+        unwrapped.setDescription(member.getDescription() == null ? content.getDescription() : member.getDescription());
+        Schemas.extend(unwrapped, Schemas.WRAPPED_IN, only.getKey());
+        return unwrapped;
+    }
+
+    private void giveMembersTheFields(Schema<?> union, String key, String name) {
+        MemberNames names = new MemberNames(schemas, union, key, name);
+        Schema<?> base = baseOf(union);
+        List<Schema> members = new ArrayList<>();
+        Map<String, String> renamed = new LinkedHashMap<>();
+        for (Schema<?> member : schemas.members(union)) {
+            String memberKey = Schemas.keyOf(member);
+            if (memberKey != null && key.equals(Schemas.extension(schemas.target(member), Schemas.EXTENDS))) {
+                members.add(member);
+                continue;
+            }
+            MemberNames.Name memberName = names.of(member);
+            Schema combined = new JsonSchema();
+            List<Schema> parts = new ArrayList<>((List) Schemas.parts(union));
+            if (base != null) {
+                parts.add(base);
+            }
+            parts.add(member);
+            combined.setAllOf(parts);
+            Schemas.extend(combined, Schemas.EXTENDS, key);
+            if (memberKey != null) {
+                String tagName = Schemas.extension(schemas.target(member), Schemas.TAG_NAME);
+                Schemas.extend(combined, Schemas.TAG_NAME, tagName == null ? memberKey : tagName);
+            }
+            Schema<?> reference = hoist(combined, memberName.key, memberName.given);
+            if (memberKey != null) {
+                renamed.put(memberKey, reference.get$ref());
+            } else if (memberName.given == null) {
+                Schemas.extend(schemas.target(reference), Schemas.NUMBERED, true);
+            }
+            members.add(reference);
+        }
+        if (!Schemas.mapping(union).isEmpty()) {
+            union.setDiscriminator(new io.swagger.v3.oas.models.media.Discriminator()
+                    .propertyName(union.getDiscriminator().getPropertyName())
+                    .mapping(new LinkedHashMap<>(union.getDiscriminator().getMapping())));
+            union.getDiscriminator().getMapping().replaceAll((value, target) -> renamed.getOrDefault(Schemas.keyOf(target), target));
+        }
+        if (schemas.isNullable(union)) {
+            union.setNullable(true);
+        }
+        setMembers(union, members);
+    }
+
+    private void prepareSharedParts() {
+        Components components = openAPI.getComponents();
+        if (components.getRequestBodies() != null) {
+            components.getRequestBodies().forEach((key, body) -> prepareContent(body.getContent(), withRole(key, "request")));
+        }
+        if (components.getResponses() != null) {
+            components.getResponses().forEach((key, response) -> prepareContent(response.getContent(), withRole(key, "response")));
+        }
+        if (components.getParameters() != null) {
+            components.getParameters().forEach((key, parameter) -> prepareParameter(parameter, withRole(key, "parameter")));
+        }
+    }
+
+    private static String withRole(String key, String role) {
+        return key.toLowerCase(Locale.ROOT).endsWith(role) ? key : key + "_" + role;
+    }
+
+    private void prepareOperation(Operations.Entry entry) {
+        Operation operation = entry.getOperation();
+        if (operation.getOperationId() == null || operation.getOperationId().isBlank()) {
+            operation.setOperationId(derivedOperationId(entry.getPath(), entry.getMethod()));
+        }
+        String id = operation.getOperationId();
+        if (operation.getParameters() != null) {
+            operation.getParameters().forEach(parameter -> prepareParameter(parameter, id + "_" + parameter.getName()));
+        }
+        prepareBody(operation.getRequestBody(), id + "_request");
+        prepareResponses(operation.getResponses(), id);
+    }
+
+    static String derivedOperationId(String path, String method) {
+        String words = Arrays.stream((path + "/" + method.toLowerCase(Locale.ROOT)).split("[^A-Za-z0-9]+"))
+                .filter(word -> !word.isEmpty())
+                .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
+                .collect(Collectors.joining());
+        return StringUtils.camelize(path.equals("/") ? "root" + words : words, org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER);
+    }
+
+    private void prepareResponses(ApiResponses responses, String id) {
+        if (responses == null) {
+            return;
+        }
+        long successes = responses.keySet().stream().filter(Statuses::isSuccess).count();
+        responses.forEach((status, response) -> {
+            boolean isOnlySuccess = successes == 1 && Statuses.isSuccess(status) || successes == 0 && status.equals("default");
+            String role = isOnlySuccess ? "" : "_" + Statuses.nameOf(status);
+            if (response.get$ref() == null) {
+                prepareContent(response.getContent(), id + role + "_response");
+            }
+        });
+    }
+
+    private void prepareBody(RequestBody body, String key) {
+        if (body != null && body.get$ref() == null) {
+            prepareContent(body.getContent(), key);
+        }
+    }
+
+    private void prepareParameter(Parameter parameter, String key) {
+        if (parameter.get$ref() != null) {
+            return;
+        }
+        if (parameter.getSchema() != null) {
+            parameter.setSchema(hoist(parameter.getSchema(), key, null));
+        }
+        prepareContent(parameter.getContent(), key);
+    }
+
+    private void prepareContent(Content content, String key) {
+        if (content == null || content.isEmpty()) {
+            return;
+        }
+        Map.Entry<String, MediaType> preferred = MediaTypes.preferred(content);
+        Schema<?> original = preferred.getValue().getSchema();
+        Schema<?> replacement = hoist(original, key, null);
+        for (Map.Entry<String, MediaType> entry : content.entrySet()) {
+            MediaType mediaType = entry.getValue();
+            if (mediaType == null || mediaType.getSchema() == null) {
+                continue;
+            }
+            boolean isShared = mediaType == preferred.getValue() || mediaType.getSchema().equals(original);
+            mediaType.setSchema(isShared ? replacement : hoist(mediaType.getSchema(), key + "_as_" + nameOf(entry.getKey()), null));
+        }
+    }
+
+    static String nameOf(String mediaType) {
+        String bare = MediaTypes.bare(mediaType);
+        String subtype = bare.substring(bare.indexOf('/') + 1);
+        if (subtype.equals("x-www-form-urlencoded")) {
+            return "form";
+        }
+        if (subtype.equals("form-data")) {
+            return "multipart";
+        }
+        return subtype.equals("*") ? "any" : subtype.replaceAll("^x-", "").replaceAll("[^A-Za-z0-9]+", "_");
+    }
+
+    private void prepareReceived() {
+        for (Received.Message message : Received.all(openAPI)) {
+            Operation operation = message.getOperation();
+            RequestBody body = operation.getRequestBody();
+            if (body == null) {
+                continue;
+            }
+            if (body.get$ref() == null && body.getContent() != null) {
+                for (MediaType mediaType : body.getContent().values()) {
+                    if (mediaType.getSchema() != null) {
+                        mediaType.setSchema(hoist(mediaType.getSchema(), message.getKey(), message.getName()));
+                    }
+                }
+            }
+        }
+    }
+}
