@@ -1,9 +1,9 @@
 final class {{name}}{{{declaration}}} {
 {{#publicConstructor}}
   {{#constant}}const {{/constant}}{{name}}({{#hasAsked}}{
-{{#asked}}
-    {{#privateConstructor}}{{{parameter}}}{{/privateConstructor}}{{^privateConstructor}}{{{formal}}}{{/privateConstructor}},
-{{/asked}}
+{{#publicParameters}}
+    {{{.}}},
+{{/publicParameters}}
   }{{/hasAsked}}){{^privateConstructor}}{{{initializerList}}}{{/privateConstructor}}{{#privateConstructor}} : this._(
 {{#kindField}}
     {{name}}: {{{ownKind}}},

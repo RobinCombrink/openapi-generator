@@ -266,6 +266,12 @@ public final class DartModel {
         return fields.stream().filter(field -> field != kindField && !field.isFixed()).collect(Collectors.toList());
     }
 
+    public List<String> getPublicParameters() {
+        return getAsked().stream()
+                .map(privateConstructor ? DartField::getParameter : DartField::getFormal)
+                .collect(Collectors.toList());
+    }
+
     public List<DartField> getFixed() {
         return fields.stream().filter(DartField::isFixed).collect(Collectors.toList());
     }
