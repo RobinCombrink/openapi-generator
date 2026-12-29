@@ -67,6 +67,17 @@ void main() {
     ]);
   });
 
+  test('A number that is not finite is a multiple of nothing', () {
+    // given
+    const limits = NumberLimits(multipleOf: 0.5);
+
+    // when
+    final problems = [double.nan, double.infinity].map(limits.check);
+
+    // then
+    expect(problems, everyElement(isA<NotAMultiple>()));
+  });
+
   test('A list and a map are checked by how much they hold', () {
     // given
     const months = <int>{};

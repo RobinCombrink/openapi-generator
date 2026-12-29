@@ -118,6 +118,7 @@ final class NumberLimits {
 
 /// Exact for decimals, where `0.3 % 0.1` is not zero.
 bool _isMultiple(num value, num of) {
+  if (!value.isFinite) return false;
   final (valueDigits, valueScale) = _decimal(value);
   final (ofDigits, ofScale) = _decimal(of);
   final scale = valueScale > ofScale ? valueScale : ofScale;
