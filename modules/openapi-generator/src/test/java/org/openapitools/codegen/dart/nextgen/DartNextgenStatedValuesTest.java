@@ -1,7 +1,9 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.languages.dartnextgen.DartEnum;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
 import org.testng.annotations.Test;
 
 import java.time.ZoneId;
@@ -35,7 +37,7 @@ public class DartNextgenStatedValuesTest {
 
         for (String zone : new String[]{"Asia/Tokyo", "UTC", "America/New_York"}) {
             // when
-            DartModel day = generatedIn(zone, document).model("Day");
+            DartEnum day = generatedIn(zone, document).enumeration("Day");
 
             // then
             assertThat(day.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'2024-01-15'");
@@ -48,7 +50,7 @@ public class DartNextgenStatedValuesTest {
         String[] document = documentOf("3.0.3", "Moment: {type: string, format: date-time, enum: ['2024-01-15T10:00:00Z']}");
 
         // when
-        DartModel moment = GeneratedPackage.from(document).model("Moment");
+        DartEnum moment = GeneratedPackage.from(document).enumeration("Moment");
 
         // then
         assertThat(moment.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'2024-01-15T10:00:00Z'");
@@ -65,9 +67,9 @@ public class DartNextgenStatedValuesTest {
         GeneratedPackage generated = GeneratedPackage.from(document);
 
         // then
-        assertThat(generated.model("Seed").getValues()).extracting(DartModel.Entry::getValue)
+        assertThat(generated.enumeration("Seed").getValues()).extracting(DartModel.Entry::getValue)
                 .containsExactly("9007199254740993", "9223372036854775807");
-        assertThat(generated.model("Bed").getFields().get(0).getDefaultValue())
+        assertThat(generated.object("Bed").getFields().get(0).getDefaultValue())
                 .isEqualTo("listOf(decodeInt)(const <Object?>[9007199254740993])");
     }
 
@@ -77,7 +79,7 @@ public class DartNextgenStatedValuesTest {
         String[] document = documentOf("3.1.0", "Seed: {type: integer, enum: [18446744073709551615]}");
 
         // when
-        DartModel seed = GeneratedPackage.from(document).model("Seed");
+        DartEnum seed = GeneratedPackage.from(document).enumeration("Seed");
 
         // then
         assertThat(seed.getValueType().getSource()).isEqualTo("num");
@@ -95,8 +97,8 @@ public class DartNextgenStatedValuesTest {
                         + "shed: {type: string, format: uuid, const: 'north'}, rows: {type: number, const: 2}}}");
 
         // when
-        DartModel opening = GeneratedPackage.from(
-                configurator -> configurator.addTypeMapping("uuid", "ShedId"), document).model("Opening");
+        DartObject opening = GeneratedPackage.from(
+                configurator -> configurator.addTypeMapping("uuid", "ShedId"), document).object("Opening");
 
         // then
         assertThat(opening.getFixed()).extracting(DartField::getFixedArgument).containsExactly(
@@ -118,9 +120,9 @@ public class DartNextgenStatedValuesTest {
         GeneratedPackage generated = GeneratedPackage.from(document);
 
         // then
-        assertThat(generated.model("Named").isConstant()).isTrue();
-        assertThat(generated.model("Opened").isConstant()).isFalse();
-        assertThat(generated.model("Barn").isConstant()).isFalse();
+        assertThat(generated.object("Named").isConstant()).isTrue();
+        assertThat(generated.object("Opened").isConstant()).isFalse();
+        assertThat(generated.object("Barn").isConstant()).isFalse();
     }
 
     @Test
@@ -129,7 +131,7 @@ public class DartNextgenStatedValuesTest {
         String[] document = documentOf("3.0.3", "Seal: {type: string, format: byte, enum: ['AQI=']}");
 
         // when
-        DartModel seal = GeneratedPackage.from(document).model("Seal");
+        DartEnum seal = GeneratedPackage.from(document).enumeration("Seal");
 
         // then
         assertThat(seal.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'AQI='");
@@ -142,8 +144,8 @@ public class DartNextgenStatedValuesTest {
                 "Bed: {type: object, properties: {price: {type: number, default: 2}, isDry: {type: boolean, default: true}}}");
 
         // when
-        DartModel bed = GeneratedPackage.from(configurator -> configurator
-                .addTypeMapping("number", "Money").addTypeMapping("boolean", "Flag"), document).model("Bed");
+        DartObject bed = GeneratedPackage.from(configurator -> configurator
+                .addTypeMapping("number", "Money").addTypeMapping("boolean", "Flag"), document).object("Bed");
 
         // then
         assertThat(bed.getFields()).extracting(DartField::getDefaultValue).containsOnlyNulls();

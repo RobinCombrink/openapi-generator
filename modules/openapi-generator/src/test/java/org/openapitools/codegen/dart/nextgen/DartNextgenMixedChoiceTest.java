@@ -1,7 +1,8 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.languages.dartnextgen.DartClass;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
-import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartUnion;
 import org.testng.annotations.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ public class DartNextgenMixedChoiceTest {
                 .toArray(String[]::new));
     }
 
-    private static List<String> namesIn(DartModel model) {
+    private static List<String> namesIn(DartClass model) {
         return model.getFields().stream().map(DartField::getName).collect(Collectors.toList());
     }
 
@@ -41,11 +42,10 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(contact);
 
         // then
-        DartModel union = generated.model("Contact");
-        assertThat(union.isUnion()).isTrue();
+        DartUnion union = generated.union("Contact");
         assertThat(union.getMemberClasses()).containsExactly("ContactEmail", "ContactString");
-        assertThat(union.getWrappers()).extracting(DartModel.Wrapper::getName).containsExactly("ContactString");
-        assertThat(namesIn(generated.model("ContactEmail"))).containsExactlyInAnyOrder("id", "email");
+        assertThat(union.getWrappers()).extracting(DartUnion.Wrapper::getName).containsExactly("ContactString");
+        assertThat(namesIn(generated.object("ContactEmail"))).containsExactlyInAnyOrder("id", "email");
         assertThat(union.getListed()).isEmpty();
         assertThat(generated.getDocument().getRawParts()).isEmpty();
         assertThat(generated.getDocument().getLeftOut()).isEmpty();
@@ -61,8 +61,8 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(contact);
 
         // then
-        assertThat(generated.model("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactPhone");
-        assertThat(namesIn(generated.model("Contact"))).containsExactly("id");
+        assertThat(generated.union("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactPhone");
+        assertThat(namesIn(generated.union("Contact"))).containsExactly("id");
         assertThat(generated.getDocument().getLeftOut())
                 .containsExactly("Contact takes only objects, so a member of type string is left out");
     }
@@ -78,7 +78,7 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(named, contact);
 
         // then
-        assertThat(generated.model("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactPhone");
+        assertThat(generated.union("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactPhone");
         assertThat(generated.getDocument().getLeftOut()).hasSize(1);
     }
 
@@ -92,9 +92,9 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(contact);
 
         // then
-        assertThat(generated.model("Contact").getMemberClasses()).containsExactly("ContactObject", "ContactString");
-        assertThat(namesIn(generated.model("ContactObject"))).containsExactly("id");
-        assertThat(generated.model("Contact").getListed()).isEmpty();
+        assertThat(generated.union("Contact").getMemberClasses()).containsExactly("ContactObject", "ContactString");
+        assertThat(namesIn(generated.views("ContactObject"))).containsExactly("id");
+        assertThat(generated.union("Contact").getListed()).isEmpty();
     }
 
     @Test
@@ -108,9 +108,9 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(contact, reach);
 
         // then
-        assertThat(generated.model("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactString");
-        assertThat(generated.model("Reach").getMemberClasses()).containsExactly("ReachContact", "ReachInteger");
-        assertThat(generated.model("Reach").getCases()).extracting(DartModel.Case::getPattern)
+        assertThat(generated.union("Contact").getMemberClasses()).containsExactly("ContactEmail", "ContactString");
+        assertThat(generated.union("Reach").getMemberClasses()).containsExactly("ReachContact", "ReachInteger");
+        assertThat(generated.union("Reach").getCases()).extracting(DartUnion.Case::getPattern)
                 .containsExactlyInAnyOrder("Map()", "String()", "num()");
         assertThat(generated.getDocument().getLeftOut()).isEmpty();
     }
@@ -127,7 +127,7 @@ public class DartNextgenMixedChoiceTest {
         GeneratedPackage generated = generated(named, contact, reach);
 
         // then
-        assertThat(generated.model("Reach").getCases()).extracting(DartModel.Case::getPattern)
+        assertThat(generated.union("Reach").getCases()).extracting(DartUnion.Case::getPattern)
                 .containsExactlyInAnyOrder("Map()", "String()", "num()");
     }
 }

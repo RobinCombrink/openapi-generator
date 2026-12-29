@@ -65,8 +65,8 @@ public class DartNextgenRequestClassesTest {
         DartOperation.Method method = generated.getDocument().getDartApis().get(0).getMethods().get(0);
 
         // then
-        assertThat(generated.model("UserRequest").getFields()).extracting(DartField::getName).containsExactly("reason");
-        assertThat(generated.model("UserRequest1").getFields()).extracting(DartField::getName).containsExactly("name");
+        assertThat(generated.object("UserRequest").getFields()).extracting(DartField::getName).containsExactly("reason");
+        assertThat(generated.object("UserRequest1").getFields()).extracting(DartField::getName).containsExactly("name");
         assertThat(method.getPositional()).containsExactly("UserRequest1 body");
     }
 
@@ -88,8 +88,8 @@ public class DartNextgenRequestClassesTest {
                 "      responses: {'204': {description: None}}");
 
         // then
-        assertThat(generated.model("RenameBedRequest").getFields()).extracting(DartField::isOptional).containsExactly(true);
-        assertThat(generated.model("RenameBedRequestAsForm").getFields()).extracting(DartField::isOptional).containsExactly(false);
+        assertThat(generated.object("RenameBedRequest").getFields()).extracting(DartField::isOptional).containsExactly(true);
+        assertThat(generated.object("RenameBedRequestAsForm").getFields()).extracting(DartField::isOptional).containsExactly(false);
     }
 
     @Test

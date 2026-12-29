@@ -2,6 +2,9 @@ package org.openapitools.codegen.dart.nextgen;
 
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.DartUnion;
+import org.openapitools.codegen.languages.dartnextgen.DartViews;
 import org.testng.annotations.Test;
 
 import java.util.List;
@@ -15,15 +18,15 @@ public class DartNextgenModelTest {
 
     private static final String HEAD = "openapi: 3.1.0\ninfo: {title: Test, version: 1.0.0}";
 
-    private static List<String> patternsOf(DartModel union) {
-        return union.getCases().stream().map(DartModel.Case::getPattern).collect(Collectors.toList());
+    private static List<String> patternsOf(DartUnion union) {
+        return union.getCases().stream().map(DartUnion.Case::getPattern).collect(Collectors.toList());
     }
 
-    private static List<String> subjectsOf(DartModel union) {
-        return union.getCases().stream().map(DartModel.Case::getSubject).collect(Collectors.toList());
+    private static List<String> subjectsOf(DartUnion union) {
+        return union.getCases().stream().map(DartUnion.Case::getSubject).collect(Collectors.toList());
     }
 
-    private static Map<String, String> fieldsOf(DartModel model) {
+    private static Map<String, String> fieldsOf(DartObject model) {
         return model.getFields().stream()
                 .collect(Collectors.toMap(DartField::getName, field -> field.getType().getSource()));
     }
@@ -34,12 +37,12 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        DartModel reminder = generated.model("Reminder");
+        DartUnion reminder = generated.union("Reminder");
 
         // then
         assertThat(subjectsOf(reminder)).containsOnly("object['kind']");
-        assertThat(reminder.getCases()).noneMatch(DartModel.Case::isTried);
-        assertThat(generated.model("Mail").getInterfaces()).contains("Reminder");
+        assertThat(reminder.getCases()).noneMatch(DartUnion.Case::isTried);
+        assertThat(generated.object("Mail").getInterfaces()).contains("Reminder");
     }
 
     @Test
@@ -48,7 +51,7 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        DartModel watering = generated.model("Watering");
+        DartUnion watering = generated.union("Watering");
 
         // then
         assertThat(subjectsOf(watering)).containsOnly("object['state']");
@@ -63,11 +66,11 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        DartModel textOrMail = generated.model("TextOrMail");
+        DartUnion textOrMail = generated.union("TextOrMail");
 
         // then
         assertThat(patternsOf(textOrMail)).anyMatch(pattern -> pattern.contains("String"));
-        assertThat(textOrMail.getCases()).noneMatch(DartModel.Case::isTried);
+        assertThat(textOrMail.getCases()).noneMatch(DartUnion.Case::isTried);
     }
 
     @Test
@@ -76,10 +79,10 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        DartModel place = generated.model("Place");
+        DartUnion place = generated.union("Place");
 
         // then
-        assertThat(place.getCases()).anyMatch(DartModel.Case::isTried);
+        assertThat(place.getCases()).anyMatch(DartUnion.Case::isTried);
     }
 
     @Test
@@ -88,7 +91,7 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        DartModel fixed = generated.model("GoalFixed");
+        DartObject fixed = generated.object("GoalFixed");
 
         // then
         assertThat(fieldsOf(fixed)).containsOnlyKeys("low", "high");
@@ -129,7 +132,7 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        Map<String, String> holder = fieldsOf(generated.model("Holder"));
+        Map<String, String> holder = fieldsOf(generated.object("Holder"));
 
         // then
         assertThat(holder).containsEntry("mail", "Mail?");
@@ -142,7 +145,7 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("any-of");
 
         // when
-        Map<String, String> member = fieldsOf(generated.model("Member"));
+        Map<String, String> member = fieldsOf(generated.object("Member"));
 
         // then
         assertThat(member).containsEntry("mailbox", "Mailbox?");
@@ -154,7 +157,7 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("any-of");
 
         // when
-        Map<String, String> member = fieldsOf(generated.model("Member"));
+        Map<String, String> member = fieldsOf(generated.object("Member"));
 
         // then
         assertThat(member).containsEntry("plan", "String?");
@@ -166,10 +169,9 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("any-of");
 
         // when
-        DartModel contact = generated.model("Contact");
+        DartViews contact = generated.views("Contact");
 
         // then
-        assertThat(contact.isViews()).isTrue();
         assertThat(contact.getMemberViews()).extracting(DartField::getName).containsExactly("mailbox", "line");
     }
 
@@ -216,8 +218,8 @@ public class DartNextgenModelTest {
         GeneratedPackage generated = GeneratedPackage.of("directions");
 
         // when
-        Map<String, String> read = fieldsOf(generated.model("User"));
-        Map<String, String> sent = fieldsOf(generated.model("UserRequest"));
+        Map<String, String> read = fieldsOf(generated.object("User"));
+        Map<String, String> sent = fieldsOf(generated.object("UserRequest"));
 
         // then
         assertThat(read).containsKey("id").doesNotContainKey("password");
@@ -317,7 +319,7 @@ public class DartNextgenModelTest {
         };
 
         // when
-        DartModel weight = GeneratedPackage.from(document).model("Weight");
+        DartUnion weight = GeneratedPackage.from(document).union("Weight");
 
         // then
         assertThat(weight.getCases().get(0).getValues()).extracting(DartModel.Entry::getValue)
@@ -336,7 +338,7 @@ public class DartNextgenModelTest {
         };
 
         // when
-        DartModel bed = GeneratedPackage.from(document).model("Bed");
+        DartObject bed = GeneratedPackage.from(document).object("Bed");
 
         // then
         assertThat(fieldsOf(bed)).containsOnlyKeys("row");
@@ -383,7 +385,7 @@ public class DartNextgenModelTest {
                 configurator -> configurator.setTypeMappings(types).setImportMappings(imports));
 
         // then
-        assertThat(fieldsOf(generated.model("Plant"))).containsEntry("planted", "Day?");
+        assertThat(fieldsOf(generated.object("Plant"))).containsEntry("planted", "Day?");
         assertThat(generated.getFiles().get("lib/src/runtime/runtime.dart")).contains("export 'package:days/days.dart';");
     }
 }

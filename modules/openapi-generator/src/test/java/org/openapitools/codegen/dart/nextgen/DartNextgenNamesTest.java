@@ -1,7 +1,10 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.languages.dartnextgen.DartEnum;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.DartUnion;
 import org.testng.annotations.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +23,7 @@ public class DartNextgenNamesTest {
         };
 
         // when
-        DartModel bed = GeneratedPackage.from(document).model("Bed");
+        DartObject bed = GeneratedPackage.from(document).object("Bed");
 
         // then
         assertThat(bed.getFields()).extracting(DartField::getName).containsExactly("symbol21517Symbol31216", "symbol21517");
@@ -36,7 +39,7 @@ public class DartNextgenNamesTest {
         };
 
         // when
-        DartModel answer = GeneratedPackage.from(document).model("Answer");
+        DartEnum answer = GeneratedPackage.from(document).enumeration("Answer");
 
         // then
         assertThat(answer.getValues()).extracting(DartModel.Entry::getName).containsExactly("symbol26159", "symbol21542");
@@ -58,8 +61,8 @@ public class DartNextgenNamesTest {
         GeneratedPackage generated = GeneratedPackage.from(document);
 
         // then
-        assertThat(generated.model("Stock").getValues()).extracting(DartModel.Entry::getName).containsExactly("inStock", "sold");
-        assertThat(generated.model("Bed").getFields()).extracting(DartField::getName).containsExactly("rowNumber");
+        assertThat(generated.enumeration("Stock").getValues()).extracting(DartModel.Entry::getName).containsExactly("inStock", "sold");
+        assertThat(generated.object("Bed").getFields()).extracting(DartField::getName).containsExactly("rowNumber");
     }
 
     @Test
@@ -99,10 +102,10 @@ public class DartNextgenNamesTest {
         };
 
         // when
-        DartModel pet = GeneratedPackage.from(document).model("Pet");
+        DartUnion pet = GeneratedPackage.from(document).union("Pet");
 
         // then
-        assertThat(pet.getCases()).extracting(DartModel.Case::getLocation).containsExactly("'Pet.\\$type'");
+        assertThat(pet.getCases()).extracting(DartUnion.Case::getLocation).containsExactly("'Pet.\\$type'");
     }
 
     @Test

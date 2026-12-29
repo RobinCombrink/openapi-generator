@@ -56,7 +56,7 @@ public class DartNextgenLayoutOptionsTest {
     }
 
     private static List<String> namesIn(GeneratedPackage generated, String model) {
-        return generated.model(model).getFields().stream().map(field -> field.getName()).collect(Collectors.toList());
+        return generated.object(model).getFields().stream().map(field -> field.getName()).collect(Collectors.toList());
     }
 
     @Test
@@ -228,7 +228,7 @@ public class DartNextgenLayoutOptionsTest {
                 configurator -> configurator.addAdditionalProperty("useEnumExtension", true), document);
 
         // then
-        assertThat(generated.model("Soil").getValues()).extracting(value -> value.getValue()).containsExactly("0", "1");
+        assertThat(generated.enumeration("Soil").getValues()).extracting(value -> value.getValue()).containsExactly("0", "1");
     }
 
     @Test

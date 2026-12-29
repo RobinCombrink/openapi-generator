@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 final class Examples {
 
@@ -27,14 +28,16 @@ final class Examples {
     String withAValue(DartType type) {
         String example = of(type);
         DartModel model = modelsByName.get(type.getSource());
-        boolean isEmpty = model != null && (model.getName() + "()").equals(example);
-        return isEmpty
-                ? model.getAsked().stream()
+        boolean isEmpty = model instanceof DartObject && (model.getName() + "()").equals(example);
+        return isEmpty ? withFirstField((DartObject) model) : example;
+    }
+
+    private String withFirstField(DartObject model) {
+        return model.getAsked().stream()
                 .map(field -> within(of(field.getType().getNonNull()), value -> model.getName() + "(" + field.getName() + ": " + value + ")"))
                 .filter(value -> value != null)
                 .findFirst()
-                .orElse(null)
-                : example;
+                .orElse(null);
     }
 
     DartModel withExample(DartModel model) {
@@ -42,6 +45,10 @@ final class Examples {
         isHoldingFiles = false;
         String example = named(model.getName());
         return model.toBuilder().example(example).exampleCertain(isCertain).holdingFiles(isHoldingFiles).build();
+    }
+
+    void doubt() {
+        isCertain = false;
     }
 
     private String named(String name) {
@@ -55,62 +62,21 @@ final class Examples {
         }
         path.push(name);
         try {
-            return build(model);
+            return model.exampleFrom(this);
         } finally {
             path.pop();
         }
     }
 
-    private String build(DartModel model) {
-        if (model.isEnumeration()) {
-            return model.getName() + "." + model.getValues().get(0).getName();
-        }
-        if (model.isExtensionType()) {
-            return within(of(model.getValueType()), value -> model.getName() + "(" + value + ")");
-        }
-        if (model.isUnion()) {
-            return exampleOfUnion(model);
-        }
-        if (model.isViews()) {
-            return exampleOfViews(model);
-        }
-        return model.isPublicConstructor() ? construct(model.getName(), List.of(), model.getAsked()) : exampleOfChild(model);
-    }
-
-    private static String within(String value, UnaryOperator<String> wrap) {
+    static String within(String value, UnaryOperator<String> wrap) {
         return value == null ? null : wrap.apply(value);
     }
 
-    private String exampleOfUnion(DartModel model) {
-        isCertain = isCertain && model.getCases().stream().noneMatch(DartModel.Case::isTried);
-        for (DartModel.Wrapper wrapper : model.getWrappers()) {
-            String value = wrapper.getLiteral() == null ? of(wrapper.getType()) : "";
-            if (value != null) {
-                return wrapper.getName() + "(" + value + ")";
-            }
-        }
-        return model.getMemberClasses().stream().map(this::named).filter(value -> value != null).findFirst().orElse(null);
+    String firstOf(Stream<String> names) {
+        return names.map(this::named).filter(value -> value != null).findFirst().orElse(null);
     }
 
-    private String exampleOfViews(DartModel model) {
-        isCertain = false;
-        return model.getMemberViews().stream()
-                .map(view -> within(of(view.getType().getNonNull()),
-                        value -> construct(model.getName() + "." + view.getName(), List.of(value), model.getFields())))
-                .filter(value -> value != null)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private String exampleOfChild(DartModel model) {
-        return model.getKinds().stream()
-                .map(kind -> named(kind.getName()))
-                .filter(value -> value != null)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private String construct(String constructor, List<String> positional, List<DartField> fields) {
+    String construct(String constructor, List<String> positional, List<DartField> fields) {
         List<String> arguments = new ArrayList<>(positional);
         for (DartField field : fields) {
             if (!field.isRequired() || field.isKeepingOthers()) {

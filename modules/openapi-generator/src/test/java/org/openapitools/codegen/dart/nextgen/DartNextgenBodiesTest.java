@@ -1,6 +1,7 @@
 package org.openapitools.codegen.dart.nextgen;
 
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
 import org.testng.annotations.Test;
 
 import java.util.stream.Stream;
@@ -131,8 +132,8 @@ public class DartNextgenBodiesTest {
         )).toArray(String[]::new));
 
         // then
-        assertThat(typesOf(generated.model("Bed"))).containsExactly("Place?", "Place?", "List<Place>?", "Place?");
-        assertThat(typesOf(generated.model("SaveBedRequestAsMultipart"))).containsExactly("String?", "UploadFile?", "List<String>?", "Place?");
+        assertThat(typesOf(generated.object("Bed"))).containsExactly("Place?", "Place?", "List<Place>?", "Place?");
+        assertThat(typesOf(generated.object("SaveBedRequestAsMultipart"))).containsExactly("String?", "UploadFile?", "List<String>?", "Place?");
         assertThat(generated.getDocument().getRawParts()).containsExactlyInAnyOrder(
                 "saveBed_request_as_multipart.place is a `String` sent as given: classes are not written as XML",
                 "saveBed_request_as_multipart.sheet is an `UploadFile` sent as given: `application/yaml` is not written",
@@ -141,7 +142,7 @@ public class DartNextgenBodiesTest {
                 .contains("/// This is a `String` sent as given, since classes are not written as XML.");
     }
 
-    private static Stream<String> typesOf(DartModel model) {
+    private static Stream<String> typesOf(DartObject model) {
         return model.getFields().stream().map(field -> field.getType().getSource());
     }
 

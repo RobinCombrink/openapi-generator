@@ -2,6 +2,7 @@ package org.openapitools.codegen.dart.nextgen;
 
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
 import org.openapitools.codegen.languages.dartnextgen.DartOperation;
 import org.testng.annotations.Test;
 
@@ -22,11 +23,11 @@ public class DartNextgenDocCommentsTest {
         return GeneratedPackage.from(document).getDocument().getDartApis().get(0).getMethods().get(0);
     }
 
-    private static DartModel bedOf(String schema) {
-        return GeneratedPackage.from(HEAD, "paths: {}", "components: {schemas: {Bed: " + schema + "}}").model("Bed");
+    private static DartObject bedOf(String schema) {
+        return GeneratedPackage.from(HEAD, "paths: {}", "components: {schemas: {Bed: " + schema + "}}").object("Bed");
     }
 
-    private static String docOfField(DartModel model, String name) {
+    private static String docOfField(DartObject model, String name) {
         return model.getFields().stream()
                 .filter(field -> field.getName().equals(name))
                 .map(DartField::getDoc)
@@ -115,7 +116,7 @@ public class DartNextgenDocCommentsTest {
 
         // then
         assertThat(docOf(method.getDoc())).contains("callback `finished`, a `Finished`, sent to `{$request.body#/url}`");
-        assertThat(generated.model("Finished").getFields()).extracting(DartField::getName).containsExactly("hours");
+        assertThat(generated.object("Finished").getFields()).extracting(DartField::getName).containsExactly("hours");
     }
 
     @Test
@@ -136,7 +137,7 @@ public class DartNextgenDocCommentsTest {
         String schema = "{type: object, properties: {title: {type: [string, 'null'], default: none}}}";
 
         // when
-        DartModel bed = bedOf(schema);
+        DartObject bed = bedOf(schema);
 
         // then
         assertThat(bed.getFields().get(0).getDefaultValue()).isNull();
@@ -149,7 +150,7 @@ public class DartNextgenDocCommentsTest {
         String schema = "{type: object, properties: {seeds: {type: array, items: {type: string}, contains: {const: oak}}}}";
 
         // when
-        DartModel bed = bedOf(schema);
+        DartObject bed = bedOf(schema);
 
         // then
         assertThat(docOfField(bed, "seeds")).contains("must contain an item like `{\"const\":\"oak\"}`, which is not checked");
@@ -162,7 +163,7 @@ public class DartNextgenDocCommentsTest {
                 + "dependentRequired: {kind: [row]}, dependentSchemas: {row: {required: [kind]}}}";
 
         // when
-        DartModel bed = bedOf(schema);
+        DartObject bed = bedOf(schema);
 
         // then
         assertThat(docOf(bed.getDoc()))
@@ -176,7 +177,7 @@ public class DartNextgenDocCommentsTest {
         String schema = "{type: object, properties: {kind: {type: string}}, unevaluatedProperties: {type: string}}";
 
         // when
-        DartModel bed = bedOf(schema);
+        DartObject bed = bedOf(schema);
 
         // then
         assertThat(docOf(bed.getDoc())).contains("`unevaluatedProperties`: `{\"type\":\"string\"}`, which is not checked.");

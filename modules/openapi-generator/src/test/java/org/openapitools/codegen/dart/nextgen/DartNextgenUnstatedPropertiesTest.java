@@ -26,7 +26,7 @@ public class DartNextgenUnstatedPropertiesTest {
     }
 
     private static String keysAllowedIn(GeneratedPackage generated, String model) {
-        return generated.model(model).isClosed() ? generated.model(model).getKnownKeys() : "any";
+        return generated.object(model).isClosed() ? generated.object(model).getKnownKeys() : "any";
     }
 
     @Test
@@ -138,8 +138,8 @@ public class DartNextgenUnstatedPropertiesTest {
         GeneratedPackage strict = strict(colour);
 
         // then
-        assertThat(open.model("ColourRgb").getKeyAround()).isNull();
-        assertThat(strict.model("ColourRgb").getKeyAround()).isEqualTo("const {'rgb'}");
+        assertThat(open.object("ColourRgb").getKeyAround()).isNull();
+        assertThat(strict.object("ColourRgb").getKeyAround()).isEqualTo("const {'rgb'}");
     }
 
     @Test
@@ -151,7 +151,7 @@ public class DartNextgenUnstatedPropertiesTest {
         GeneratedPackage strict = strict(bed);
 
         // then
-        assertThat(strict.model("Bed").getFields()).singleElement()
+        assertThat(strict.object("Bed").getFields()).singleElement()
                 .satisfies(field -> assertThat(field.getType().getSource()).startsWith("Map<String, "));
     }
 }

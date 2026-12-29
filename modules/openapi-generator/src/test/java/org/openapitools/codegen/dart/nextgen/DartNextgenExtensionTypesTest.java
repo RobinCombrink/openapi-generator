@@ -47,7 +47,7 @@ public class DartNextgenExtensionTypesTest {
                 + "rows: {allOf: [{$ref: '#/components/schemas/Rows'}], default: 3}}}";
 
         // when
-        List<String> defaults = withExtensionTypes(day, rows, bed).model("Bed").getFields().stream()
+        List<String> defaults = withExtensionTypes(day, rows, bed).object("Bed").getFields().stream()
                 .map(DartField::getDefaultValue).collect(Collectors.toList());
 
         // then

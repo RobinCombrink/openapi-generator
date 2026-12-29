@@ -2,6 +2,7 @@ package org.openapitools.codegen.dart.nextgen;
 
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
 import org.testng.annotations.Test;
 
 import java.util.stream.Stream;
@@ -21,8 +22,8 @@ public class DartNextgenAllOfTest {
     private static final String OAK = "Oak: {type: object, required: [oak], properties: {oak: {type: string}}}";
     private static final String PINE = "Pine: {type: object, required: [pine], properties: {pine: {type: string}}}";
 
-    private static DartModel bedOf(String... schemas) {
-        return generatedOf(schemas).model("Bed");
+    private static DartObject bedOf(String... schemas) {
+        return generatedOf(schemas).object("Bed");
     }
 
     private static GeneratedPackage generatedOf(String... schemas) {
@@ -40,7 +41,7 @@ public class DartNextgenAllOfTest {
 
         for (String bed : new String[]{described, describedBeside}) {
             // when
-            DartModel model = bedOf(bed);
+            DartObject model = bedOf(bed);
 
             // then
             assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("int?");
@@ -57,7 +58,7 @@ public class DartNextgenAllOfTest {
                 + "tags: {allOf: [{type: array}, {items: {type: string}, maxItems: 3, uniqueItems: true}]}}}";
 
         // when
-        DartModel model = bedOf(bed);
+        DartObject model = bedOf(bed);
 
         // then
         assertThat(model.getFields()).extracting(field -> field.getType().getSource())
@@ -74,7 +75,7 @@ public class DartNextgenAllOfTest {
                 + "{type: object, patternProperties: {'^a': {type: string}}}, {type: object, patternProperties: {'^b': {type: integer}}}]}}}";
 
         // when
-        DartModel model = bedOf(bed);
+        DartObject model = bedOf(bed);
 
         // then
         assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("Map<String, Object?>?");
@@ -87,7 +88,7 @@ public class DartNextgenAllOfTest {
                 + "{type: object, patternProperties: {'^a': {type: string}}}, {type: object, patternProperties: {'^b': {type: string}}}]}}}";
 
         // when
-        DartModel model = bedOf(bed);
+        DartObject model = bedOf(bed);
 
         // then
         assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("Map<String, String>?");

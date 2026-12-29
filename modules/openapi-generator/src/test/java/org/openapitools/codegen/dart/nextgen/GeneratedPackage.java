@@ -10,7 +10,11 @@ import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.DartNextgenClientCodegen;
 import org.openapitools.codegen.languages.dartnextgen.DartDocument;
+import org.openapitools.codegen.languages.dartnextgen.DartEnum;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.DartUnion;
+import org.openapitools.codegen.languages.dartnextgen.DartViews;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
@@ -108,5 +112,21 @@ final class GeneratedPackage {
 
     DartModel model(String name) {
         return document.getModels().stream().filter(model -> model.getName().equals(name)).findFirst().orElse(null);
+    }
+
+    DartEnum enumeration(String name) {
+        return (DartEnum) model(name);
+    }
+
+    DartObject object(String name) {
+        return (DartObject) model(name);
+    }
+
+    DartUnion union(String name) {
+        return (DartUnion) model(name);
+    }
+
+    DartViews views(String name) {
+        return (DartViews) model(name);
     }
 }

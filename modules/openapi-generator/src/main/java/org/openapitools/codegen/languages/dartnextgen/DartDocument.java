@@ -135,11 +135,8 @@ public final class DartDocument {
         NameRegistry registry = NameRegistry.ofFiles();
         modelsByKey.forEach((key, model) -> {
             boolean isFree = claimModel(registry, model.getName(), key, model.isNumbered());
-            if (model.getWrappers() != null) {
-                model.getWrappers().forEach(wrapper -> claimModel(registry, wrapper.getName(), wrapper.getKey(), wrapper.isNumbered()));
-            }
-            if (model.getUnknownMember() != null) {
-                claimModel(registry, model.getUnknownMember(), key + "_unknown", false);
+            if (model instanceof DartUnion) {
+                claimMembers(registry, (DartUnion) model);
             }
             if (isFree && model.isLimited()) {
                 registry.claim(model.getLimitsName(), "the limits of " + key, "--model-name-mappings " + key + "=OtherName");
@@ -167,6 +164,13 @@ public final class DartDocument {
             }
         });
         registry.refuseClashes();
+    }
+
+    private void claimMembers(NameRegistry registry, DartUnion union) {
+        union.getWrappers().forEach(wrapper -> claimModel(registry, wrapper.getName(), wrapper.getKey(), wrapper.isNumbered()));
+        if (union.getUnknownMember() != null) {
+            claimModel(registry, union.getUnknownMember(), union.getKey() + "_unknown", false);
+        }
     }
 
     private static String mappingOf(DartOperation operation) {
