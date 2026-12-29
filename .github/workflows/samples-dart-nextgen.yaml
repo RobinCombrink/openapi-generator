@@ -1,0 +1,38 @@
+name: Samples Dart Nextgen
+
+on:
+  push:
+    branches:
+      - master
+      - '[5-9]+.[0-9]+.x'
+    paths:
+      - 'samples/client/others/dart-nextgen*/**'
+      - 'samples/openapi3/client/petstore/dart-nextgen/**'
+      - '.github/workflows/samples-dart-nextgen.yaml'
+  pull_request:
+    paths:
+      - 'samples/client/others/dart-nextgen*/**'
+      - 'samples/openapi3/client/petstore/dart-nextgen/**'
+      - '.github/workflows/samples-dart-nextgen.yaml'
+
+jobs:
+  tests:
+    name: Dart ${{ matrix.sdk }}, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk:
+          - '3.8.0'
+          - stable
+        part:
+          - packages
+          - behaviour
+          - browser
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1.8.2
+        with:
+          sdk: ${{ matrix.sdk }}
+      - name: Check
+        run: samples/client/others/dart-nextgen-tests/check.sh ${{ matrix.part }}
