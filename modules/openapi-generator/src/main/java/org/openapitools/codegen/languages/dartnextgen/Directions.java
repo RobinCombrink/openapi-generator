@@ -49,11 +49,11 @@ final class Directions {
             keepOnly(schemas.components().get(requestKey), property -> !isReadOnly(property), true);
         });
         relax(sent, received, requestKeys.keySet());
-        contentsSent().forEach(content -> content.values().stream()
-                .filter(mediaType -> mediaType.getSchema() != null)
-                .forEach(mediaType -> mediaType.setSchema(renamed(mediaType.getSchema(), requestKeys))));
+        contentsSent().forEach(content -> rename(content, requestKeys));
         parameters().filter(parameter -> parameter.getSchema() != null)
                 .forEach(parameter -> parameter.setSchema(renamed(parameter.getSchema(), requestKeys)));
+        parameters().filter(parameter -> parameter.getContent() != null)
+                .forEach(parameter -> rename(parameter.getContent(), requestKeys));
         markPatched();
     }
 
@@ -139,6 +139,12 @@ final class Directions {
             });
         }
         return request;
+    }
+
+    private static void rename(Content content, Map<String, String> requestKeys) {
+        content.values().stream()
+                .filter(mediaType -> mediaType.getSchema() != null)
+                .forEach(mediaType -> mediaType.setSchema(renamed(mediaType.getSchema(), requestKeys)));
     }
 
     private static Schema<?> renamed(Schema<?> schema, Map<String, String> requestKeys) {

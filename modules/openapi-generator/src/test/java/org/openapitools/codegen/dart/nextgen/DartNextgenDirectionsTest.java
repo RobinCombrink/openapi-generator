@@ -38,4 +38,28 @@ public class DartNextgenDirectionsTest {
         assertThat(generated.getFiles().get("lib/src/model/pair_request.dart"))
                 .contains("final (BedRequest, BedRequest?) beds;");
     }
+
+    @Test
+    public void sendsAParameterDescribedAsJsonInItsRequestForm() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: findBeds",
+                "      parameters: [{name: like, in: query, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}]",
+                "      responses: {'200': {description: One, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}}",
+                "components:",
+                "  schemas:",
+                BED,
+        };
+
+        // when
+        String api = GeneratedPackage.from(document).getFiles().get("lib/src/api/beds_api.dart");
+
+        // then
+        assertThat(api).contains("ApiCall<Bed> findBeds(").contains("BedRequest? like");
+    }
 }
