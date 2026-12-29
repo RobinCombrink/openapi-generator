@@ -163,6 +163,43 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void saysWhatChangesTheAddressOfAParameterThatAllowsReserved() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: listBeds",
+                "      parameters:",
+                "        - {name: site, in: query, allowReserved: true, schema: {type: string}}",
+                "        - {name: note, in: query, schema: {type: string}}",
+                "      responses: {'204': {description: Done}}",
+        };
+
+        // when
+        String api = GeneratedPackage.from(document).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).containsOnlyOnce("/// [site]: `&` and `#` in it change the address unless the app escapes them.");
+    }
+
+    @Test
+    public void ignoresAllowReservedInAFormWithFiles() {
+        // given
+        String form = "multipart/form-data: {schema: {type: object, properties: {photo: {type: string, format: binary}, "
+                + "place: {type: object, properties: {row: {type: integer}}}}}, encoding: {place: {allowReserved: true, contentType: application/json}}}";
+
+        // when
+        String api = saving(form).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).contains("contentTypes: const {'place': 'application/json'}").doesNotContain("writers:");
+    }
+
+    @Test
     public void namesWhereARawAnswerIsOnce() {
         // given
         String[] document = {

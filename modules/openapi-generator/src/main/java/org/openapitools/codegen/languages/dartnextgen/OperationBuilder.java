@@ -450,9 +450,9 @@ final class OperationBuilder {
                 String json = MediaTypes.isRange(variant.mediaType) ? "'application/json'" : mediaType;
                 return "JsonBody(" + type.encode(value) + ", " + json + ")";
             case FORM:
-                return "FormBody(formFields(" + type.encode(value) + writers(variant, name -> false) + "))";
+                return "FormBody(formFields(" + type.encode(value) + writers(variant.encoding, name -> false) + "))";
             case MULTIPART:
-                return "MultipartBody(formParts(" + type.encode(value) + contentTypes(variant) + writers(variant, isFileIn(variant)) + "))";
+                return "MultipartBody(formParts(" + type.encode(value) + contentTypes(variant) + writers(withoutReserved(variant.encoding), isFileIn(variant)) + "))";
             case TEXT:
             case XML:
                 String text = MediaTypes.isRange(variant.mediaType) ? "text/plain" : variant.mediaType;
@@ -496,11 +496,21 @@ final class OperationBuilder {
         return name -> properties.containsKey(name) && MediaTypes.isFile(properties.get(name), schemas);
     }
 
-    private static String writers(Variant variant, Predicate<String> isFile) {
-        if (variant.encoding == null) {
+    private static Map<String, Encoding> withoutReserved(Map<String, Encoding> encodings) {
+        if (encodings == null) {
+            return null;
+        }
+        Map<String, Encoding> kept = new LinkedHashMap<>();
+        encodings.forEach((name, encoding) -> kept.put(name, new Encoding().contentType(encoding.getContentType())
+                .headers(encoding.getHeaders()).style(encoding.getStyle()).explode(encoding.getExplode())));
+        return kept;
+    }
+
+    private static String writers(Map<String, Encoding> encodings, Predicate<String> isFile) {
+        if (encodings == null) {
             return "";
         }
-        String entries = variant.encoding.entrySet().stream()
+        String entries = encodings.entrySet().stream()
                 .filter(entry -> isStyled(entry.getValue()) && !isFile.test(entry.getKey()))
                 .map(entry -> DartSource.literal(entry.getKey()) + ": (name, json) => queryParameter(name, json" + styleOf(entry.getValue()) + ")")
                 .collect(Collectors.joining(", "));
@@ -655,6 +665,9 @@ final class OperationBuilder {
         }
         if (schema != null && schemas.resolved(schema).getDefault() != null) {
             notes.add("The server assumes `" + DartSource.textOf(schemas.resolved(schema).getDefault()) + "` where this is left out.");
+        }
+        if (place.equals("query") && Boolean.TRUE.equals(parameter.getAllowReserved())) {
+            notes.add("`&` and `#` in it change the address unless the app escapes them.");
         }
         if (place.equals("cookie")) {
             notes.add("A browser ignores a cookie set by code.");

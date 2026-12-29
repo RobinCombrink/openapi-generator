@@ -146,10 +146,24 @@ void main() {
       final query = QueryApi(client);
 
       // when
-      await query.sendQuery(path: 'a/b:c');
+      await query.sendQuery(path: r"a/b:c?d=e,f;g!h(i)*j'k$l@m+n&o=p");
 
       // then
-      expect(server.only.target, '/query?path=a/b:c');
+      expect(
+        server.only.target,
+        r"/query?path=a/b:c?d=e,f;g!h(i)*j'k$l@m+n&o=p",
+      );
+    });
+
+    test('keeps the escapes an app wrote where it allows reserved', () async {
+      // given
+      final query = QueryApi(client);
+
+      // when
+      await query.sendQuery(path: 'a%2Fb %26 5% é');
+
+      // then
+      expect(server.only.target, '/query?path=a%2Fb%20%26%205%25%20%C3%A9');
     });
 
     test('escapes what a value holds', () async {

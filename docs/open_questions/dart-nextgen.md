@@ -146,6 +146,14 @@ Every question about the generator here is settled, and the last entry waits for
 
 **Instead:** fall back to the place's default style.
 
+## What does `allowReserved` leave as it is?
+
+**Decided:** every reserved character of RFC 3986, and an escape such as `%2F` that the app wrote. Everything else is escaped. The parameter's doc comment says that `&` and `#` in a value change the address unless the app escapes them.
+
+**Why:** the document asks for these characters to be sent as they are, and only the app knows which of them it means as text.
+
+**Instead:** escape the characters that a query reads as its own structure, which sends another value than the document allows.
+
 ## Are the headers an `encoding` gives a part of a form sent?
 
 **Decided:** no. The operation's doc comment and a warning name the part and its headers. A `Content-Type` among them is ignored without either, as the specification says, and the `contentType` of the `encoding` is sent.

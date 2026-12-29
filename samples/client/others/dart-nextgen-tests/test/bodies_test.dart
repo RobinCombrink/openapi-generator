@@ -63,6 +63,17 @@ void main() {
       );
     });
 
+    test('leaves the characters allowReserved allows unescaped', () async {
+      // given
+      const customer = form.Customer(name: 'A&B', site: 'a/b?c=[d]&e%2Ff g');
+
+      // when
+      await customers.addNestedCustomer(customer);
+
+      // then
+      expect(server.only.body, 'name=A%26B&site=a/b?c=[d]&e%2Ff+g');
+    });
+
     test('sends an empty text and leaves out null', () async {
       // given
       const cleared = form.Customer(name: 'Ada', email: '');
