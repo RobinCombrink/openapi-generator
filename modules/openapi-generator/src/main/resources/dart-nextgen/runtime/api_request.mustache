@@ -11,7 +11,6 @@ import 'json.dart';
 import 'parameters.dart';
 import 'upload_file.dart';
 
-/// What an operation sends, and how its answers are read.
 final class ApiRequest<T> {
   const ApiRequest(
     this.method,

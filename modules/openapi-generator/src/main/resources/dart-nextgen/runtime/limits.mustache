@@ -71,7 +71,7 @@ final class TextLimits {
         maxLength,
       ),
       TextLimits(:final pattern?)
-          when !_expression(pattern).hasMatch(value) =>
+          when !_unicodeOrPlainExpression(pattern).hasMatch(value) =>
         WrongPattern(pattern),
       _ => null,
     };
@@ -79,7 +79,7 @@ final class TextLimits {
 }
 
 /// Many documents escape characters that a Unicode expression may not.
-RegExp _expression(String pattern) {
+RegExp _unicodeOrPlainExpression(String pattern) {
   try {
     return RegExp(pattern, unicode: true);
   } on FormatException {
@@ -110,14 +110,14 @@ final class NumberLimits {
     NumberLimits(:final maximum?) when value > maximum => TooLarge(maximum),
     NumberLimits(:final exclusiveMaximum?) when value >= exclusiveMaximum =>
       TooLarge(exclusiveMaximum, isExclusive: true),
-    NumberLimits(:final multipleOf?) when !_isMultiple(value, multipleOf) =>
+    NumberLimits(:final multipleOf?) when !_isExactMultiple(value, multipleOf) =>
       NotAMultiple(multipleOf),
     _ => null,
   };
 }
 
 /// Exact for decimals, where `0.3 % 0.1` is not zero.
-bool _isMultiple(num value, num of) {
+bool _isExactMultiple(num value, num of) {
   if (!value.isFinite) return false;
   final (valueDigits, valueScale) = _decimal(value);
   final (ofDigits, ofScale) = _decimal(of);

@@ -174,5 +174,6 @@ List<String> _flat(Object? json) => switch (json) {
 
 final _reservedOrEscaped = RegExp(r"%[0-9A-Fa-f]{2}|[:/?#\[\]@!$&'()*+,;=]");
 
+/// Escapes what a query cannot hold, and leaves an escape the app wrote.
 String _escapeAllButReserved(String text) =>
     text.splitMapJoin(_reservedOrEscaped, onNonMatch: Uri.encodeComponent);

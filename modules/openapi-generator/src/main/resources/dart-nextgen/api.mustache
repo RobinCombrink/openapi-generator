@@ -100,7 +100,6 @@ interface class {{name}}{{#parent}} extends {{parent}}{{/parent}} {
 {{#owned}}
 {{#successes}}
 
-/// How `{{id}}` can succeed.
 sealed class {{outcomeName}} {}
 {{#answers}}
 
@@ -121,7 +120,6 @@ final class {{name}} implements {{outcomeName}} {
 {{/successes}}
 {{#failures}}
 
-/// How `{{id}}` can fail.
 sealed class {{outcomeName}} extends DocumentedApiException{{#sharedBody}}
     implements ApiExceptionWithBody<{{{sharedBody}}}>{{/sharedBody}} {
   const {{outcomeName}}(super.rawResponse{{#sharedBody}}, this.body{{/sharedBody}});

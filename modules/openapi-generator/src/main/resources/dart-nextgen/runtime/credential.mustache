@@ -13,7 +13,6 @@ abstract interface class ApiSignature implements ApiCredential {
   FutureOr<void> sign(UnsignedRequest request);
 }
 
-/// The parts of a request a credential can go into.
 final class CredentialPlaces {
   CredentialPlaces({
     required this.headers,

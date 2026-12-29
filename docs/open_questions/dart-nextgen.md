@@ -26,6 +26,14 @@ Every question about the generator here is settled, and the last entry waits for
 
 **Instead:** number the second one, which gives an address another name when the document's order changes.
 
+## When is an operation's own server used?
+
+**Decided:** only where the client was given one of the document's addresses.
+
+**Why:** a test server or a proxy then gets every request.
+
+**Instead:** always, which sends some requests past the address the app chose.
+
 ## What happens when an operation id is repeated?
 
 **Decided:** validation refuses such a document. With `--skip-validate-spec` the second one gets `_0`, as in the core's other generators.

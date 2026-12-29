@@ -517,13 +517,15 @@ final class OperationBuilder {
         return entries.isEmpty() ? "" : ", writers: {" + entries + "}";
     }
 
-    // The parser fills in `form`, exploded, where a document gives neither.
-    static boolean isStyled(Encoding encoding) {
-        boolean isUnlikeDefault = encoding.getStyle() != null && encoding.getStyle() != Encoding.StyleEnum.FORM
+    private static boolean isUnlikeWhatTheParserFillsIn(Encoding encoding) {
+        return encoding.getStyle() != null && encoding.getStyle() != Encoding.StyleEnum.FORM
                 || Boolean.FALSE.equals(encoding.getExplode())
                 || Boolean.TRUE.equals(encoding.getAllowReserved());
+    }
+
+    static boolean isStyled(Encoding encoding) {
         boolean isOnlyStyled = encoding.getContentType() == null && encoding.getHeaders() == null;
-        return isUnlikeDefault || isOnlyStyled && (encoding.getStyle() != null || encoding.getExplode() != null);
+        return isUnlikeWhatTheParserFillsIn(encoding) || isOnlyStyled && (encoding.getStyle() != null || encoding.getExplode() != null);
     }
 
     private static String styleOf(Encoding encoding) {

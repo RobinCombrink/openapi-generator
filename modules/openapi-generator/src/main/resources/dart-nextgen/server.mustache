@@ -1,7 +1,6 @@
 {{>header}}
 {{#document.servers}}
 
-/// The addresses in the document.
 enum Server {
 {{#addresses}}
 {{#doc}}
@@ -19,7 +18,6 @@ enum Server {
 {{#addresses}}
 {{#variable}}
 
-  /// The address of [{{name}}], with its variables.
   static Uri {{name}}Uri({
 {{#variables}}
     {{{parameter}}},

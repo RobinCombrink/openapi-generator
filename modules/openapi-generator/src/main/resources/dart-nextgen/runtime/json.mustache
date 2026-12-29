@@ -12,7 +12,6 @@ typedef Decoder<T> = T Function(Object? json);
 
 const deepEquality = DeepCollectionEquality();
 
-/// JSON that does not fit the document, and where it does not.
 final class JsonMismatch implements FormatException {
   const JsonMismatch(this.problem, {this.type = '', this.path = ''});
 
@@ -283,7 +282,6 @@ var _attempts = 0;
 T unlisted<T>(T Function() unknown, String expected, Object? json, String type) =>
     _attempts == 0 ? unknown() : throw unexpected(expected, json, type: type);
 
-/// Decodes [json] as the only one of [members] that accepts it.
 T onlyMatch<T>(String type, Object? json, Map<String, Decoder<T>> members) {
   final matches = <String, T>{
     for (final MapEntry(key: name, value: decode) in members.entries)
@@ -302,7 +300,6 @@ T onlyMatch<T>(String type, Object? json, Map<String, Decoder<T>> members) {
   };
 }
 
-/// Combines the JSON of several views of one value.
 Map<String, Object?> mergeViews(
   String type,
   Iterable<Object?> views,

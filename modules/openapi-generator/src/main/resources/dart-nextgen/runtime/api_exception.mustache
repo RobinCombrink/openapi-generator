@@ -34,7 +34,6 @@ abstract interface class ApiExceptionWithBody<B>
   B get body;
 }
 
-/// A status the document does not describe.
 final class UndocumentedStatusException extends ApiException {
   const UndocumentedStatusException(super.rawResponse, this.body);
 
