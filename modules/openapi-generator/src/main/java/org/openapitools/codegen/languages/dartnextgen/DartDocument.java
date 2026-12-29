@@ -204,6 +204,10 @@ public final class DartDocument {
         return leftOut == null ? Set.of() : (Set<String>) leftOut;
     }
 
+    public boolean hasModels() {
+        return !modelsByKey.isEmpty();
+    }
+
     public List<String> getRawParts() {
         return rawParts.getAll();
     }

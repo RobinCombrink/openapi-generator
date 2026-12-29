@@ -47,6 +47,10 @@ public final class DartCredentials {
             return all;
         }
 
+        public boolean isRead() {
+            return !external && !signed;
+        }
+
         public String getKeyLiteral() {
             return DartSource.literal(key);
         }
@@ -148,6 +152,18 @@ public final class DartCredentials {
 
     public List<Scheme> getSchemes() {
         return declared.entrySet().stream().map(entry -> schemeOf(entry.getKey(), entry.getValue(), rawParts)).collect(Collectors.toList());
+    }
+
+    public boolean hasSchemes() {
+        return !declared.isEmpty();
+    }
+
+    public boolean hasBasic() {
+        return getSchemes().stream().anyMatch(Scheme::isBasic);
+    }
+
+    public boolean hasSigned() {
+        return getSchemes().stream().anyMatch(Scheme::isSigned);
     }
 
     private Scheme schemeOf(String key, SecurityScheme scheme, RawParts rawParts) {

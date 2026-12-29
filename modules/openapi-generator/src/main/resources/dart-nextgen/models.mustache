@@ -1,7 +1,8 @@
 {{>header}}
-// ignore_for_file: unused_import
+{{#document.hasModels}}
 import 'runtime/runtime.dart';
 
+{{/document.hasModels}}
 {{#document.models}}
 part '{{modelPackage}}/{{fileName}}.dart';
 {{/document.models}}
