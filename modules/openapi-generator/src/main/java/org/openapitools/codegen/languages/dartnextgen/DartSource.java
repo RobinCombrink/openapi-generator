@@ -65,6 +65,9 @@ public final class DartSource {
         if (value instanceof java.util.Date) {
             return ((java.util.Date) value).toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString();
         }
+        if (value instanceof byte[]) {
+            return java.util.Base64.getEncoder().encodeToString((byte[]) value);
+        }
         return value instanceof OffsetDateTime
                 ? DateTimeFormatter.ISO_OFFSET_DATE_TIME.format((OffsetDateTime) value)
                 : String.valueOf(value);

@@ -124,6 +124,18 @@ public class DartNextgenStatedValuesTest {
     }
 
     @Test
+    public void readsTheOneListedValueOfBytesAsItsBase64Text() {
+        // given
+        String[] document = documentOf("3.0.3", "Seal: {type: string, format: byte, enum: ['AQI=']}");
+
+        // when
+        DartModel seal = GeneratedPackage.from(document).model("Seal");
+
+        // then
+        assertThat(seal.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'AQI='");
+    }
+
+    @Test
     public void saysTheDefaultOfATypeOnlyTheAppKnows() {
         // given
         String[] document = documentOf("3.1.0",
