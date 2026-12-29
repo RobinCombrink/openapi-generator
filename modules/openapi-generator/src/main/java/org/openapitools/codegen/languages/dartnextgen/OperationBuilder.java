@@ -82,16 +82,69 @@ final class OperationBuilder {
         private final String note;
     }
 
+    @RequiredArgsConstructor
+    private static final class ReadAnswer {
+        private final DartType type;
+        private final boolean isStreamed;
+        private final boolean isJson;
+        private final List<DartOperation.Decoder> decoders;
+        private final DartOperation.Outcome outcome;
+        private final List<String> notes;
+
+        private String returnType() {
+            return isStreamed ? "ApiDownload" : "ApiCall<" + type.getSource() + ">";
+        }
+    }
+
+    @RequiredArgsConstructor
+    private static final class Failure {
+        private final DartOperation.Answer answer;
+        private final String decoder;
+
+        private DartOperation.Decoder decoded() {
+            return new DartOperation.Decoder(statusLiteral(answer.getStatus()),
+                    "(answer) => " + answer.getName() + "(answer.rawResponse, " + decoder + "(answer))");
+        }
+    }
+
+    private enum Place {
+        PATH("simple", Set.of("simple", "label", "matrix")),
+        QUERY("form", Set.of("form", "spaceDelimited", "pipeDelimited", "deepObject")),
+        HEADER("simple", Set.of("simple")),
+        COOKIE("form", Set.of("form")),
+        BODY(null, Set.of());
+
+        private final String defaultStyle;
+        private final Set<String> styles;
+
+        Place(String defaultStyle, Set<String> styles) {
+            this.defaultStyle = defaultStyle;
+            this.styles = styles;
+        }
+
+        private static Place of(Parameter parameter) {
+            return valueOf(parameter.getIn().toUpperCase(Locale.ROOT));
+        }
+
+        private String shown() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     @Builder
     private static final class Argument {
         private final String name;
         private final String declaration;
-        private final String place;
+        private final Place place;
         private final boolean required;
         private final String key;
         private final String expression;
         private final List<String> doc;
         private final DartType type;
+
+        private boolean isPositional() {
+            return place == Place.PATH || place == Place.BODY && required;
+        }
     }
 
     DartOperation build(Operations.Entry entry) {
@@ -117,26 +170,40 @@ final class OperationBuilder {
         forms.addAll(bodies.keySet());
         answers.values().forEach(offered -> forms.addAll(offered.keySet()));
 
-        List<DartOperation.Answer> failed = failuresOf(responses, id);
+        List<Failure> failures = failuresOf(responses, id);
+        boolean failsInBytes = failures.stream().anyMatch(failure -> failure.decoder.equals(BYTES_DECODER));
         List<DartOperation.Outcome> outcomes = new ArrayList<>();
         List<DartOperation.Method> methods = new ArrayList<>();
         List<DartModel.Entry> parameterLimits = limitsOf(operation, arguments);
         for (String form : forms) {
             String name = form.isEmpty() ? id : id + "As" + form;
-            DartOperation.Method.MethodBuilder method = DartOperation.Method.builder().name(name);
-            List<Argument> all = new ArrayList<>(arguments);
-            List<String> bodyNotes = describeBody(method, all, bodies.isEmpty() ? null : bodies.getOrDefault(form, bodies.get("")), body, entry);
-            method.example(exampleOf(all)).rows(rowsOf(all)).answers(answerRows(responses, id));
+            Argument sent = bodies.isEmpty() ? null : bodyArgument(bodies.getOrDefault(form, bodies.get("")), body, arguments, entry);
+            List<Argument> all = withBody(arguments, sent);
             Map<String, Variant> chosen = new LinkedHashMap<>();
             answers.forEach((status, offered) -> chosen.put(status, offered.getOrDefault(form, offered.get(""))));
-            List<String> notes = new ArrayList<>();
-            boolean failsInBytes = failed.stream().anyMatch(failure -> failureDecoders.get(failure).equals(BYTES_DECODER));
-            describeAnswer(method, name, chosen, outcomes, notes, id, failsInBytes);
+            ReadAnswer answer = readAnswer(name, chosen, id);
+            if (answer.outcome != null) {
+                outcomes.add(answer.outcome);
+            }
+            DartOperation.Method.MethodBuilder method = DartOperation.Method.builder()
+                    .name(name)
+                    .example(exampleOf(all))
+                    .rows(rowsOf(all))
+                    .answers(answerRows(responses, id))
+                    .positional(positional(all))
+                    .named(named(all))
+                    .body(sent == null ? null : sent.expression)
+                    .download(answer.isStreamed)
+                    .answeredInJson(answer.isJson && !failsInBytes)
+                    .answerType(answer.type.getSource())
+                    .returnType(answer.returnType())
+                    .successes(answer.decoders)
+                    .failures(failures.stream().map(Failure::decoded).collect(Collectors.toList()));
             describeRequest(method, arguments, entry, chosen, responses);
-            describe(method, entry, arguments, responses, notes, bodyNotes);
-            method.failures(failed.stream().map(this::failureDecoder).collect(Collectors.toList()));
+            describe(method, entry, arguments, responses, answer.notes, sent == null ? describedAs(body) : sent.doc);
             methods.add(method.build());
         }
+        List<DartOperation.Answer> failed = failures.stream().map(failure -> failure.answer).collect(Collectors.toList());
         return DartOperation.builder()
                 .id(id)
                 .key(operation.getOperationId())
@@ -224,36 +291,25 @@ final class OperationBuilder {
         }
     }
 
-    private void describeAnswer(DartOperation.Method.MethodBuilder method, String name, Map<String, Variant> chosen,
-                                List<DartOperation.Outcome> outcomes, List<String> notes, String id, boolean failsInBytes) {
+    private ReadAnswer readAnswer(String name, Map<String, Variant> chosen, String id) {
         Map<String, ReadBody> bodies = new LinkedHashMap<>();
         chosen.forEach((status, variant) -> bodies.put(status, variant == null ? null : read(variant, id + " " + status + " answer")));
-        List<ReadBody> present = bodies.values().stream().filter(body -> body != null).collect(Collectors.toList());
-        present.stream().map(body -> body.note).filter(note -> note != null).distinct().forEach(notes::add);
-        boolean answersInBytes = failsInBytes || present.stream().anyMatch(body -> body.decoder.equals(BYTES_DECODER));
-        method.answeredInJson(!answersInBytes && present.stream().anyMatch(body -> body.isJson));
+        List<ReadBody> present = bodies.values().stream().filter(Objects::nonNull).collect(Collectors.toList());
+        List<String> notes = present.stream().map(body -> body.note).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        boolean isJson = present.stream().noneMatch(body -> body.decoder.equals(BYTES_DECODER)) && present.stream().anyMatch(body -> body.isJson);
         if (present.isEmpty()) {
-            method.returnType("ApiCall<void>").answerType("void").successes(List.of(new DartOperation.Decoder("'2XX'", "noBody")));
-            return;
+            return new ReadAnswer(DartType.named("void"), false, isJson, List.of(new DartOperation.Decoder("'2XX'", "noBody")), null, notes);
         }
         Set<DartType> types = present.stream().map(body -> body.type).collect(Collectors.toSet());
         long empty = bodies.values().stream().filter(body -> body == null).count();
         DartType only = present.get(0).type;
         if (types.size() == 1 && empty == 0) {
-            boolean isStreamed = present.stream().allMatch(body -> body.isStreamed);
-            method.download(isStreamed)
-                    .answerType(only.getSource())
-                    .returnType(isStreamed ? "ApiDownload" : "ApiCall<" + only.getSource() + ">")
-                    .successes(decodersOf(bodies));
-            return;
+            return new ReadAnswer(only, present.stream().allMatch(body -> body.isStreamed), isJson, decodersOf(bodies), null, notes);
         }
         if (types.size() == 1 && empty == 1 && !only.isNullable()) {
             String emptyStatus = bodies.entrySet().stream().filter(body -> body.getValue() == null).findFirst().orElseThrow().getKey();
             notes.add("Gives `null` where the answer is `" + emptyStatus + "`.");
-            method.answerType(only.getSource() + "?")
-                    .returnType("ApiCall<" + only.getSource() + "?>")
-                    .successes(decodersOf(bodies));
-            return;
+            return new ReadAnswer(DartType.nullable(only), false, isJson, decodersOf(bodies), null, notes);
         }
         String base = names.className(name + "_success");
         List<DartOperation.Answer> answers = new ArrayList<>();
@@ -266,8 +322,7 @@ final class OperationBuilder {
                     ? "(_) => const " + answer + "()"
                     : "(answer) => " + answer + "(" + body.decoder + "(answer))"));
         });
-        outcomes.add(outcomeOf(base, answers));
-        method.answerType(base).returnType("ApiCall<" + base + ">").successes(decoders);
+        return new ReadAnswer(DartType.named(base), false, isJson, decoders, outcomeOf(base, answers), notes);
     }
 
     private static List<DartOperation.Decoder> decodersOf(Map<String, ReadBody> bodies) {
@@ -287,10 +342,8 @@ final class OperationBuilder {
         return DartSource.literal(status.equals("default") ? status : status.toUpperCase(Locale.ROOT));
     }
 
-    private final Map<DartOperation.Answer, String> failureDecoders = new LinkedHashMap<>();
-
-    private List<DartOperation.Answer> failuresOf(Map<String, ApiResponse> responses, String id) {
-        List<DartOperation.Answer> failures = new ArrayList<>();
+    private List<Failure> failuresOf(Map<String, ApiResponse> responses, String id) {
+        List<Failure> failures = new ArrayList<>();
         responses.forEach((status, response) -> {
             if (Statuses.isSuccess(status) || Statuses.isInformation(status)) {
                 return;
@@ -308,17 +361,11 @@ final class OperationBuilder {
             if (body != null) {
                 notes.add(body.note);
             }
-            DartOperation.Answer failure = new DartOperation.Answer(names.className(id + "_" + Statuses.nameOf(status)), status,
+            DartOperation.Answer answer = new DartOperation.Answer(names.className(id + "_" + Statuses.nameOf(status)), status,
                     body == null ? RECEIVED_BODY : body.type, DartSource.paragraphs(notes));
-            failures.add(failure);
-            failureDecoders.put(failure, body == null ? "receivedBody" : body.decoder);
+            failures.add(new Failure(answer, body == null ? "receivedBody" : body.decoder));
         });
         return failures;
-    }
-
-    private DartOperation.Decoder failureDecoder(DartOperation.Answer failure) {
-        return new DartOperation.Decoder(statusLiteral(failure.getStatus()),
-                "(answer) => " + failure.getName() + "(answer.rawResponse, " + failureDecoders.get(failure) + "(answer))");
     }
 
     private static List<String> given(List<String> notes) {
@@ -330,52 +377,58 @@ final class OperationBuilder {
         return isRaw ? subject + " is the JSON as it stands, since " + ModelBuilder.reasonOf(schemas.resolved(schema)) + "." : null;
     }
 
-    private List<String> describeBody(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Variant variant, RequestBody body,
-                                      Operations.Entry entry) {
-        List<String> notes = new ArrayList<>();
-        notes.add(body == null ? null : body.getDescription());
-        List<String> positional = arguments.stream().filter(argument -> argument.place.equals("path"))
-                .map(argument -> argument.declaration).collect(Collectors.toList());
-        List<Argument> unordered = arguments.stream().filter(argument -> !argument.place.equals("path")).collect(Collectors.toList());
+    private static List<String> describedAs(RequestBody body) {
+        return body == null || body.getDescription() == null ? List.of() : given(List.of(body.getDescription()));
+    }
+
+    private Argument bodyArgument(Variant variant, RequestBody body, List<Argument> others, Operations.Entry entry) {
+        List<String> notes = new ArrayList<>(describedAs(body));
+        String location = entry.getOperation().getOperationId() + " body";
+        String name = others.stream().anyMatch(argument -> argument.name.equals("body")) ? "body_" : "body";
+        MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
+        DartType type = sentType(format, variant, location, notes);
+        if (format == MediaTypes.Format.MULTIPART) {
+            List<String> unsent = headersNotSent(variant);
+            unsent.forEach(note -> unsentHeaders.add(location + ": " + note));
+            notes.addAll(unsent);
+        }
+        boolean isRequired = Boolean.TRUE.equals(body.getRequired());
+        return Argument.builder()
+                .name(name)
+                .place(Place.BODY)
+                .required(isRequired)
+                .declaration((isRequired ? type : DartType.nullable(type)).getSource() + " " + name)
+                .expression(isRequired
+                        ? sent(format, variant, type, name)
+                        : "switch (" + name + ") { null => null, final sent => " + sent(format, variant, type.getNonNull(), "sent") + " }")
+                .type(type)
+                .doc(given(notes))
+                .build();
+    }
+
+    private List<Argument> withBody(List<Argument> arguments, Argument body) {
+        if (body == null) {
+            return arguments;
+        }
+        List<Argument> all = new ArrayList<>(arguments);
+        all.add(options.isPrependFormOrBodyParameters() ? 0 : all.size(), body);
+        return all;
+    }
+
+    private static List<String> positional(List<Argument> arguments) {
+        return arguments.stream().filter(Argument::isPositional).map(argument -> argument.declaration).collect(Collectors.toList());
+    }
+
+    private List<String> named(List<Argument> arguments) {
+        List<Argument> unordered = arguments.stream().filter(argument -> !argument.isPositional()).collect(Collectors.toList());
         List<Argument> ordered = options.isSortParamsByRequiredFlag() ? requiredFirst(unordered) : unordered;
         List<String> named = ordered.stream().map(argument -> argument.declaration).collect(Collectors.toList());
-        if (variant != null) {
-            String location = entry.getOperation().getOperationId() + " body";
-            String name = arguments.stream().anyMatch(argument -> argument.name.equals("body")) ? "body_" : "body";
-            MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
-            DartType type = sentType(format, variant, location, notes);
-            if (format == MediaTypes.Format.MULTIPART) {
-                List<String> unsent = headersNotSent(variant);
-                unsent.forEach(note -> unsentHeaders.add(location + ": " + note));
-                notes.addAll(unsent);
-            }
-            boolean isRequired = Boolean.TRUE.equals(body.getRequired());
-            boolean isFirst = options.isPrependFormOrBodyParameters();
-            String present = sent(format, variant, isRequired ? type : type.getNonNull(), isRequired ? name : "sent");
-            if (isRequired) {
-                positional.add(isFirst ? 0 : positional.size(), type.getSource() + " " + name);
-                method.body(present);
-            } else {
-                int afterRequired = options.isSortParamsByRequiredFlag()
-                        ? (int) ordered.stream().filter(argument -> argument.required).count()
-                        : 0;
-                named.add(isFirst ? afterRequired : named.size(), DartType.nullable(type).getSource() + " " + name);
-                method.body("switch (" + name + ") { null => null, final sent => " + present + " }");
-            }
-            arguments.add(isFirst ? 0 : arguments.size(), Argument.builder().name(name).place(isRequired ? "path" : "body").required(isRequired).type(type)
-                    .doc(given(notes)).build());
-        }
         named.add("Future<void>? " + ABORT_TRIGGER);
-        method.positional(positional).named(named);
-        return given(notes);
+        return named;
     }
 
     private static List<Argument> requiredFirst(List<Argument> arguments) {
         return arguments.stream().sorted(Comparator.comparing(argument -> !argument.required)).collect(Collectors.toList());
-    }
-
-    private static boolean isInPath(Argument argument) {
-        return argument.place.equals("path") && argument.key != null;
     }
 
     private String exampleOf(List<Argument> arguments) {
@@ -384,11 +437,11 @@ final class OperationBuilder {
             if (!argument.required) {
                 continue;
             }
-            String value = isInPath(argument) ? examples.withAValue(argument.type) : examples.of(argument.type);
+            String value = argument.place == Place.PATH ?examples.withAValue(argument.type) : examples.of(argument.type);
             if (value == null) {
                 return null;
             }
-            values.add(argument.place.equals("path") ? value : argument.name + ": " + value);
+            values.add(argument.isPositional() ? value : argument.name + ": " + value);
         }
         return String.join(", ", values);
     }
@@ -542,7 +595,7 @@ final class OperationBuilder {
 
     private void describeRequest(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Operations.Entry entry,
                                  Map<String, Variant> chosen, Map<String, ApiResponse> responses) {
-        Map<String, String> pathValues = arguments.stream().filter(argument -> argument.place.equals("path"))
+        Map<String, String> pathValues = arguments.stream().filter(argument -> argument.place == Place.PATH)
                 .collect(Collectors.toMap(argument -> argument.key, argument -> argument.expression));
         Set<String> accepted = new LinkedHashSet<>();
         chosen.values().stream().filter(variant -> variant != null).forEach(variant -> accepted.add(variant.mediaType));
@@ -557,9 +610,9 @@ final class OperationBuilder {
                 .httpMethod(DartSource.literal(entry.getMethod()))
                 .path(pathSource(entry.getPath(), pathValues))
                 .server(own == null ? null : DartSource.literal(DartServers.filled(own)))
-                .query(expressions(arguments, "query"))
-                .headers(expressions(arguments, "header"))
-                .cookies(expressions(arguments, "cookie"))
+                .query(expressions(arguments, Place.QUERY))
+                .headers(expressions(arguments, Place.HEADER))
+                .cookies(expressions(arguments, Place.COOKIE))
                 .accept(accepted.isEmpty() ? null : DartSource.literal(String.join(", ", accepted)));
     }
 
@@ -571,8 +624,8 @@ final class OperationBuilder {
         return isOwn ? own.get(0) : null;
     }
 
-    private static List<String> expressions(List<Argument> arguments, String place) {
-        return arguments.stream().filter(argument -> argument.place.equals(place))
+    private static List<String> expressions(List<Argument> arguments, Place place) {
+        return arguments.stream().filter(argument -> argument.place == place)
                 .map(argument -> argument.expression).collect(Collectors.toList());
     }
 
@@ -608,7 +661,7 @@ final class OperationBuilder {
         return parametersOf(operation).stream()
                 .filter(parameter -> parameter.getSchema() != null)
                 .flatMap(parameter -> arguments.stream()
-                        .filter(argument -> argument.place.equals(parameter.getIn()) && argument.key.equals(parameter.getName()))
+                        .filter(argument -> argument.place == Place.of(parameter) && argument.key.equals(parameter.getName()))
                         .flatMap(argument -> limits.of(argument.name, parameter.getSchema()).stream()))
                 .collect(Collectors.toList());
     }
@@ -651,9 +704,9 @@ final class OperationBuilder {
     }
 
     private Argument argumentOf(Parameter parameter, String name, String id) {
-        String place = parameter.getIn();
-        String location = id + " " + place + " parameter " + parameter.getName();
-        String style = parameter.getStyle() == null ? defaultStyle(place) : parameter.getStyle().toString();
+        Place place = Place.of(parameter);
+        String location = id + " " + place.shown() + " parameter " + parameter.getName();
+        String style = parameter.getStyle() == null ? place.defaultStyle : parameter.getStyle().toString();
         List<String> notes = new ArrayList<>();
         notes.add(parameter.getDescription());
         boolean isJson = parameter.getContent() != null && !parameter.getContent().isEmpty();
@@ -669,13 +722,13 @@ final class OperationBuilder {
         if (schema != null && schemas.resolved(schema).getDefault() != null) {
             notes.add("The server assumes `" + DartSource.textOf(schemas.resolved(schema).getDefault()) + "` where this is left out.");
         }
-        if (place.equals("query") && Boolean.TRUE.equals(parameter.getAllowReserved())) {
+        if (place == Place.QUERY && Boolean.TRUE.equals(parameter.getAllowReserved())) {
             notes.add("`&` and `#` in it change the address unless the app escapes them.");
         }
-        if (place.equals("cookie")) {
+        if (place == Place.COOKIE) {
             notes.add("A browser ignores a cookie set by code.");
         }
-        boolean isRequired = Boolean.TRUE.equals(parameter.getRequired()) || place.equals("path");
+        boolean isRequired = Boolean.TRUE.equals(parameter.getRequired()) || place == Place.PATH;
         DartType declared = isRequired ? type : DartType.nullable(type);
         String deprecated = Boolean.TRUE.equals(parameter.getDeprecated()) ? DartField.DEPRECATED + " " : "";
         return Argument.builder()
@@ -683,8 +736,8 @@ final class OperationBuilder {
                 .key(parameter.getName())
                 .place(place)
                 .required(isRequired)
-                .declaration(deprecated + (isRequired && !place.equals("path") ? "required " : "") + declared.getSource() + " " + name)
-                .expression(written(parameter, place, reason == null ? style : defaultStyle(place), declared.encode(name), isJson && reason == null, reason != null))
+                .declaration(deprecated + (isRequired && place != Place.PATH ?"required " : "") + declared.getSource() + " " + name)
+                .expression(written(parameter, place, reason == null ? style : place.defaultStyle, declared.encode(name), isJson && reason == null, reason != null))
                 .type(type)
                 .doc(given(notes))
                 .build();
@@ -695,36 +748,27 @@ final class OperationBuilder {
         return MediaTypes.isJson(mediaType) ? null : "`" + mediaType + "` is not written in a parameter";
     }
 
-    private static String defaultStyle(String place) {
-        return place.equals("query") || place.equals("cookie") ? "form" : "simple";
-    }
-
-    private static String written(Parameter parameter, String place, String style, String value, boolean isJson, boolean isRaw) {
+    private static String written(Parameter parameter, Place place, String style, String value, boolean isJson, boolean isRaw) {
         String literal = DartSource.literal(parameter.getName());
         String sent = isJson ? "jsonText(" + value + ")" : value;
         Boolean explode = isJson || isRaw ? null : parameter.getExplode();
         switch (place) {
-            case "path":
+            case PATH:
                 return "pathParameter(" + literal + ", " + sent
                         + (style.equals("simple") ? "" : ", style: ParameterStyle." + style)
                         + (Boolean.TRUE.equals(explode) ? ", explode: true" : "") + ")";
-            case "header":
+            case HEADER:
                 return "...headerParameter(" + literal + ", " + sent + (Boolean.TRUE.equals(explode) ? ", explode: true" : "") + ")";
-            case "cookie":
+            case COOKIE:
                 return "...cookieParameter(" + literal + ", " + sent + (Boolean.FALSE.equals(explode) ? ", explode: false" : "") + ")";
             default:
                 return "...queryParameter(" + literal + ", " + sent + styleArguments(style, explode, parameter.getAllowReserved()) + ")";
         }
     }
 
-    private String rawReason(Schema<?> schema, String place, String style, Boolean explode) {
-        boolean isAllowed = Map.of(
-                "path", Set.of("simple", "label", "matrix"),
-                "header", Set.of("simple"),
-                "query", Set.of("form", "spaceDelimited", "pipeDelimited", "deepObject"),
-                "cookie", Set.of("form")).getOrDefault(place, Set.of()).contains(style);
-        if (!isAllowed) {
-            return "the specification does not define the style `" + style + "` in the " + place;
+    private String rawReason(Schema<?> schema, Place place, String style, Boolean explode) {
+        if (!place.styles.contains(style)) {
+            return "the specification does not define the style `" + style + "` in the " + place.shown();
         }
         if (schema == null) {
             return null;
@@ -737,7 +781,7 @@ final class OperationBuilder {
         if (style.equals("deepObject") && !isStructured) {
             return "the specification does not define `deepObject` for a single value";
         }
-        boolean hasRoomForBrackets = place.equals("query") && (style.equals("deepObject") || style.equals("form") && !Boolean.FALSE.equals(explode));
+        boolean hasRoomForBrackets = place == Place.QUERY && (style.equals("deepObject") || style.equals("form") && !Boolean.FALSE.equals(explode));
         return !hasRoomForBrackets && isNested(schema)
                 ? "the specification does not define how a list or an object inside another is written here"
                 : null;
