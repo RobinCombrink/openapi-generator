@@ -566,7 +566,7 @@ final class OperationBuilder {
         }
         boolean isRequired = Boolean.TRUE.equals(parameter.getRequired()) || place.equals("path");
         DartType declared = isRequired ? type : DartType.nullable(type);
-        String deprecated = Boolean.TRUE.equals(parameter.getDeprecated()) ? "@Deprecated('The API marks this as deprecated.') " : "";
+        String deprecated = Boolean.TRUE.equals(parameter.getDeprecated()) ? DartField.DEPRECATED + " " : "";
         return Argument.builder()
                 .name(name)
                 .key(parameter.getName())

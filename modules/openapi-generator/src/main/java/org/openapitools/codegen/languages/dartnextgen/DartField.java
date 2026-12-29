@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 @Builder(toBuilder = true)
 public final class DartField {
 
+    static final String DEPRECATED = "@Deprecated('The API marks this as deprecated.')";
+
     private final String name;
     private final String key;
     private final DartType type;
@@ -59,6 +61,14 @@ public final class DartField {
         return required && !keepingOthers;
     }
 
+    private String requiredOrDeprecated() {
+        return isRequiredParameter() ? "required " : deprecation();
+    }
+
+    private String deprecation() {
+        return deprecated ? DEPRECATED + " " : "";
+    }
+
     private String parameterDefault() {
         if (optional) {
             return " = const Absent()";
@@ -67,15 +77,15 @@ public final class DartField {
     }
 
     public String getParameter() {
-        return (isRequiredParameter() ? "required " : "") + storedSource() + " " + name + parameterDefault();
+        return requiredOrDeprecated() + storedSource() + " " + name + parameterDefault();
     }
 
     public String getFormal() {
-        String required = isRequiredParameter() ? "required " : "";
+        String required = requiredOrDeprecated();
         if (inherited) {
             return required + "super." + name;
         }
-        return hasDefault() ? storedSource() + " " + name : required + "this." + name + parameterDefault();
+        return hasDefault() ? required + storedSource() + " " + name : required + "this." + name + parameterDefault();
     }
 
     public String getInitializer() {
@@ -142,9 +152,9 @@ public final class DartField {
 
     public String getCopyParameter() {
         if (isCopiedAsOptional()) {
-            return "Optional<" + DartType.nullable(type).getSource() + "> " + name + " = const Absent()";
+            return deprecation() + "Optional<" + DartType.nullable(type).getSource() + "> " + name + " = const Absent()";
         }
-        return (optional ? storedSource() : type.getSource()) + "? " + name;
+        return deprecation() + (optional ? storedSource() : type.getSource()) + "? " + name;
     }
 
     public String getCopyArgument() {
