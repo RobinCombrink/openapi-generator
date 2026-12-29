@@ -13,10 +13,13 @@ import '{{{.}}}';
 void main() {
 {{#example}}
   test('{{name}} is written as JSON{{#exampleCertain}} and read back{{/exampleCertain}}', () {
+    // given
     final value = {{{example}}};
 
+    // when
     final json = {{#holdingFiles}}value.toJson(){{/holdingFiles}}{{^holdingFiles}}jsonDecode(jsonEncode(value.toJson())){{/holdingFiles}};
 
+    // then
 {{#exampleCertain}}
     expect({{name}}.fromJson(json), value);
 {{/exampleCertain}}

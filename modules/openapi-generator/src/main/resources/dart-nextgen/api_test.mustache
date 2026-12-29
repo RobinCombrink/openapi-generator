@@ -45,11 +45,11 @@ void main() {
 {{#exampled}}
 
   test('{{name}} sends {{shownMethod}} and throws what the service answers', () async {
-    await expectLater(
-      api.{{name}}({{{example}}}),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.{{name}}({{{example}}});
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['{{shownMethod}}']);
   });
 {{/exampled}}
