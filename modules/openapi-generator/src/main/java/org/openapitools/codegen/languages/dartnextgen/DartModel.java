@@ -132,6 +132,7 @@ public final class DartModel {
     private final boolean constructed;
     private final boolean overridingCopy;
     private final boolean overridingJson;
+    private final boolean writtenAsObject;
     private final List<DartField> copied;
 
     private final String requestName;
@@ -153,6 +154,14 @@ public final class DartModel {
     private String example;
     @Setter(AccessLevel.PACKAGE)
     private boolean exampleCertain;
+
+    public String getJsonType() {
+        return writtenAsObject ? "Map<String, Object?>" : "Object?";
+    }
+
+    public String getUnknownJson() {
+        return writtenAsObject ? "mapOf(decodeJson)(json)" : "json";
+    }
 
     public String getDeclaration() {
         String parent = superclass == null ? "" : " extends " + superclass;

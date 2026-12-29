@@ -97,4 +97,18 @@ public class DartNextgenAllOfTest {
         assertThat(generated.getFiles()).containsKeys("lib/src/model/bed_oak_wide.dart", "lib/src/model/bed_oak_long.dart",
                 "lib/src/model/bed_pine_wide.dart", "lib/src/model/bed_pine_long.dart");
     }
+
+    @Test
+    public void writesAChoiceThatIsAlsoAnObjectAsTheObjectIsWritten() {
+        // given
+        String bed = "Bed: {allOf: [{$ref: '#/components/schemas/Oak'}, "
+                + "{oneOf: [{$ref: '#/components/schemas/Pine'}, {$ref: '#/components/schemas/Wide'}]}]}";
+        String wide = "Wide: {type: object, required: [width], properties: {width: {type: integer}}}";
+
+        // when
+        String choice = generatedOf(bed, OAK, PINE, wide).getFiles().get("lib/src/model/bed.dart");
+
+        // then
+        assertThat(choice).contains("sealed class Bed implements Oak {").contains("  Map<String, Object?> toJson();");
+    }
 }

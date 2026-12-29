@@ -978,6 +978,7 @@ final class ModelBuilder {
                 .memberClasses(selection.getMembers().stream().map(this::memberName).collect(Collectors.toList()))
                 .expected(membersByType.keySet().stream().map(ModelBuilder::wordFor).collect(Collectors.joining(" or ")))
                 .overridingJson(!supertypesOf(key).isEmpty())
+                .writtenAsObject(supertypesOf(key).stream().anyMatch(other -> kindOf(other).isObjectClass()))
                 .limits(limitsOf(key, plainFieldsOf(key)));
         if (isConvertible(key)) {
             model.requestName(names.modelName(requestKeyOf(key)))
