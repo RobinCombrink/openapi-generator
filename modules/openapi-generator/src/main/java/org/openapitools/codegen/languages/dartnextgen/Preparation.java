@@ -242,7 +242,7 @@ final class Preparation {
             mergePart(part, merged, own);
         }
         if (schema.getProperties() != null) {
-            own.putAll(schema.getProperties());
+            schema.getProperties().forEach((name, property) -> Schemas.declare((Map) own, name, property));
         }
         merged.setProperties(own.isEmpty() ? null : own);
         if (merged.getAllOf().isEmpty()) {
@@ -277,7 +277,7 @@ final class Preparation {
         Schema<?> inline = mergeParts(part);
         Schemas.parts(inline).forEach(inner -> merged.getAllOf().add(inner));
         if (inline.getProperties() != null) {
-            own.putAll((Map) inline.getProperties());
+            inline.getProperties().forEach((name, property) -> Schemas.declare((Map) own, name, property));
         }
         takeRules(inline, merged);
     }

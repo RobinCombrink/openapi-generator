@@ -436,7 +436,7 @@ final class Schemas {
         return properties;
     }
 
-    private static void declare(Map<String, Schema<?>> properties, String name, Schema<?> schema) {
+    static void declare(Map<String, Schema<?>> properties, String name, Schema<?> schema) {
         if (!properties.containsKey(name) || !saysNothing(schema)) {
             properties.put(name, schema);
         }
