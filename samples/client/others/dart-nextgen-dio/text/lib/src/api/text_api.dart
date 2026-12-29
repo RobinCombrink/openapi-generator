@@ -58,6 +58,21 @@ interface class TextApi {
     ),
   );
 
+  ApiCall<String> getMotto({
+    Future<void>? abortTrigger,
+  }) => _client.send(
+    () => ApiRequest(
+      'GET',
+      '/motto',
+      accept: 'application/json',
+      credentials: [],
+      successes: {
+        '2XX': jsonBody(decodeString),
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
   ApiCall<String> getName({
     Future<void>? abortTrigger,
   }) => _client.send(

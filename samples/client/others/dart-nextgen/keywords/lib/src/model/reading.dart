@@ -85,7 +85,6 @@ final class Reading {
   String toString() => 'Reading(value: $value, note: $note, point: $point, partial: $partial, picture: $picture, shares: $shares, sizes: $sizes)';
 }
 
-/// What the document allows in a [Reading].
 abstract final class ReadingLimits {
   static const point = ItemLimits(minItems: 2);
   static const partial = ItemLimits(minItems: 1);

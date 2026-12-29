@@ -4,6 +4,7 @@ Field | Type | Description
 --- | --- | ---
 `name` | `String` | 
 `email` | `String?` | Optional.
+`site` | `String?` | Optional.
 `tags` | `List<String>?` | Optional.
 `address` | `Address?` | Optional.
 

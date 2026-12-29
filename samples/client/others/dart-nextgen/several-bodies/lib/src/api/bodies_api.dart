@@ -114,7 +114,6 @@ interface class BodiesApi {
   );
 }
 
-/// How `createReport` can succeed.
 sealed class CreateReportSuccess {}
 
 /// Status `200`.
@@ -131,7 +130,6 @@ final class CreateReportAccepted implements CreateReportSuccess {
   final Queued body;
 }
 
-/// How `createReport` can fail.
 sealed class CreateReportException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const CreateReportException(super.rawResponse, this.body);
@@ -145,7 +143,6 @@ final class CreateReportConflict extends CreateReportException {
   const CreateReportConflict(super.rawResponse, super.body);
 }
 
-/// How `getCommit` can fail.
 sealed class GetCommitException extends DocumentedApiException
     implements ApiExceptionWithBody<Queued> {
   const GetCommitException(super.rawResponse, this.body);

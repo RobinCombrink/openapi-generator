@@ -87,7 +87,6 @@ interface class BedsApi {
   );
 }
 
-/// How `deleteBed` can fail.
 sealed class DeleteBedException extends DocumentedApiException
     implements ApiExceptionWithBody<Fault> {
   const DeleteBedException(super.rawResponse, this.body);
@@ -106,7 +105,6 @@ final class DeleteBedConflict extends DeleteBedException {
   const DeleteBedConflict(super.rawResponse, super.body);
 }
 
-/// How `getBed` can fail.
 sealed class GetBedException extends DocumentedApiException {
   const GetBedException(super.rawResponse);
 }
@@ -129,7 +127,6 @@ final class GetBedGone extends GetBedException
   final ReceivedBody body;
 }
 
-/// How `getLatest` can fail.
 sealed class GetLatestException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const GetLatestException(super.rawResponse, this.body);
@@ -145,7 +142,6 @@ final class GetLatestSeeOther extends GetLatestException {
   const GetLatestSeeOther(super.rawResponse, super.body);
 }
 
-/// How `rentBed` can fail.
 sealed class RentBedException extends DocumentedApiException {
   const RentBedException(super.rawResponse);
 }

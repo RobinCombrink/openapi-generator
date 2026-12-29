@@ -5,6 +5,7 @@ Method | Request | Description
 [`addAny`](#addany) | `POST /any` | 
 [`addUser`](#adduser) | `POST /scim` | 
 [`getFeed`](#getfeed) | `GET /feed` | 
+[`getMotto`](#getmotto) | `GET /motto` | 
 [`getName`](#getname) | `GET /name` | 
 [`putName`](#putname) | `PUT /name` | 
 
@@ -47,6 +48,16 @@ This is the XML as text, since classes are not read from XML.
 Status | Body | Description
 --- | --- | ---
 200 | `String` | The feed
+
+## getMotto
+
+```dart
+ApiCall<String> getMotto({Future<void>? abortTrigger})
+```
+
+Status | Body | Description
+--- | --- | ---
+200 | `String` | The motto
 
 ## getName
 

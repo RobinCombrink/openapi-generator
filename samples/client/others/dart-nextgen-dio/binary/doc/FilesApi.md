@@ -5,6 +5,7 @@ Method | Request | Description
 [`getEvents`](#getevents) | `GET /events` | 
 [`getOld`](#getold) | `GET /old` | 
 [`getReport`](#getreport) | `GET /report` | 
+[`getScan`](#getscan) | `GET /scan` | 
 [`putImage`](#putimage) | `PUT /image` | 
 [`putPicture`](#putpicture) | `PUT /picture` | 
 
@@ -40,6 +41,17 @@ Status | Body | Description
 --- | --- | ---
 200 | `Uint8List` | The report
 404 | `Fault` | No report
+
+## getScan
+
+```dart
+ApiCall<GetScanSuccess> getScan({Future<void>? abortTrigger})
+```
+
+Status | Body | Description
+--- | --- | ---
+200 | `Fault` | The scan is not ready
+206 | `Uint8List` | The scan
 
 ## putImage
 

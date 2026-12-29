@@ -9,6 +9,7 @@ interface class PhotosApi {
 
   final ApiClient _client;
 
+  /// The body: The part `caption` is sent without `X-Language`, since RFC 7578 allows no such header in a form.
   ApiCall<void> addPhoto(AddPhotoRequest body, {
     Future<void>? abortTrigger,
   }) => _client.send(
@@ -29,7 +30,6 @@ interface class PhotosApi {
   );
 }
 
-/// How `addPhoto` can fail.
 sealed class AddPhotoException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const AddPhotoException(super.rawResponse, this.body);

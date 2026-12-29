@@ -525,7 +525,6 @@ interface class FakeApi extends AnonymousFakeApi {
   );
 }
 
-/// How `testEndpointParameters` can fail.
 sealed class TestEndpointParametersException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const TestEndpointParametersException(super.rawResponse, this.body);
@@ -544,7 +543,6 @@ final class TestEndpointParametersNotFound extends TestEndpointParametersExcepti
   const TestEndpointParametersNotFound(super.rawResponse, super.body);
 }
 
-/// How `testEnumParameters` can fail.
 sealed class TestEnumParametersException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const TestEnumParametersException(super.rawResponse, this.body);
@@ -563,7 +561,6 @@ final class TestEnumParametersNotFound extends TestEnumParametersException {
   const TestEnumParametersNotFound(super.rawResponse, super.body);
 }
 
-/// How `testGroupParameters` can fail.
 sealed class TestGroupParametersException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const TestGroupParametersException(super.rawResponse, this.body);

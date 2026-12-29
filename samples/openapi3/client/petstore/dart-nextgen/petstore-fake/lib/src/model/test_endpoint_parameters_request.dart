@@ -157,7 +157,6 @@ final class TestEndpointParametersRequest {
   String toString() => 'TestEndpointParametersRequest(integer: $integer, int32: $int32, int64: $int64, number: $number, float: $float, double_: $double_, string: $string, patternWithoutDelimiter: $patternWithoutDelimiter, byte: $byte, binary: $binary, date: $date, dateTime: $dateTime, password: $password, callback: $callback)';
 }
 
-/// What the document allows in a [TestEndpointParametersRequest].
 abstract final class TestEndpointParametersRequestLimits {
   static const integer = NumberLimits(minimum: 10, maximum: 100);
   static const int32 = NumberLimits(minimum: 20, maximum: 200);

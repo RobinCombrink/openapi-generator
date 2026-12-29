@@ -66,6 +66,8 @@ interface class AnonymousRawApi {
   );
 
   /// This is the bytes as they arrive, since `multipart/mixed` is not read.
+  ///
+  /// The body: This is an `UploadFile` sent as given, since `multipart/mixed` is not written.
   ApiDownload sendMixed(UploadFile body, {
     Future<void>? abortTrigger,
   }) => _client.download(
@@ -82,7 +84,45 @@ interface class AnonymousRawApi {
     ),
   );
 
+  ApiCall<void> sendParts(SendPartsRequest body, {
+    Future<void>? abortTrigger,
+  }) => _client.send(
+    () => ApiRequest(
+      'POST',
+      '/parts',
+      body: MultipartBody(formParts(body.toJson(), contentTypes: const {'name': 'text/plain', 'leaf': 'application/xml', 'leaves': 'text/plain', 'sheet': 'application/yaml'})),
+      credentials: [],
+      isAnsweredInJson: false,
+      successes: {
+        '2XX': noBody,
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
+  /// This is the text as it arrives, since classes are not read from `text/plain`.
+  ///
+  /// The body: This is a `String` sent as given, since classes are not written as `text/plain`.
+  ApiCall<String> sendText(String body, {
+    Future<void>? abortTrigger,
+  }) => _client.send(
+    () => ApiRequest(
+      'POST',
+      '/text',
+      accept: 'text/plain',
+      body: TextBody(body, 'text/plain; charset=utf-8'),
+      credentials: [],
+      isAnsweredInJson: false,
+      successes: {
+        '2XX': textBody,
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
   /// This is the XML as text, since classes are not read from XML.
+  ///
+  /// The body: This is a `String` sent as given, since classes are not written as XML.
   ApiCall<String> sendXml(String body, {
     Future<void>? abortTrigger,
   }) => _client.send(
@@ -95,6 +135,25 @@ interface class AnonymousRawApi {
       isAnsweredInJson: false,
       successes: {
         '2XX': textBody,
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
+  /// This is the bytes as they arrive, since `application/yaml` is not read.
+  ///
+  /// The body: This is an `UploadFile` sent as given, since `application/yaml` is not written.
+  ApiDownload sendYaml(UploadFile body, {
+    Future<void>? abortTrigger,
+  }) => _client.download(
+    () => ApiRequest(
+      'POST',
+      '/yaml',
+      accept: 'application/yaml',
+      body: FileBody(body, contentType: 'application/yaml'),
+      credentials: [],
+      successes: {
+        '2XX': bytesBody,
       },
       abortTrigger: abortTrigger,
     ),
@@ -166,6 +225,7 @@ interface class RawApi extends AnonymousRawApi {
 
   final Odd _odd;
 
+  /// The answer is the JSON as it stands, since the document gives a type that does not exist.
   ApiCall<Object?> readOdd({
     Future<void>? abortTrigger,
   }) => _client.send(

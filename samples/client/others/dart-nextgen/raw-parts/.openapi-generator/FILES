@@ -3,10 +3,12 @@ README.md
 analysis_options.yaml
 doc/Leaf.md
 doc/RawApi.md
+doc/SendPartsRequest.md
 lib/raw_parts.dart
 lib/src/api/raw_api.dart
 lib/src/credentials.dart
 lib/src/model/leaf.dart
+lib/src/model/send_parts_request.dart
 lib/src/models.dart
 lib/src/runtime/api_call.dart
 lib/src/runtime/api_client.dart
@@ -25,3 +27,4 @@ pubspec.yaml
 test/client_for.dart
 test/leaf_test.dart
 test/raw_api_test.dart
+test/send_parts_request_test.dart

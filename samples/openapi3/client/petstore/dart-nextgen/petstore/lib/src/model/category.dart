@@ -47,7 +47,6 @@ final class Category {
   String toString() => 'Category(id: $id, name: $name)';
 }
 
-/// What the document allows in a [Category].
 abstract final class CategoryLimits {
   static const name = TextLimits(pattern: '^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+\$');
 }

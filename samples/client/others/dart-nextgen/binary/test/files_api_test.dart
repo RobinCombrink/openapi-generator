@@ -65,6 +65,15 @@ void main() {
     expect(methods, ['GET']);
   });
 
+  test('getScan sends GET and throws what the service answers', () async {
+    await expectLater(
+      api.getScan(),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['GET']);
+  });
+
   test('putImage sends PUT and throws what the service answers', () async {
     await expectLater(
       api.putImage(UploadFile.bytes([1, 2, 3])),

@@ -58,6 +58,23 @@ interface class FilesApi {
     ),
   );
 
+  ApiCall<GetScanSuccess> getScan({
+    Future<void>? abortTrigger,
+  }) => _client.send(
+    () => ApiRequest(
+      'GET',
+      '/scan',
+      accept: 'application/json, application/pdf',
+      credentials: [],
+      isAnsweredInJson: false,
+      successes: {
+        '200': (answer) => GetScanOk(jsonBody(Fault.fromJson)(answer)),
+        '206': (answer) => GetScanPartialContent(bytesBody(answer)),
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
   ApiCall<void> putImage(UploadFile body, {
     Future<void>? abortTrigger,
   }) => _client.send(
@@ -91,7 +108,6 @@ interface class FilesApi {
   );
 }
 
-/// How `getReport` can fail.
 sealed class GetReportException extends DocumentedApiException
     implements ApiExceptionWithBody<Fault> {
   const GetReportException(super.rawResponse, this.body);
@@ -103,4 +119,20 @@ sealed class GetReportException extends DocumentedApiException
 /// Status `404`: No report
 final class GetReportNotFound extends GetReportException {
   const GetReportNotFound(super.rawResponse, super.body);
+}
+
+sealed class GetScanSuccess {}
+
+/// Status `200`.
+final class GetScanOk implements GetScanSuccess {
+  const GetScanOk(this.body);
+
+  final Fault body;
+}
+
+/// Status `206`.
+final class GetScanPartialContent implements GetScanSuccess {
+  const GetScanPartialContent(this.body);
+
+  final Uint8List body;
 }

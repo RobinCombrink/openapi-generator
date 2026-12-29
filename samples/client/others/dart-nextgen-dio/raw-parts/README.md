@@ -56,7 +56,7 @@ final class RetryOnce extends Interceptor {
     }
     options.extra['isRetried'] = true;
     try {
-      handler.resolve(await _dio.fetch<Object?>(options));
+      handler.resolve(await _dio.fetch<dynamic>(options));
     } on DioException catch (again) {
       handler.next(again);
     }
@@ -90,7 +90,8 @@ Future<Uri> addressAnswering(ApiCall<Object?> call) async =>
 
 A credential's callback is read for every request, so the next request has the
 new token. This sends the refused one again too, and calls made at once share
-one refresh.
+one refresh. The refresh must go through a client of its own: sent through the
+client it refreshes, a refused refresh would wait for itself.
 
 ```dart
 final class Session {
@@ -133,7 +134,7 @@ final class RefreshOnce extends Interceptor {
     try {
       await _session.refresh();
       options.headers['authorization'] = 'Bearer ${_session.token}';
-      handler.resolve(await _dio.fetch<Object?>(options));
+      handler.resolve(await _dio.fetch<dynamic>(options));
     } on DioException catch (again) {
       handler.next(again);
     }
@@ -181,7 +182,10 @@ Class | Method | Request
 [RawApi](doc/RawApi.md) | `readEvents` | `GET /events`
 [RawApi](doc/RawApi.md) | `readOdd` | `GET /odd`
 [RawApi](doc/RawApi.md) | `sendMixed` | `POST /mixed`
+[RawApi](doc/RawApi.md) | `sendParts` | `POST /parts`
+[RawApi](doc/RawApi.md) | `sendText` | `POST /text`
 [RawApi](doc/RawApi.md) | `sendXml` | `POST /xml`
+[RawApi](doc/RawApi.md) | `sendYaml` | `POST /yaml`
 [RawApi](doc/RawApi.md) | `singleValue` | `GET /single-value`
 [RawApi](doc/RawApi.md) | `undefinedStyle` | `GET /undefined-style`
 [RawApi](doc/RawApi.md) | `xmlParameter` | `GET /content`
@@ -189,3 +193,4 @@ Class | Method | Request
 ## Models
 
 - [Leaf](doc/Leaf.md)
+- [SendPartsRequest](doc/SendPartsRequest.md)

@@ -6,6 +6,7 @@ const documentAddresses = <String>[
   'https://sandbox.example.com',
   'https://eu.example.com/live',
   'https://us.example.com/live',
+  'https://Backup.example.com:443/v1',
 ];
 
 /// Where a request goes. An operation's own server is used only where the
@@ -18,7 +19,7 @@ Uri addressOf(
   List<String> query = const [],
 }) {
   final given = _bare('$baseUri');
-  final base = documentAddresses.any((address) => _bare(address) == given)
+  final base = documentAddresses.any((address) => _normal(address) == given)
       ? _bare(operationServer ?? given)
       : given;
   return Uri.parse(
@@ -28,5 +29,7 @@ Uri addressOf(
     ].join('?'),
   );
 }
+
+String _normal(String address) => _bare('${Uri.tryParse(address) ?? address}');
 
 String _bare(String address) => address.replaceFirst(RegExp(r'/+$'), '');

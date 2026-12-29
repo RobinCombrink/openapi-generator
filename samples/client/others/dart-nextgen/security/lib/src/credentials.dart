@@ -14,7 +14,6 @@ final class AppKey implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const AppKey(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const AppKey.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -33,7 +32,6 @@ final class QueryKey implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const QueryKey(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const QueryKey.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -53,7 +51,6 @@ final class Session implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const Session(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const Session.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -72,7 +69,6 @@ final class AdminToken implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const AdminToken(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const AdminToken.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -91,7 +87,6 @@ final class UserToken implements UserTokenOrBasicAuth {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const UserToken(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const UserToken.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -110,7 +105,6 @@ final class BasicAuth implements UserTokenOrBasicAuth {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const BasicAuth(FutureOr<({String username, String password})> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const BasicAuth.addedByHttpClient() : _read = null;
 
   final FutureOr<({String username, String password})> Function()? _read;
@@ -134,7 +128,6 @@ final class Signature implements ApiSignature {
   const Signature(FutureOr<void> Function(UnsignedRequest request) sign)
     : _sign = sign;
 
-  /// The HTTP client already adds this.
   const Signature.addedByHttpClient() : _sign = null;
 
   final FutureOr<void> Function(UnsignedRequest request)? _sign;
@@ -150,7 +143,6 @@ final class Signature implements ApiSignature {
 
 /// Only the HTTP client can present a certificate.
 final class Certificate implements ApiCredential {
-  /// The HTTP client presents this.
   const Certificate.addedByHttpClient();
 
   @override
@@ -162,7 +154,6 @@ final class Oauth implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const Oauth(FutureOr<String> Function(List<String> scopes) read) : _read = read;
 
-  /// The HTTP client already adds this.
   const Oauth.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function(List<String> scopes)? _read;

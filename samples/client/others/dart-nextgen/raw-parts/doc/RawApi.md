@@ -9,7 +9,10 @@ Method | Request | Description
 [`readEvents`](#readevents) | `GET /events` | 
 [`readOdd`](#readodd) | `GET /odd` | 
 [`sendMixed`](#sendmixed) | `POST /mixed` | 
+[`sendParts`](#sendparts) | `POST /parts` | 
+[`sendText`](#sendtext) | `POST /text` | 
 [`sendXml`](#sendxml) | `POST /xml` | 
+[`sendYaml`](#sendyaml) | `POST /yaml` | 
 [`singleValue`](#singlevalue) | `GET /single-value` | 
 [`undefinedStyle`](#undefinedstyle) | `GET /undefined-style` | 
 [`xmlParameter`](#xmlparameter) | `GET /content` | 
@@ -60,6 +63,8 @@ Status | Body | Description
 ApiCall<Object?> readOdd({Future<void>? abortTrigger})
 ```
 
+The answer is the JSON as it stands, since the document gives a type that does not exist.
+
 Status | Body | Description
 --- | --- | ---
 200 | `Object?` | A type that does not exist
@@ -74,11 +79,41 @@ This is the bytes as they arrive, since `multipart/mixed` is not read.
 
 Parameter | Type | Description
 --- | --- | ---
-`body` | `UploadFile` | 
+`body` | `UploadFile` | This is an `UploadFile` sent as given, since `multipart/mixed` is not written.
 
 Status | Body | Description
 --- | --- | ---
 200 | `Uint8List` | The parts
+
+## sendParts
+
+```dart
+ApiCall<void> sendParts(SendPartsRequest body, {Future<void>? abortTrigger})
+```
+
+Parameter | Type | Description
+--- | --- | ---
+`body` | `SendPartsRequest` | 
+
+Status | Body | Description
+--- | --- | ---
+204 |  | Done
+
+## sendText
+
+```dart
+ApiCall<String> sendText(String body, {Future<void>? abortTrigger})
+```
+
+This is the text as it arrives, since classes are not read from `text/plain`.
+
+Parameter | Type | Description
+--- | --- | ---
+`body` | `String` | This is a `String` sent as given, since classes are not written as `text/plain`.
+
+Status | Body | Description
+--- | --- | ---
+200 | `String` | The leaf
 
 ## sendXml
 
@@ -90,11 +125,27 @@ This is the XML as text, since classes are not read from XML.
 
 Parameter | Type | Description
 --- | --- | ---
-`body` | `String` | 
+`body` | `String` | This is a `String` sent as given, since classes are not written as XML.
 
 Status | Body | Description
 --- | --- | ---
 200 | `String` | The leaf
+
+## sendYaml
+
+```dart
+ApiDownload sendYaml(UploadFile body, {Future<void>? abortTrigger})
+```
+
+This is the bytes as they arrive, since `application/yaml` is not read.
+
+Parameter | Type | Description
+--- | --- | ---
+`body` | `UploadFile` | This is an `UploadFile` sent as given, since `application/yaml` is not written.
+
+Status | Body | Description
+--- | --- | ---
+200 | `Uint8List` | The leaf
 
 ## singleValue
 

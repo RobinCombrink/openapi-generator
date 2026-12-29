@@ -106,7 +106,6 @@ interface class StoreApi extends AnonymousStoreApi {
   );
 }
 
-/// How `deleteOrder` can fail.
 sealed class DeleteOrderException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const DeleteOrderException(super.rawResponse, this.body);
@@ -125,7 +124,6 @@ final class DeleteOrderNotFound extends DeleteOrderException {
   const DeleteOrderNotFound(super.rawResponse, super.body);
 }
 
-/// How `getOrderById` can fail.
 sealed class GetOrderByIdException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const GetOrderByIdException(super.rawResponse, this.body);
@@ -144,12 +142,10 @@ final class GetOrderByIdNotFound extends GetOrderByIdException {
   const GetOrderByIdNotFound(super.rawResponse, super.body);
 }
 
-/// What the document allows in the parameters of `getOrderById`.
 abstract final class GetOrderByIdLimits {
   static const orderId = NumberLimits(minimum: 1, maximum: 5);
 }
 
-/// How `placeOrder` can fail.
 sealed class PlaceOrderException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const PlaceOrderException(super.rawResponse, this.body);

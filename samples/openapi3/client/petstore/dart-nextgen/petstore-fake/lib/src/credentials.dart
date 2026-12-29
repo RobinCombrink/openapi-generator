@@ -11,7 +11,6 @@ final class PetstoreAuth implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const PetstoreAuth(FutureOr<String> Function(List<String> scopes) read) : _read = read;
 
-  /// The HTTP client already adds this.
   const PetstoreAuth.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function(List<String> scopes)? _read;
@@ -31,7 +30,6 @@ final class ApiKey implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const ApiKey(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const ApiKey.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -50,7 +48,6 @@ final class ApiKeyQuery implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const ApiKeyQuery(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const ApiKeyQuery.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -69,7 +66,6 @@ final class HttpBasicTest implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const HttpBasicTest(FutureOr<({String username, String password})> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const HttpBasicTest.addedByHttpClient() : _read = null;
 
   final FutureOr<({String username, String password})> Function()? _read;
@@ -89,7 +85,6 @@ final class BearerTest implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const BearerTest(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const BearerTest.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;
@@ -112,7 +107,6 @@ final class HttpSignatureTest implements ApiSignature {
   const HttpSignatureTest(FutureOr<void> Function(UnsignedRequest request) sign)
     : _sign = sign;
 
-  /// The HTTP client already adds this.
   const HttpSignatureTest.addedByHttpClient() : _sign = null;
 
   final FutureOr<void> Function(UnsignedRequest request)? _sign;

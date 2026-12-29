@@ -35,7 +35,7 @@ final class Seed {
 
   final Set<int>? months;
 
-  /// The list must contain an item like `{"pattern":"sun"}`, which is not checked.
+  /// The list must contain an item like `{"type":"string","pattern":"sun"}`, which is not checked.
   final List<String>? notes;
 
   final Map<String, num>? prices;
@@ -86,7 +86,6 @@ final class Seed {
   String toString() => 'Seed(name: $name, code: $code, weight: $weight, huge: $huge, months: $months, notes: $notes, prices: $prices)';
 }
 
-/// What the document allows in a [Seed].
 abstract final class SeedLimits {
   static const name = TextLimits(minLength: 1, maxLength: 5);
   static const code = TextLimits(pattern: '^[a-z]+\$');

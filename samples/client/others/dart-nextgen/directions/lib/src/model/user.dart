@@ -41,7 +41,6 @@ final class User {
     nickname: switch (nickname) { Present(:final value) => value, Absent() => this.nickname },
   );
 
-  /// This as a request holds it.
   UserRequest toRequest({
     required String password,
   }) => UserRequest(

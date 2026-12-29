@@ -3,3 +3,4 @@
 import 'runtime/runtime.dart';
 
 part 'model/leaf.dart';
+part 'model/send_parts_request.dart';

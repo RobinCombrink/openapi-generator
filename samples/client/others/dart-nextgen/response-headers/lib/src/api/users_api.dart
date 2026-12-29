@@ -48,7 +48,6 @@ interface class UsersApi {
   );
 }
 
-/// How `getUser` can fail.
 sealed class GetUserException extends DocumentedApiException
     implements ApiExceptionWithBody<User> {
   const GetUserException(super.rawResponse, this.body);

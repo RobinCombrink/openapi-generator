@@ -10,7 +10,6 @@ sealed class Optional<T> {
   const factory Optional.present(T value) = Present<T>;
 }
 
-/// The field is left out.
 final class Absent<T> extends Optional<T> {
   const Absent();
 

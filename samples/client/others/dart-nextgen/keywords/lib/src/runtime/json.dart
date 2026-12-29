@@ -12,7 +12,6 @@ typedef Decoder<T> = T Function(Object? json);
 
 const deepEquality = DeepCollectionEquality();
 
-/// JSON that does not fit the document, and where it does not.
 final class JsonMismatch implements FormatException {
   const JsonMismatch(this.problem, {this.type = '', this.path = ''});
 
@@ -129,10 +128,14 @@ double decodeDouble(Object? json) => decodeNum(json).toDouble();
 /// JSON has one number type, so `1.0` is an integer too.
 int decodeInt(Object? json) => switch (json) {
   final int value => value,
-  final double value when value.isFinite && value.toInt() == value =>
-    value.toInt(),
+  final double value when _isInt(value) => value.toInt(),
   _ => throw unexpected('an integer', json),
 };
+
+bool _isInt(double value) =>
+    value >= -9223372036854775808.0 &&
+    value < 9223372036854775808.0 &&
+    value == value.truncateToDouble();
 
 /// A form holds its files as they are.
 UploadFile decodeUploadFile(Object? json) =>
@@ -152,12 +155,12 @@ Uint8List decodeBytes(Object? json) {
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 DateTime decodeDate(Object? json) {
-  if (json is String && _date.hasMatch(json)) {
-    final date = DateTime.parse(json);
-    if (encodeDate(date) == json) return date;
-  }
+  if (json is String && _isDate(json)) return DateTime.parse(json);
   throw unexpected('a date', json);
 }
+
+bool _isDate(String text) =>
+    _date.hasMatch(text) && encodeDate(DateTime.parse(text)) == text;
 
 /// Writes the year, month and day [date] shows, whatever its zone.
 String encodeDate(DateTime date) =>
@@ -165,11 +168,16 @@ String encodeDate(DateTime date) =>
     '${'${date.month}'.padLeft(2, '0')}-'
     '${'${date.day}'.padLeft(2, '0')}';
 
-final _dateTime = RegExp(r'^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}');
+final _dateTime = RegExp(
+  r'^(\d{4}-\d{2}-\d{2})[Tt ]'
+  r'([01]\d|2[0-3]):[0-5]\d(:([0-5]\d|60)([.,]\d+)?)?'
+  r'( ?([Zz]|[+-]([01]\d|2[0-3])(:?[0-5]\d)?))?$',
+);
 
 DateTime decodeDateTime(Object? json) {
-  if (json is String && _dateTime.hasMatch(json)) {
-    if (DateTime.tryParse(json) case final dateTime?) return dateTime;
+  if (json is String) {
+    final day = _dateTime.firstMatch(json)?.group(1);
+    if (day != null && _isDate(day)) return DateTime.parse(json);
   }
   throw unexpected('a date and time', json);
 }
@@ -274,7 +282,6 @@ var _attempts = 0;
 T unlisted<T>(T Function() unknown, String expected, Object? json, String type) =>
     _attempts == 0 ? unknown() : throw unexpected(expected, json, type: type);
 
-/// Decodes [json] as the only one of [members] that accepts it.
 T onlyMatch<T>(String type, Object? json, Map<String, Decoder<T>> members) {
   final matches = <String, T>{
     for (final MapEntry(key: name, value: decode) in members.entries)
@@ -293,7 +300,6 @@ T onlyMatch<T>(String type, Object? json, Map<String, Decoder<T>> members) {
   };
 }
 
-/// Combines the JSON of several views of one value.
 Map<String, Object?> mergeViews(
   String type,
   Iterable<Object?> views,

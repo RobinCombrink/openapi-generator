@@ -29,7 +29,6 @@ interface class SeedsApi {
   );
 }
 
-/// What the document allows in the parameters of `listSeeds`.
 abstract final class ListSeedsLimits {
   static const count = NumberLimits(minimum: 1, maximum: 50);
 }

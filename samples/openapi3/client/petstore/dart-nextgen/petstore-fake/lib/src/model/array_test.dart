@@ -53,7 +53,6 @@ final class ArrayTest {
   String toString() => 'ArrayTest(arrayOfString: $arrayOfString, arrayArrayOfInteger: $arrayArrayOfInteger, arrayArrayOfModel: $arrayArrayOfModel)';
 }
 
-/// What the document allows in a [ArrayTest].
 abstract final class ArrayTestLimits {
   static const arrayOfString = ItemLimits(minItems: 0, maxItems: 3);
 }

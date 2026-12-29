@@ -65,6 +65,15 @@ void main() {
     expect(methods, ['GET']);
   });
 
+  test('getMotto sends GET and throws what the service answers', () async {
+    await expectLater(
+      api.getMotto(),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['GET']);
+  });
+
   test('getName sends GET and throws what the service answers', () async {
     await expectLater(
       api.getName(),

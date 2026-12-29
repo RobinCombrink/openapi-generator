@@ -12,7 +12,6 @@ import 'api_request.dart';
 import 'credential.dart';
 import 'server_addresses.dart';
 
-/// An answer as the HTTP client gives it.
 typedef RawResponse = Response<Object?>;
 
 /// A request that is complete but for what a signer adds to it.
@@ -133,7 +132,7 @@ extension SendRequest on ApiClient {
       await signature.sign(sent);
     }
     try {
-      return await _dio.fetch<Object?>(sent);
+      return await _dio.fetch<dynamic>(sent);
     } on DioException catch (exception) {
       if (exception.error case final FormatException cause) {
         final response =
@@ -212,19 +211,19 @@ final class _DioAnswer implements ReceivedAnswer {
   ApiHeaders get headers => headersOf(rawResponse);
 
   /// Dio has decoded a body whose type is JSON already, and no other.
+  bool get _isDecodedByDio => Transformer.isJsonMimeType(_contentType);
+
   @override
   Object? get json => switch (rawResponse.data) {
     final Uint8List bytes => jsonDecode(utf8.decode(bytes)),
-    final String text
-        when !Transformer.isJsonMimeType(_contentType) || text.isEmpty =>
-      jsonDecode(text),
+    final String text when !_isDecodedByDio => jsonDecode(text),
     final decoded => decoded,
   };
 
   @override
   String get text => switch (rawResponse.data) {
     final Uint8List bytes => decodeText(bytes, _contentType),
-    final String text => text,
+    final String text when !_isDecodedByDio => text,
     null => '',
     final decoded => jsonEncode(decoded),
   };

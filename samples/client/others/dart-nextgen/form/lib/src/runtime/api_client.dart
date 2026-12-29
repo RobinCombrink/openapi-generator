@@ -12,7 +12,6 @@ import 'api_request.dart';
 import 'credential.dart';
 import 'server_addresses.dart';
 
-/// An answer as the HTTP client gives it.
 typedef RawResponse = http.BaseResponse;
 
 /// A request that is complete but for what a signer adds to it.

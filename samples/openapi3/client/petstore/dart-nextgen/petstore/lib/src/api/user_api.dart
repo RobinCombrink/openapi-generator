@@ -209,7 +209,6 @@ interface class UserApi extends AnonymousUserApi {
   );
 }
 
-/// How `createUser` can fail.
 sealed class CreateUserException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const CreateUserException(super.rawResponse, this.body);
@@ -223,7 +222,6 @@ final class CreateUserOther extends CreateUserException {
   const CreateUserOther(super.rawResponse, super.body);
 }
 
-/// How `createUsersWithArrayInput` can fail.
 sealed class CreateUsersWithArrayInputException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const CreateUsersWithArrayInputException(super.rawResponse, this.body);
@@ -237,7 +235,6 @@ final class CreateUsersWithArrayInputOther extends CreateUsersWithArrayInputExce
   const CreateUsersWithArrayInputOther(super.rawResponse, super.body);
 }
 
-/// How `createUsersWithListInput` can fail.
 sealed class CreateUsersWithListInputException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const CreateUsersWithListInputException(super.rawResponse, this.body);
@@ -251,7 +248,6 @@ final class CreateUsersWithListInputOther extends CreateUsersWithListInputExcept
   const CreateUsersWithListInputOther(super.rawResponse, super.body);
 }
 
-/// How `deleteUser` can fail.
 sealed class DeleteUserException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const DeleteUserException(super.rawResponse, this.body);
@@ -270,7 +266,6 @@ final class DeleteUserNotFound extends DeleteUserException {
   const DeleteUserNotFound(super.rawResponse, super.body);
 }
 
-/// How `getUserByName` can fail.
 sealed class GetUserByNameException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const GetUserByNameException(super.rawResponse, this.body);
@@ -289,7 +284,6 @@ final class GetUserByNameNotFound extends GetUserByNameException {
   const GetUserByNameNotFound(super.rawResponse, super.body);
 }
 
-/// How `loginUser` can fail.
 sealed class LoginUserException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const LoginUserException(super.rawResponse, this.body);
@@ -303,12 +297,10 @@ final class LoginUserBadRequest extends LoginUserException {
   const LoginUserBadRequest(super.rawResponse, super.body);
 }
 
-/// What the document allows in the parameters of `loginUser`.
 abstract final class LoginUserLimits {
   static const username = TextLimits(pattern: '^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+\$');
 }
 
-/// How `logoutUser` can fail.
 sealed class LogoutUserException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const LogoutUserException(super.rawResponse, this.body);
@@ -322,7 +314,6 @@ final class LogoutUserOther extends LogoutUserException {
   const LogoutUserOther(super.rawResponse, super.body);
 }
 
-/// How `updateUser` can fail.
 sealed class UpdateUserException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const UpdateUserException(super.rawResponse, this.body);

@@ -11,7 +11,6 @@ final class PetstoreAuth implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const PetstoreAuth(FutureOr<String> Function(List<String> scopes) read) : _read = read;
 
-  /// The HTTP client already adds this.
   const PetstoreAuth.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function(List<String> scopes)? _read;
@@ -31,7 +30,6 @@ final class ApiKey implements ApiCredential {
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
   const ApiKey(FutureOr<String> Function() read) : _read = read;
 
-  /// The HTTP client already adds this.
   const ApiKey.addedByHttpClient() : _read = null;
 
   final FutureOr<String> Function()? _read;

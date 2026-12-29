@@ -28,7 +28,6 @@ interface class DefaultApi {
   );
 }
 
-/// How `fooGet` can fail.
 sealed class FooGetException extends DocumentedApiException
     implements ApiExceptionWithBody<FooGetResponse> {
   const FooGetException(super.rawResponse, this.body);

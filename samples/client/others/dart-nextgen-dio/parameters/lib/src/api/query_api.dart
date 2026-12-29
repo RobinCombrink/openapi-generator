@@ -9,6 +9,8 @@ interface class QueryApi {
 
   final ApiClient _client;
 
+  /// [path]: `&` and `#` in it change the address unless the app escapes them.
+  ///
   /// [limit]: The server assumes `20` where this is left out.
   ApiCall<void> sendQuery({
     String? text,
@@ -16,6 +18,9 @@ interface class QueryApi {
     List<String>? joined,
     List<String>? spaced,
     List<String>? piped,
+    Colour? spacedColour,
+    Colour? pipedColour,
+    String? joinedText,
     Colour? colour,
     Colour? joinedColour,
     Colour? deep,
@@ -24,6 +29,7 @@ interface class QueryApi {
     DateTime? moment,
     Line? filter,
     String? path,
+    num? ratio,
     int? limit,
     Future<void>? abortTrigger,
   }) => _client.send(
@@ -36,6 +42,9 @@ interface class QueryApi {
         ...queryParameter('joined', joined, explode: false),
         ...queryParameter('spaced', spaced, style: ParameterStyle.spaceDelimited, explode: false),
         ...queryParameter('piped', piped, style: ParameterStyle.pipeDelimited, explode: false),
+        ...queryParameter('spacedColour', spacedColour?.toJson(), style: ParameterStyle.spaceDelimited, explode: false),
+        ...queryParameter('pipedColour', pipedColour?.toJson(), style: ParameterStyle.pipeDelimited, explode: false),
+        ...queryParameter('joinedText', joinedText, explode: false),
         ...queryParameter('colour', colour?.toJson()),
         ...queryParameter('joinedColour', joinedColour?.toJson(), explode: false),
         ...queryParameter('deep', deep?.toJson(), style: ParameterStyle.deepObject),
@@ -44,6 +53,7 @@ interface class QueryApi {
         ...queryParameter('moment', switch (moment) { null => null, final present => encodeDateTime(present) }),
         ...queryParameter('filter', jsonText(filter?.toJson())),
         ...queryParameter('path', path, allowReserved: true),
+        ...queryParameter('ratio', ratio),
         ...queryParameter('limit', limit),
       ],
       credentials: [],

@@ -60,7 +60,6 @@ interface class PlantsApi {
   );
 }
 
-/// How `replacePlant` can fail.
 sealed class ReplacePlantException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const ReplacePlantException(super.rawResponse, this.body);

@@ -83,7 +83,8 @@ Future<Uri?> addressAnswering(ApiCall<Object?> call) async =>
 
 A credential's callback is read for every request, so the next request has the
 new token. This sends the refused one again too, and calls made at once share
-one refresh.
+one refresh. The refresh must go through a client of its own: sent through the
+client it refreshes, a refused refresh would wait for itself.
 
 ```dart
 final class Session {
@@ -156,6 +157,7 @@ Class | Method | Request
 [FilesApi](doc/FilesApi.md) | `getEvents` | `GET /events`
 [FilesApi](doc/FilesApi.md) | `getOld` | `GET /old`
 [FilesApi](doc/FilesApi.md) | `getReport` | `GET /report`
+[FilesApi](doc/FilesApi.md) | `getScan` | `GET /scan`
 [FilesApi](doc/FilesApi.md) | `putImage` | `PUT /image`
 [FilesApi](doc/FilesApi.md) | `putPicture` | `PUT /picture`
 

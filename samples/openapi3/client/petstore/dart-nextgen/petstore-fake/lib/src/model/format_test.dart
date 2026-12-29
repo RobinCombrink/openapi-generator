@@ -160,7 +160,6 @@ final class FormatTest {
   String toString() => 'FormatTest(integer: $integer, int32: $int32, int64: $int64, number: $number, float: $float, double_: $double_, decimal: $decimal, string: $string, byte: $byte, binary: $binary, date: $date, dateTime: $dateTime, uuid: $uuid, password: $password, patternWithDigits: $patternWithDigits, patternWithDigitsAndDelimiter: $patternWithDigitsAndDelimiter)';
 }
 
-/// What the document allows in a [FormatTest].
 abstract final class FormatTestLimits {
   static const integer = NumberLimits(minimum: 10, maximum: 100);
   static const int32 = NumberLimits(minimum: 20, maximum: 200);

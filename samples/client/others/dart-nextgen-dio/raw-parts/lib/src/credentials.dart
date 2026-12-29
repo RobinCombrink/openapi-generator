@@ -8,7 +8,6 @@ import 'runtime/credential.dart';
 
 /// This is left to the HTTP client, since the document gives it no kind the specification defines.
 final class Odd implements ApiCredential {
-  /// The HTTP client presents this.
   const Odd.addedByHttpClient();
 
   @override

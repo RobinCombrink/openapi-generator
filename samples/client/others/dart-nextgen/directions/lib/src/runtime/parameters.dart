@@ -147,8 +147,9 @@ String? jsonText(Object? json) => json == null ? null : jsonEncode(json);
 /// `1`.
 String textOf(Object? json) => switch (json) {
   null => '',
-  final double value when value.isFinite && value.toInt() == value =>
-    '${value.toInt()}',
+  final double value
+      when value.isFinite && value == value.truncateToDouble() =>
+    '${BigInt.from(value)}',
   Map() || Iterable() => jsonEncode(json),
   _ => '$json',
 };
@@ -171,10 +172,8 @@ List<String> _flat(Object? json) => switch (json) {
   _ => [textOf(json)],
 };
 
-/// Escapes what a query cannot hold, or would read as its own structure.
-String _escapeAllButReserved(String text) => Uri.encodeComponent(
-  text,
-).replaceAllMapped(
-  RegExp('%(3A|2F|3F|40|24|2C|3B|3D)'),
-  (match) => Uri.decodeComponent(match[0] ?? ''),
-);
+final _reservedOrEscaped = RegExp(r"%[0-9A-Fa-f]{2}|[:/?#\[\]@!$&'()*+,;=]");
+
+/// Escapes what a query cannot hold, and leaves an escape the app wrote.
+String _escapeAllButReserved(String text) =>
+    text.splitMapJoin(_reservedOrEscaped, onNonMatch: Uri.encodeComponent);

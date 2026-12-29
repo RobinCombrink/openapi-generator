@@ -83,9 +83,36 @@ void main() {
     expect(methods, ['POST']);
   });
 
+  test('sendParts sends POST and throws what the service answers', () async {
+    await expectLater(
+      api.sendParts(SendPartsRequest()),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['POST']);
+  });
+
+  test('sendText sends POST and throws what the service answers', () async {
+    await expectLater(
+      api.sendText('text'),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['POST']);
+  });
+
   test('sendXml sends POST and throws what the service answers', () async {
     await expectLater(
       api.sendXml('text'),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['POST']);
+  });
+
+  test('sendYaml sends POST and throws what the service answers', () async {
+    await expectLater(
+      api.sendYaml(UploadFile.bytes([1, 2, 3])),
       throwsA(isA<ApiException>()),
     );
 

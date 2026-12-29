@@ -240,7 +240,6 @@ interface class PetApi {
   );
 }
 
-/// How `addPet` can fail.
 sealed class AddPetException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const AddPetException(super.rawResponse, this.body);
@@ -254,7 +253,6 @@ final class AddPetMethodNotAllowed extends AddPetException {
   const AddPetMethodNotAllowed(super.rawResponse, super.body);
 }
 
-/// How `deletePet` can fail.
 sealed class DeletePetException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const DeletePetException(super.rawResponse, this.body);
@@ -268,7 +266,6 @@ final class DeletePetBadRequest extends DeletePetException {
   const DeletePetBadRequest(super.rawResponse, super.body);
 }
 
-/// How `findPetsByStatus` can fail.
 sealed class FindPetsByStatusException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const FindPetsByStatusException(super.rawResponse, this.body);
@@ -282,7 +279,6 @@ final class FindPetsByStatusBadRequest extends FindPetsByStatusException {
   const FindPetsByStatusBadRequest(super.rawResponse, super.body);
 }
 
-/// How `findPetsByTags` can fail.
 sealed class FindPetsByTagsException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const FindPetsByTagsException(super.rawResponse, this.body);
@@ -296,7 +292,6 @@ final class FindPetsByTagsBadRequest extends FindPetsByTagsException {
   const FindPetsByTagsBadRequest(super.rawResponse, super.body);
 }
 
-/// How `getPetById` can fail.
 sealed class GetPetByIdException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const GetPetByIdException(super.rawResponse, this.body);
@@ -315,7 +310,6 @@ final class GetPetByIdNotFound extends GetPetByIdException {
   const GetPetByIdNotFound(super.rawResponse, super.body);
 }
 
-/// How `updatePet` can fail.
 sealed class UpdatePetException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const UpdatePetException(super.rawResponse, this.body);
@@ -339,7 +333,6 @@ final class UpdatePetMethodNotAllowed extends UpdatePetException {
   const UpdatePetMethodNotAllowed(super.rawResponse, super.body);
 }
 
-/// How `updatePetWithForm` can fail.
 sealed class UpdatePetWithFormException extends DocumentedApiException
     implements ApiExceptionWithBody<ReceivedBody> {
   const UpdatePetWithFormException(super.rawResponse, this.body);

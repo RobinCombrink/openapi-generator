@@ -5,6 +5,7 @@ final class Customer {
   const Customer({
     required this.name,
     this.email,
+    this.site,
     this.tags,
     this.address,
   });
@@ -14,6 +15,7 @@ final class Customer {
     return Customer(
       name: reader.required('name', decodeString),
       email: reader.optional('email', decodeString),
+      site: reader.optional('site', decodeString),
       tags: reader.optional('tags', listOf(decodeString)),
       address: reader.optional('address', Address.fromJson),
     );
@@ -23,6 +25,8 @@ final class Customer {
 
   final String? email;
 
+  final String? site;
+
   final List<String>? tags;
 
   final Address? address;
@@ -30,11 +34,13 @@ final class Customer {
   Customer copyWith({
     String? name,
     Optional<String?> email = const Absent(),
+    Optional<String?> site = const Absent(),
     Optional<List<String>?> tags = const Absent(),
     Optional<Address?> address = const Absent(),
   }) => Customer(
     name: name ?? this.name,
     email: switch (email) { Present(:final value) => value, Absent() => this.email },
+    site: switch (site) { Present(:final value) => value, Absent() => this.site },
     tags: switch (tags) { Present(:final value) => value, Absent() => this.tags },
     address: switch (address) { Present(:final value) => value, Absent() => this.address },
   );
@@ -42,6 +48,7 @@ final class Customer {
   Map<String, Object?> toJson() => {
     'name': name,
     'email': ?email,
+    'site': ?site,
     'tags': ?tags,
     if (address case final value?) 'address': value.toJson(),
   };
@@ -51,12 +58,13 @@ final class Customer {
       other is Customer &&
       other.name == name &&
       other.email == email &&
+      other.site == site &&
       deepEquality.equals(other.tags, tags) &&
       other.address == address;
 
   @override
-  int get hashCode => Object.hash(name, email, deepEquality.hash(tags), address);
+  int get hashCode => Object.hash(name, email, site, deepEquality.hash(tags), address);
 
   @override
-  String toString() => 'Customer(name: $name, email: $email, tags: $tags, address: $address)';
+  String toString() => 'Customer(name: $name, email: $email, site: $site, tags: $tags, address: $address)';
 }
