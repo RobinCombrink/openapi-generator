@@ -129,7 +129,8 @@ double decodeDouble(Object? json) => decodeNum(json).toDouble();
 /// JSON has one number type, so `1.0` is an integer too.
 int decodeInt(Object? json) => switch (json) {
   final int value => value,
-  final double value when value.toInt().toDouble() == value => value.toInt(),
+  final double value when value.isFinite && value.toInt() == value =>
+    value.toInt(),
   _ => throw unexpected('an integer', json),
 };
 

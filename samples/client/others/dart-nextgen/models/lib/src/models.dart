@@ -3,6 +3,9 @@
 import 'runtime/runtime.dart';
 
 part 'model/growth.dart';
+part 'model/tray.dart';
+part 'model/box.dart';
+part 'model/bowl.dart';
 part 'model/bed.dart';
 part 'model/plant.dart';
 part 'model/plant_patch.dart';
@@ -10,3 +13,5 @@ part 'model/care_patch.dart';
 part 'model/labels.dart';
 part 'model/strict.dart';
 part 'model/loose.dart';
+part 'model/box_fill.dart';
+part 'model/bowl_fill.dart';

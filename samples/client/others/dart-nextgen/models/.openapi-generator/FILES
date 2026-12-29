@@ -2,6 +2,10 @@
 README.md
 analysis_options.yaml
 doc/Bed.md
+doc/Bowl.md
+doc/BowlFill.md
+doc/Box.md
+doc/BoxFill.md
 doc/CarePatch.md
 doc/Growth.md
 doc/Labels.md
@@ -10,10 +14,15 @@ doc/Plant.md
 doc/PlantPatch.md
 doc/PlantsApi.md
 doc/Strict.md
+doc/Tray.md
 lib/models.dart
 lib/src/api/plants_api.dart
 lib/src/credentials.dart
 lib/src/model/bed.dart
+lib/src/model/bowl.dart
+lib/src/model/bowl_fill.dart
+lib/src/model/box.dart
+lib/src/model/box_fill.dart
 lib/src/model/care_patch.dart
 lib/src/model/growth.dart
 lib/src/model/labels.dart
@@ -21,6 +30,7 @@ lib/src/model/loose.dart
 lib/src/model/plant.dart
 lib/src/model/plant_patch.dart
 lib/src/model/strict.dart
+lib/src/model/tray.dart
 lib/src/models.dart
 lib/src/runtime/api_call.dart
 lib/src/runtime/api_client.dart
@@ -37,6 +47,10 @@ lib/src/runtime/server_addresses.dart
 lib/src/runtime/upload_file.dart
 pubspec.yaml
 test/bed_test.dart
+test/bowl_fill_test.dart
+test/bowl_test.dart
+test/box_fill_test.dart
+test/box_test.dart
 test/care_patch_test.dart
 test/client_for.dart
 test/growth_test.dart
@@ -46,3 +60,4 @@ test/plant_patch_test.dart
 test/plant_test.dart
 test/plants_api_test.dart
 test/strict_test.dart
+test/tray_test.dart

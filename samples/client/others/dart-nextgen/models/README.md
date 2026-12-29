@@ -138,6 +138,9 @@ Class | Method | Request
 ## Models
 
 - [Growth](doc/Growth.md)
+- [Tray](doc/Tray.md)
+- [Box](doc/Box.md)
+- [Bowl](doc/Bowl.md)
 - [Bed](doc/Bed.md)
 - [Plant](doc/Plant.md)
 - [PlantPatch](doc/PlantPatch.md)
@@ -145,3 +148,5 @@ Class | Method | Request
 - [Labels](doc/Labels.md)
 - [Strict](doc/Strict.md)
 - [Loose](doc/Loose.md)
+- [BoxFill](doc/BoxFill.md)
+- [BowlFill](doc/BowlFill.md)
