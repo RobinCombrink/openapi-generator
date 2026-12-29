@@ -22,21 +22,25 @@ final class ReceivedRequest {
 typedef Answer = FutureOr<void> Function(HttpResponse response);
 
 final class TestServer {
-  TestServer._(this._server, this._answer);
+  TestServer._(this._server, this._answerTo);
 
   final HttpServer _server;
-  final Answer _answer;
+  final Answer Function(ReceivedRequest request) _answerTo;
   final List<ReceivedRequest> requests = [];
-  int brokenRequests = 0;
 
   Uri get uri => Uri.parse('http://localhost:${_server.port}');
 
   ReceivedRequest get only => requests.single;
 
-  static Future<TestServer> answering(Answer answer) async {
+  static Future<TestServer> answering(Answer answer) =>
+      answeringEach((_) => answer);
+
+  static Future<TestServer> answeringEach(
+    Answer Function(ReceivedRequest request) answerTo,
+  ) async {
     final server = TestServer._(
       await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-      answer,
+      answerTo,
     );
     server._server.listen(server._receive);
     addTearDown(() => server._server.close(force: true));
@@ -48,17 +52,20 @@ final class TestServer {
     try {
       await request.forEach(bytes.addAll);
     } on HttpException {
-      brokenRequests++;
       return;
     }
     final headers = <String, String>{};
     request.headers.forEach(
       (name, values) => headers[name] = values.join(', '),
     );
-    requests.add(
-      ReceivedRequest(request.method, '${request.uri}', headers, bytes),
+    final received = ReceivedRequest(
+      request.method,
+      '${request.uri}',
+      headers,
+      bytes,
     );
-    await _answer(request.response);
+    requests.add(received);
+    await _answerTo(received)(request.response);
   }
 }
 

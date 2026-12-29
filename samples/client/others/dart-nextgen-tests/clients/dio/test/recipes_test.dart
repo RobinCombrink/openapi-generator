@@ -1,0 +1,140 @@
+import 'package:clients/clients.dart';
+import 'package:dio/dio.dart';
+import 'package:failures/failures.dart' as failures;
+import 'package:multipart/multipart.dart';
+import 'package:security/security.dart' as security;
+import 'package:test/test.dart';
+
+import '../../../test/support/server.dart';
+import 'recipes.dart';
+
+Dio _retrying() {
+  final client = newHttpClient();
+  return client..interceptors.add(RetryOnce(client));
+}
+
+Dio _refreshing(Session session) {
+  final client = newHttpClient();
+  return client..interceptors.add(RefreshOnce(client, session));
+}
+
+void main() {
+  test('A retrying client sends a refused request again', () async {
+    // given
+    final server = await TestServer.answering(inTurn([empty(503), empty()]));
+    final client = security.ApiClient(server.uri, _retrying());
+
+    // when
+    await security.HealthApi(client).getHealth();
+
+    // then
+    expect(server.requests, hasLength(2));
+  });
+
+  test('A client that does not follow redirects hands them over', () async {
+    // given
+    final server = await TestServer.answering(
+      (response) => response.redirect(Uri.parse('/beds/2'), status: 303),
+    );
+    final client = failures.ApiClient(server.uri, withoutRedirects());
+
+    // when
+    final call = failures.BedsApi(client).getLatest();
+
+    // then
+    await expectLater(call, throwsA(isA<failures.GetLatestSeeOther>()));
+  });
+
+  group('A client that refreshes its credential', () {
+    late TestServer server;
+    late Session session;
+    late int refreshes;
+    late security.ApiClient client;
+
+    setUp(() async {
+      refreshes = 0;
+      server = await TestServer.answeringEach(
+        (request) => request.headers['authorization'] == 'Bearer new'
+            ? empty()
+            : empty(401),
+      );
+      session = Session('old', () async {
+        refreshes++;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        return 'new';
+      });
+      client = security.ApiClient(server.uri, _refreshing(session));
+    });
+
+    test('sends the refused request again with the new one', () async {
+      // given
+      final admin = security.AdminApi(
+        client,
+        security.AdminToken(() => session.token),
+      );
+
+      // when
+      await admin.getAdmin();
+
+      // then
+      expect(
+        [
+          for (final request in server.requests)
+            request.headers['authorization'],
+        ],
+        ['Bearer old', 'Bearer new'],
+      );
+    });
+
+    test('sends its body again too', () async {
+      // given
+      final signed = security.SignedApi(
+        client,
+        security.Signature(
+          (request) =>
+              request.headers['authorization'] = 'Bearer ${session.token}',
+        ),
+      );
+
+      // when
+      await signed.postSigned([1, 2]);
+
+      // then
+      expect(server.requests.last.json, [1, 2]);
+    });
+
+    test('refreshes once for calls made at once', () async {
+      // given
+      final admin = security.AdminApi(
+        client,
+        security.AdminToken(() => session.token),
+      );
+
+      // when
+      await Future.wait([admin.getAdmin(), admin.getAdmin()]);
+
+      // then
+      expect(refreshes, 1);
+    });
+  });
+
+  test('A counted file reports what has been read of it', () async {
+    // given
+    final server = await TestServer.answering(empty());
+    final photos = PhotosApi(ApiClient(server.uri, newHttpClient()));
+    final counts = <int>[];
+    final file = UploadFile(
+      () => Stream.fromIterable([
+        [1, 2],
+        [3],
+      ]),
+      () async => 3,
+    );
+
+    // when
+    await photos.addPhoto(AddPhotoRequest(photo: counted(file, counts.add)));
+
+    // then
+    expect(counts, [2, 3]);
+  });
+}
