@@ -65,7 +65,6 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String AUTHOR = "author";
     private static final String PUBSPEC = "pubspec";
     private static final String SOURCE_PATH = "sourcePath";
-    private static final List<String> OPTIONS_LEFT_OUT = List.of(CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR);
     private static final List<String> SHOWN_ONLY_WHERE_GIVEN = List.of(PUB_LIBRARY, PUB_AUTHOR, PUB_AUTHOR_EMAIL);
 
     private final Logger LOGGER = LoggerFactory.getLogger(DartNextgenClientCodegen.class);
@@ -99,20 +98,20 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         CliOption libraryOption = new CliOption(CodegenConstants.LIBRARY, "The HTTP client requests go through");
         libraryOption.setEnum(supportedLibraries);
         libraryOption.setDefault(HTTP_LIBRARY);
-        cliOptions.removeIf(option -> OPTIONS_LEFT_OUT.contains(option.getOpt()));
+        removeOption(CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR);
         cliOptions.add(libraryOption);
         setLibrary(HTTP_LIBRARY);
-        setDefault(USE_OPTIONAL, "true");
-        setDefault(PATCH_ONLY, "true");
-        setDefault(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "false");
+        updateOption(USE_OPTIONAL, "true");
+        updateOption(PATCH_ONLY, "true");
+        updateOption(CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG, "false");
         cliOptions.stream()
                 .filter(option -> option.getOpt().equals(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT))
                 .forEach(option -> option.setEnum(null));
-        setDefault(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, "false");
+        updateOption(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, "false");
         describe(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT,
                 "Refuse JSON with a property its schema does not name, where the schema does not state additionalProperties. "
                         + "An app then stops reading an object as soon as the server adds a property to it");
-        SHOWN_ONLY_WHERE_GIVEN.forEach(name -> setDefault(name, null));
+        SHOWN_ONLY_WHERE_GIVEN.forEach(name -> updateOption(name, null));
         describe(PUB_LIBRARY, "Name in the library directive of the package's main file");
         describe(PUB_AUTHOR, "Author named in the generated README");
         describe(PUB_AUTHOR_EMAIL, "Email address of the author in the generated README");
@@ -120,10 +119,6 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 "Read a oneOf value no member has as an unknown member that holds the JSON", false);
         addSwitch(USE_EXTENSION_TYPES, "Generate an extension type for each named string, number and boolean", false);
         addSwitch(USE_ONE_OF_FOR_ANY_OF, "Treat an anyOf of objects that could overlap as a oneOf", false);
-    }
-
-    private void setDefault(String name, String value) {
-        cliOptions.stream().filter(option -> option.getOpt().equals(name)).forEach(option -> option.setDefault(value));
     }
 
     private void describe(String name, String description) {
