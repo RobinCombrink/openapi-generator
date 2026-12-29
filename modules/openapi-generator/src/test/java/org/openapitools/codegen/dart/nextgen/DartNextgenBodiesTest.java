@@ -79,6 +79,20 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void sendsAFileWithAStyleAsAFile() {
+        // given
+        String form = "multipart/form-data: {schema: {type: object, properties: {photo: {type: string, format: binary}, "
+                + "more: {type: array, items: {type: string, format: binary}}, tags: {type: array, items: {type: string}}}}, "
+                + "encoding: {photo: {style: form}, more: {style: form, explode: false}, tags: {style: form, explode: false}}}";
+
+        // when
+        String api = saving(form).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).contains("writers: {'tags': (name, json) => queryParameter(name, json, explode: false)}");
+    }
+
+    @Test
     public void givesOneClassToAWebhookRepeatedForEachMediaType() {
         // given
         String schema = "{schema: {type: object, properties: {row: {type: integer}}}}";

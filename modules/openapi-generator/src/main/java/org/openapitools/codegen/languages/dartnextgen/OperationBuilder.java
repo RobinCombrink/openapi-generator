@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -423,9 +424,9 @@ final class OperationBuilder {
                 String json = MediaTypes.isRange(variant.mediaType) ? "'application/json'" : mediaType;
                 return "JsonBody(" + type.encode(value) + ", " + json + ")";
             case FORM:
-                return "FormBody(formFields(" + type.encode(value) + writers(variant) + "))";
+                return "FormBody(formFields(" + type.encode(value) + writers(variant, name -> false) + "))";
             case MULTIPART:
-                return "MultipartBody(formParts(" + type.encode(value) + contentTypes(variant) + writers(variant) + "))";
+                return "MultipartBody(formParts(" + type.encode(value) + contentTypes(variant) + writers(variant, isFileIn(variant)) + "))";
             case TEXT:
             case XML:
                 String text = MediaTypes.isRange(variant.mediaType) ? "text/plain" : variant.mediaType;
@@ -447,12 +448,17 @@ final class OperationBuilder {
         return entries.isEmpty() ? "" : ", contentTypes: const {" + entries + "}";
     }
 
-    private static String writers(Variant variant) {
+    private Predicate<String> isFileIn(Variant variant) {
+        Map<String, Schema<?>> properties = variant.schema == null ? Map.of() : schemas.properties(variant.schema);
+        return name -> properties.containsKey(name) && MediaTypes.isFile(properties.get(name), schemas);
+    }
+
+    private static String writers(Variant variant, Predicate<String> isFile) {
         if (variant.encoding == null) {
             return "";
         }
         String entries = variant.encoding.entrySet().stream()
-                .filter(entry -> isStyled(entry.getValue()))
+                .filter(entry -> isStyled(entry.getValue()) && !isFile.test(entry.getKey()))
                 .map(entry -> DartSource.literal(entry.getKey()) + ": (name, json) => queryParameter(name, json" + styleOf(entry.getValue()) + ")")
                 .collect(Collectors.joining(", "));
         return entries.isEmpty() ? "" : ", writers: {" + entries + "}";

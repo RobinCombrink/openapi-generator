@@ -81,6 +81,12 @@ final class MediaTypes {
                 && !isJson(media) && !media.startsWith("text/") && !media.endsWith("xml");
     }
 
+    static boolean isFile(Schema<?> property, Schemas schemas) {
+        Schema<?> resolved = schemas.resolved(property);
+        boolean isList = resolved.getItems() != null && isBinary(schemas.resolved(resolved.getItems()));
+        return isBinary(resolved) || isList;
+    }
+
     static String inUtf8(String mediaType) {
         boolean isLabelled = IN_UTF_8.matcher(mediaType).find();
         return isLabelled ? mediaType : CHARSET.matcher(mediaType).replaceAll("") + "; charset=utf-8";

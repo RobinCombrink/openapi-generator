@@ -361,13 +361,8 @@ final class Directions {
 
     private boolean holdsFile(MediaType mediaType) {
         return mediaType.getSchema() != null && schemas.classKey(mediaType.getSchema()) != null
-                && schemas.properties(mediaType.getSchema()).values().stream().anyMatch(this::isFile);
-    }
-
-    private boolean isFile(Schema<?> property) {
-        Schema<?> resolved = schemas.resolved(property);
-        boolean isList = resolved.getItems() != null && MediaTypes.isBinary(schemas.resolved(resolved.getItems()));
-        return MediaTypes.isBinary(resolved) || isList;
+                && schemas.properties(mediaType.getSchema()).values().stream()
+                .anyMatch(property -> MediaTypes.isFile(property, schemas));
     }
 
     private void separateFileForms() {
