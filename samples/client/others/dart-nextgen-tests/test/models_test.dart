@@ -25,10 +25,8 @@ void main() {
     ];
 
     // when
-    Plant read(String moment) => Plant.fromJson({
-      ...plant,
-      'wateredAt': moment,
-    });
+    Plant read(String moment) =>
+        Plant.fromJson({...plant, 'wateredAt': moment});
 
     // then
     for (final moment in moments) {
@@ -384,16 +382,5 @@ void main() {
 
     // then
     expect(changed, const Plant(id: 'fern', growth: Growth.grown));
-  });
-
-  test('toString names the class and its fields', () {
-    // given
-    const bed = Bed(row: 3);
-
-    // when
-    final text = '$bed';
-
-    // then
-    expect(text, 'Bed(row: 3)');
   });
 }

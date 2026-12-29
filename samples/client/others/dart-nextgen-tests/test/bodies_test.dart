@@ -74,20 +74,26 @@ void main() {
       expect(server.only.body, 'name=A%26B&site=a/b?c=[d]&e%2Ff+g');
     });
 
-    test('sends an empty text and leaves out null', () async {
+    test('sends an empty text', () async {
       // given
-      const cleared = form.Customer(name: 'Ada', email: '');
-      const unsaid = form.Customer(name: 'Ada');
+      const customer = form.Customer(name: 'Ada', email: '');
 
       // when
-      await customers.addCustomer(cleared);
-      await customers.addCustomer(unsaid);
+      await customers.addCustomer(customer);
 
       // then
-      expect(
-        [for (final request in server.requests) request.body],
-        ['name=Ada&email=', 'name=Ada'],
-      );
+      expect(server.only.body, 'name=Ada&email=');
+    });
+
+    test('leaves out a field that is null', () async {
+      // given
+      const customer = form.Customer(name: 'Ada');
+
+      // when
+      await customers.addCustomer(customer);
+
+      // then
+      expect(server.only.body, 'name=Ada');
     });
   });
 

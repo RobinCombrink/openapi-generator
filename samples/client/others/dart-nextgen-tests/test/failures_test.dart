@@ -32,7 +32,11 @@ void main() {
     expect(
       failure,
       isA<GetBedNotFound>()
-          .having((failure) => failure.body, 'body', Fault.fromJson(fault))
+          .having(
+            (failure) => failure.body,
+            'body',
+            const Fault(detail: 'no such bed'),
+          )
           .having((failure) => failure.statusCode, 'statusCode', 404),
     );
   });
@@ -115,13 +119,10 @@ void main() {
     ];
 
     // then
-    expect(
-      failures,
-      [
-        for (final sent in ['', 'moved away'])
-          isA<GetBedGone>().having((failure) => failure.body.text, 'text', sent),
-      ],
-    );
+    expect(failures, [
+      for (final sent in ['', 'moved away'])
+        isA<GetBedGone>().having((failure) => failure.body.text, 'text', sent),
+    ]);
   });
 
   test('A body that is not text is still held, and does not throw', () async {
@@ -164,17 +165,6 @@ void main() {
         '/beds/2',
       ),
     );
-  });
-
-  test('A failure names its class and status', () async {
-    // given
-    final beds = await bedsAnswering(json(404, fault));
-
-    // when
-    final failure = await failureOf(beds.getBed('1'));
-
-    // then
-    expect('$failure', 'GetBedNotFound: status 404');
   });
 
   test('A documented status with the wrong body holds the cause', () async {

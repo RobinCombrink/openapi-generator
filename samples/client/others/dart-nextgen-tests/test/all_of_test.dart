@@ -119,20 +119,23 @@ void main() {
     // then
     expect(asText, const CaretakerString(text));
     expect(asText.toJson(), text);
-    expect((asList as CaretakerList).value, list);
+    expect(asList, const CaretakerList(list));
     expect(asList.toJson(), list);
   });
 
-  test('An object of a mixed choice without a field all must have is refused', () {
-    // given
-    const json = {'email': 'a@example.com'};
+  test(
+    'An object of a mixed choice without a field all must have is refused',
+    () {
+      // given
+      const json = {'email': 'a@example.com'};
 
-    // when
-    Caretaker read() => Caretaker.fromJson(json);
+      // when
+      Caretaker read() => Caretaker.fromJson(json);
 
-    // then
-    expect(read, throwsFormatException);
-  });
+      // then
+      expect(read, throwsFormatException);
+    },
+  );
 
   test('A field declared with another type keeps the class apart', () {
     // given

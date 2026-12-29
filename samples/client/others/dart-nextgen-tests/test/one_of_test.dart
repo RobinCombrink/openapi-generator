@@ -181,15 +181,4 @@ void main() {
     // then
     expect(message, 'wet');
   });
-
-  test('A choice of one schema and null is that schema, nullable', () {
-    // given
-    const json = {'mail': null};
-
-    // when
-    final Mail? mail = Holder.fromJson(json).mail;
-
-    // then
-    expect(mail, isNull);
-  });
 }

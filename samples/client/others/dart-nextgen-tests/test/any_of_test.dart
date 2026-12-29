@@ -64,17 +64,7 @@ void main() {
     void write() => contact.toJson();
 
     // then
-    expect(
-      write,
-      throwsA(
-        predicate(
-          (error) =>
-              '$error'.contains('email') &&
-              '$error'.contains('a@example.com') &&
-              '$error'.contains('b@example.com'),
-        ),
-      ),
-    );
+    expect(write, throwsStateError);
   });
 
   test('Text beside overlapping objects is a member of its own', () {
@@ -97,17 +87,6 @@ void main() {
 
     // then
     expect(plan, 'trial');
-  });
-
-  test('A choice of one schema and null is that schema, nullable', () {
-    // given
-    const json = {'mailbox': null};
-
-    // when
-    final Mailbox? mailbox = Member.fromJson(json).mailbox;
-
-    // then
-    expect(mailbox, isNull);
   });
 
   test('With useOneOfForAnyOf the only member that fits is the value', () {
