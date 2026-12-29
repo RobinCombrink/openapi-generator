@@ -39,26 +39,36 @@ final class Preparation {
         this.schemas = new Schemas(openAPI);
     }
 
-    static boolean isDone(OpenAPI openAPI) {
-        return openAPI.getExtensions() != null && openAPI.getExtensions().containsKey(Schemas.PREPARED);
-    }
-
     void run() {
-        if (isDone(openAPI)) {
+        Object earlier = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.PREPARED);
+        if (earlier instanceof RuntimeException) {
+            throw (RuntimeException) earlier;
+        }
+        if (earlier != null) {
             return;
         }
+        try {
+            prepare();
+            openAPI.addExtension(Schemas.PREPARED, true);
+        } catch (RuntimeException exception) {
+            openAPI.addExtension(Schemas.PREPARED, exception);
+            throw exception;
+        }
+    }
+
+    private void prepare() {
         if (openAPI.getComponents() == null) {
             openAPI.setComponents(new Components());
         }
         openAPI.getComponents().setSchemas(openAPI.getComponents().getSchemas() == null
                 ? new LinkedHashMap<>()
                 : new LinkedHashMap<>(openAPI.getComponents().getSchemas()));
+        new Separation(openAPI).run();
         linkMembersThatNameTheirUnion();
         new ArrayList<>(schemas.components().keySet()).forEach(this::prepareComponent);
         prepareSharedParts();
         Operations.all(openAPI).forEach(this::prepareOperation);
         prepareReceived();
-        openAPI.addExtension(Schemas.PREPARED, true);
     }
 
     private void prepareComponent(String key) {
@@ -142,6 +152,7 @@ final class Preparation {
         String freeKey = freeKey(key);
         schemas.components().put(freeKey, shaped);
         prepared.add(freeKey);
+        Schemas.extend(shaped, Schemas.HOISTED, true);
         if (name != null) {
             Schemas.extend(shaped, Schemas.NAME, name);
         }
@@ -306,7 +317,7 @@ final class Preparation {
             return schema;
         }
         Schema single = SchemaCopy.of(mergeParts(member));
-        single.setNullable(isNullable ? true : single.getNullable());
+        single.setNullable(isNullable ? Boolean.TRUE : single.getNullable());
         single.setDescription(schema.getDescription() == null ? member.getDescription() : schema.getDescription());
         single.setDeprecated(schema.getDeprecated());
         single.setReadOnly(schema.getReadOnly());

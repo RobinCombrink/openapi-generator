@@ -255,7 +255,7 @@ final class Directions {
     }
 
     private List<Content> contentsSent() {
-        Set<RequestBody> bodies = new LinkedHashSet<>();
+        List<RequestBody> bodies = new ArrayList<>();
         if (openAPI.getComponents().getRequestBodies() != null) {
             bodies.addAll(openAPI.getComponents().getRequestBodies().values());
         }
@@ -263,7 +263,7 @@ final class Directions {
                 .map(entry -> entry.getOperation().getRequestBody())
                 .filter(body -> body != null && body.getContent() != null)
                 .forEach(bodies::add);
-        return bodies.stream().map(RequestBody::getContent).filter(content -> content != null).distinct().collect(Collectors.toList());
+        return bodies.stream().map(RequestBody::getContent).filter(content -> content != null).collect(Collectors.toList());
     }
 
     private java.util.stream.Stream<Parameter> parameters() {

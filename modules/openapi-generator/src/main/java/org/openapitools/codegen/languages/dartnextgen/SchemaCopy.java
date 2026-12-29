@@ -20,6 +20,10 @@ final class SchemaCopy {
         return of(source, UnaryOperator.identity());
     }
 
+    static Schema<?> deep(Schema<?> source) {
+        return of(source, SchemaCopy::deep);
+    }
+
     static Schema<?> of(Schema<?> source, UnaryOperator<Schema<?>> child) {
         Schema copy = new JsonSchema();
         copyRules(source, copy);
