@@ -5,11 +5,9 @@ import 'package:models_options/models_options.dart' as options;
 import 'package:test/test.dart';
 
 Matcher failsAt(String type, String path) => throwsA(
-  isA<FormatException>().having(
-    (exception) => exception.message,
-    'message',
-    allOf(contains(type), contains(path)),
-  ),
+  isA<JsonMismatch>()
+      .having((mismatch) => mismatch.type, 'type', type)
+      .having((mismatch) => mismatch.path, 'path', path),
 );
 
 void main() {
@@ -191,7 +189,7 @@ void main() {
     Plant read() => Plant.fromJson(json);
 
     // then
-    expect(read, failsAt('Plant', 'beds[1].row'));
+    expect(read, failsAt('Plant', '.beds[1].row'));
   });
 
   test('A missing required field is named', () {
@@ -202,16 +200,7 @@ void main() {
     Plant read() => Plant.fromJson(json);
 
     // then
-    expect(
-      read,
-      throwsA(
-        isA<FormatException>().having(
-          (exception) => '$exception',
-          'text',
-          'FormatException: Plant.id: missing',
-        ),
-      ),
-    );
+    expect(read, failsAt('Plant', '.id'));
   });
 
   test('null in an optional field that is not nullable is refused', () {
@@ -222,7 +211,7 @@ void main() {
     Plant read() => Plant.fromJson(json);
 
     // then
-    expect(read, failsAt('Plant', 'note'));
+    expect(read, failsAt('Plant', '.note'));
   });
 
   test('A date is written as the day it was read', () {
@@ -279,7 +268,7 @@ void main() {
     Bed read() => Bed.fromJson(json);
 
     // then
-    expect(read, failsAt('Bed', 'row'));
+    expect(read, failsAt('Bed', '.row'));
   });
 
   test('A schema allowing anything is kept as it stands', () {
@@ -353,7 +342,7 @@ void main() {
     Strict read() => Strict.fromJson(json);
 
     // then
-    expect(read, failsAt('Strict', 'colour'));
+    expect(read, failsAt('Strict', '.colour'));
   });
 
   test('Undeclared properties are ignored where the schema says nothing', () {

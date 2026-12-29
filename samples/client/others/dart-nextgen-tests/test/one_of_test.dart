@@ -61,11 +61,9 @@ void main() {
     expect(
       read,
       throwsA(
-        isA<FormatException>().having(
-          (exception) => exception.message,
-          'message',
-          allOf(contains('WateringRunning'), contains('since')),
-        ),
+        isA<JsonMismatch>()
+            .having((mismatch) => mismatch.type, 'type', 'WateringRunning')
+            .having((mismatch) => mismatch.path, 'path', '.since'),
       ),
     );
   });
@@ -81,10 +79,10 @@ void main() {
     expect(
       read,
       throwsA(
-        isA<FormatException>().having(
-          (exception) => exception.message,
-          'message',
-          allOf(contains('Indoor'), contains('Outdoor')),
+        isA<JsonMismatch>().having(
+          (mismatch) => mismatch.type,
+          'type',
+          'Place',
         ),
       ),
     );
@@ -101,10 +99,10 @@ void main() {
     expect(
       read,
       throwsA(
-        isA<FormatException>().having(
-          (exception) => exception.message,
-          'message',
-          'Place: fits none of Indoor, Outdoor',
+        isA<JsonMismatch>().having(
+          (mismatch) => mismatch.type,
+          'type',
+          'Place',
         ),
       ),
     );

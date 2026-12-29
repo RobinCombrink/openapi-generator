@@ -15,7 +15,7 @@ const deepEquality = DeepCollectionEquality();
 final class JsonMismatch implements FormatException {
   const JsonMismatch(this.problem, {this.type = '', this.path = ''});
 
-  factory JsonMismatch.from(FormatException exception) => switch (exception) {
+  factory JsonMismatch._from(FormatException exception) => switch (exception) {
     final JsonMismatch mismatch => mismatch,
     _ => JsonMismatch(exception.message),
   };
@@ -24,9 +24,9 @@ final class JsonMismatch implements FormatException {
   final String type;
   final String path;
 
-  JsonMismatch under(String step) => JsonMismatch(problem, path: '$step$path');
+  JsonMismatch _under(String step) => JsonMismatch(problem, path: '$step$path');
 
-  JsonMismatch inType(String type) =>
+  JsonMismatch _inType(String type) =>
       JsonMismatch(problem, type: type, path: path);
 
   @override
@@ -107,7 +107,7 @@ final class JsonReader {
     try {
       return decode(_json[key]);
     } on FormatException catch (exception) {
-      throw JsonMismatch.from(exception).under('$_place.$key').inType(type);
+      throw JsonMismatch._from(exception)._under('$_place.$key')._inType(type);
     }
   }
 }
@@ -208,7 +208,7 @@ T _item<T>(int index, Object? json, Decoder<T> decode) {
   try {
     return decode(json);
   } on FormatException catch (exception) {
-    throw JsonMismatch.from(exception).under('[$index]');
+    throw JsonMismatch._from(exception)._under('[$index]');
   }
 }
 
@@ -228,7 +228,7 @@ T _entry<T>(String key, Object? json, Decoder<T> decode) {
   try {
     return decode(json);
   } on FormatException catch (exception) {
-    throw JsonMismatch.from(exception).under('.$key');
+    throw JsonMismatch._from(exception)._under('.$key');
   }
 }
 
