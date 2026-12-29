@@ -13,6 +13,9 @@ public final class DartSource {
     private static final Pattern CODE_LINK_OR_BRACKET =
             Pattern.compile("`[^`]*`|\\[[^\\[\\]]*](?:\\([^)]*\\)|\\[[^\\[\\]]*])|\\\\?[\\[\\]]");
 
+    private static final Pattern SUM = Pattern.compile("-?\\d+ [+-] \\d+");
+    private static final int DOUBLE_PRECISION = 53;
+
     private DartSource() {
     }
 
@@ -50,7 +53,24 @@ public final class DartSource {
 
     static String number(java.math.BigDecimal value) {
         String digits = value.stripTrailingZeros().toPlainString();
-        return digits.contains(".") || isInt(value) ? digits : digits + ".0";
+        if (digits.contains(".")) {
+            return digits;
+        }
+        return isInt(value) ? wholeNumber(value.toBigInteger()) : digits + ".0";
+    }
+
+    private static String wholeNumber(java.math.BigInteger value) {
+        java.math.BigInteger magnitude = value.abs();
+        int surplus = Math.max(0, magnitude.bitLength() - DOUBLE_PRECISION);
+        java.math.BigInteger exact = magnitude.shiftRight(surplus).shiftLeft(surplus);
+        String sign = value.signum() < 0 ? "-" : "";
+        return exact.equals(magnitude)
+                ? sign + exact
+                : sign + exact + (value.signum() < 0 ? " - " : " + ") + magnitude.subtract(exact);
+    }
+
+    static String patternOf(String literal) {
+        return SUM.matcher(literal).matches() ? "const (" + literal + ")" : literal;
     }
 
     static boolean isInt(java.math.BigDecimal value) {

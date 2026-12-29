@@ -551,8 +551,9 @@ final class ModelBuilder {
         switch (schemas.kind(resolved)) {
             case ENUM:
                 String key = schemas.classKey(schema);
+                List<String> literals = List.of(DartSource.literal(text), text, DartSource.jsonLiteral(stated));
                 return key == null ? null : buildEnum(key).getValues().stream()
-                        .filter(value -> value.getValue().equals(DartSource.literal(text)) || value.getValue().equals(text))
+                        .filter(value -> literals.contains(value.getValue()))
                         .map(value -> names.modelName(key) + "." + value.getName())
                         .findFirst()
                         .orElse(null);
@@ -845,7 +846,7 @@ final class ModelBuilder {
     }
 
     private static String pattern(Collection<?> values) {
-        return values.stream().map(DartSource::jsonLiteral).collect(Collectors.joining(" || "));
+        return values.stream().map(DartSource::jsonLiteral).map(DartSource::patternOf).collect(Collectors.joining(" || "));
     }
 
     private String requestKeyOf(String key) {

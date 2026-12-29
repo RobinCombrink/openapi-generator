@@ -17,6 +17,10 @@ public abstract class DartModel {
         private final String value;
         private final List<String> doc;
 
+        public String getPattern() {
+            return DartSource.patternOf(value);
+        }
+
         public String getNotes() {
             return DartSource.undocumented(doc).replaceAll("\\s+", " ").replace("|", "\\|").trim();
         }

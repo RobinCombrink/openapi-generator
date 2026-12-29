@@ -57,20 +57,33 @@ public class DartNextgenStatedValuesTest {
     }
 
     @Test
-    public void writesALargeWholeNumberAsAnInt() {
+    public void writesALargeWholeNumberAsASumOfNumbersADoubleHolds() {
         // given
         String[] document = documentOf("3.1.0",
-                "Seed: {type: integer, enum: [9007199254740993, 9223372036854775807]}",
-                "Bed: {type: object, properties: {rows: {type: array, items: {type: integer}, default: [9007199254740993]}}}");
+                "Seed: {type: integer, enum: [9007199254740992, 9007199254740993, 9223372036854775807, -9007199254740993, -9223372036854775808]}",
+                "Bed: {type: object, properties: {rows: {type: array, items: {type: integer}, default: [9007199254740993]}, "
+                        + "seed: {type: integer, enum: [5, 9007199254740993], default: 9007199254740993}}}");
 
         // when
         GeneratedPackage generated = GeneratedPackage.from(document);
 
         // then
-        assertThat(generated.enumeration("Seed").getValues()).extracting(DartModel.Entry::getValue)
-                .containsExactly("9007199254740993", "9223372036854775807");
-        assertThat(generated.object("Bed").getFields().get(0).getDefaultValue())
-                .isEqualTo("listOf(decodeInt)(const <Object?>[9007199254740993])");
+        assertThat(generated.enumeration("Seed").getValues()).extracting(DartModel.Entry::getValue).containsExactly(
+                "9007199254740992", "9007199254740992 + 1", "9223372036854774784 + 1023", "-9007199254740992 - 1", "-9223372036854775808");
+        assertThat(generated.object("Bed").getFields()).extracting(DartField::getDefaultValue).containsExactly(
+                "listOf(decodeInt)(const <Object?>[9007199254740992 + 1])", "BedSeed.number9007199254740993");
+    }
+
+    @Test
+    public void matchesALargeWholeNumberWithAConstantPattern() {
+        // given
+        String[] document = documentOf("3.1.0", "Seed: {type: integer, enum: [5, 9007199254740993]}");
+
+        // when
+        DartEnum seed = GeneratedPackage.from(document).enumeration("Seed");
+
+        // then
+        assertThat(seed.getValues()).extracting(DartModel.Entry::getPattern).containsExactly("5", "const (9007199254740992 + 1)");
     }
 
     @Test
