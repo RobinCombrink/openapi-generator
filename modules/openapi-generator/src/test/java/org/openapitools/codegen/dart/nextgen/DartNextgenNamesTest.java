@@ -62,6 +62,30 @@ public class DartNextgenNamesTest {
     }
 
     @Test
+    public void keepsTheStatedNamesBesideTheirValuesWhereNullOrARepeatIsListed() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Stock:",
+                "      type: [string, 'null']",
+                "      enum: [null, a, a, b]",
+                "      x-enum-varnames: [unknown, growing, growingToo, sold]",
+                "      x-enum-descriptions: [Not known, Still growing, Still growing too, Sold already]",
+        };
+
+        // when
+        DartEnum stock = GeneratedPackage.from(document).enumeration("Stock");
+
+        // then
+        assertThat(stock.getValues()).extracting(DartModel.Entry::getName).containsExactly("growing", "sold");
+        assertThat(stock.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'a'", "'b'");
+        assertThat(stock.getValues()).extracting(DartModel.Entry::getNotes).containsExactly("Still growing", "Sold already");
+    }
+
+    @Test
     public void namesWhatIsWrittenInCapitalsAsOrdinaryWords() {
         // given
         String[] document = {

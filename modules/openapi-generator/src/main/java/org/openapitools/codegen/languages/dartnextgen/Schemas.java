@@ -215,6 +215,21 @@ final class Schemas {
                 : schema.getEnum().stream().filter(value -> !isNull(value)).distinct().collect(Collectors.toList());
     }
 
+    static <T> List<T> besideValues(Schema<?> schema, List<T> stated) {
+        List<?> listed = schema.getEnum();
+        if (listed == null || listed.size() != stated.size()) {
+            return stated;
+        }
+        Set<Object> seen = new LinkedHashSet<>();
+        List<T> kept = new ArrayList<>();
+        for (int index = 0; index < listed.size(); index++) {
+            if (!isNull(listed.get(index)) && seen.add(listed.get(index))) {
+                kept.add(stated.get(index));
+            }
+        }
+        return kept;
+    }
+
     List<Schema<?>> members(Schema<?> schema) {
         Set<String> named = new LinkedHashSet<>();
         List<Schema<?>> choices = choices(schema).stream()

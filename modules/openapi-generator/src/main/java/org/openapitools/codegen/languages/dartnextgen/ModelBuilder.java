@@ -300,10 +300,10 @@ final class ModelBuilder {
         List<Object> listed = described.isEmpty() ? schemas.listedValues(schema) : valuesOf(described, schema);
         boolean isText = listed.stream().anyMatch(value -> !(value instanceof Number));
         List<String> given = described.isEmpty()
-                ? textList(schema, CodegenConstants.X_ENUM_VARNAMES)
+                ? Schemas.besideValues(schema, textList(schema, CodegenConstants.X_ENUM_VARNAMES))
                 : textsOf(described, EnumVarMap.ENUM_NAME);
         List<String> descriptions = described.isEmpty()
-                ? textList(schema, CodegenConstants.X_ENUM_DESCRIPTIONS)
+                ? Schemas.besideValues(schema, textList(schema, CodegenConstants.X_ENUM_DESCRIPTIONS))
                 : textsOf(described, EnumVarMap.ENUM_DESCRIPTION);
         List<DartModel.Entry> values = new ArrayList<>();
         NameRegistry registry = NameRegistry.ofMembers();
