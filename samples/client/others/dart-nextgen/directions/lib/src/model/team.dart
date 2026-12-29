@@ -5,7 +5,7 @@ final class Team {
   const Team({
     required this.name,
     required this.code,
-    this.motto,
+    @Deprecated('The API marks this as deprecated.') this.motto,
     this.members,
   });
 
@@ -32,8 +32,8 @@ final class Team {
 
   Team copyWith({
     String? name,
-    String? code,
-    Optional<String?> motto = const Absent(),
+    @Deprecated('The API marks this as deprecated.') String? code,
+    @Deprecated('The API marks this as deprecated.') Optional<String?> motto = const Absent(),
     Optional<List<User>?> members = const Absent(),
   }) => Team(
     name: name ?? this.name,

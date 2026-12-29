@@ -5,7 +5,7 @@ final class TeamRequest {
   const TeamRequest({
     required this.name,
     required this.code,
-    this.motto,
+    @Deprecated('The API marks this as deprecated.') this.motto,
     this.members,
   });
 
@@ -32,8 +32,8 @@ final class TeamRequest {
 
   TeamRequest copyWith({
     String? name,
-    String? code,
-    Optional<String?> motto = const Absent(),
+    @Deprecated('The API marks this as deprecated.') String? code,
+    @Deprecated('The API marks this as deprecated.') Optional<String?> motto = const Absent(),
     Optional<List<UserRequest>?> members = const Absent(),
   }) => TeamRequest(
     name: name ?? this.name,

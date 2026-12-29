@@ -39,10 +39,8 @@ classes a `switch` covers. Every one of them is an `ApiException`.
 ### Retry
 
 ```dart
-http.Client retrying(http.Client client) => RetryClient(
-  client,
-  when: (response) => response.statusCode == 503,
-);
+http.Client retrying(http.Client client) =>
+    RetryClient(client, when: (response) => response.statusCode == 503);
 ```
 
 `RetryClient` is in `package:http/retry.dart`.
