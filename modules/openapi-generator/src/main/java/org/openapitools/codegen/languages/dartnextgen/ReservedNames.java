@@ -1,16 +1,19 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import org.apache.commons.io.IOUtils;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class ReservedNames {
 
-    private static final Set<String> KEYWORDS = Set.of(
-            "abstract", "as", "assert", "async", "await", "base", "break", "case", "catch", "class", "const", "continue",
-            "covariant", "default", "deferred", "do", "dynamic", "else", "enum", "export", "extends", "extension",
-            "external", "factory", "false", "final", "finally", "for", "get", "hide", "if", "implements", "import", "in",
-            "interface", "is", "late", "library", "mixin", "new", "null", "of", "on", "operator", "part", "required",
-            "rethrow", "return", "sealed", "set", "show", "static", "super", "switch", "sync", "this", "throw", "true",
-            "try", "typedef", "var", "void", "when", "while", "with", "yield");
+    private static final Set<String> KEYWORDS_THAT_NAME_A_MEMBER_TOO = Set.of(
+            "augment", "Function", "inout", "native", "out", "patch", "source");
+
+    private static final Set<String> KEYWORDS = keywords();
 
     private static final Set<String> CLASSES = Set.of(
             "Object", "String", "bool", "int", "num", "double", "List", "Set", "Map", "MapEntry", "Iterable", "DateTime",
@@ -47,6 +50,17 @@ public final class ReservedNames {
     private static final Set<String> PARAMETERS = Set.of("abortTrigger", "answer", "hashCode", "sent");
 
     private ReservedNames() {
+    }
+
+    private static Set<String> keywords() {
+        try {
+            return IOUtils.resourceToString("/dart/dart-keywords.txt", StandardCharsets.UTF_8).lines()
+                    .map(String::strip)
+                    .filter(keyword -> !keyword.isEmpty() && !KEYWORDS_THAT_NAME_A_MEMBER_TOO.contains(keyword))
+                    .collect(Collectors.toUnmodifiableSet());
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     public static boolean isClass(String name) {
