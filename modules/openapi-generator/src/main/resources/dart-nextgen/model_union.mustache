@@ -150,6 +150,11 @@ final class {{unknownMember}} {{#hasFields}}extends{{/hasFields}}{{^hasFields}}i
 {{/common}}
   final {{{jsonType}}} json;
 
+{{#requestName}}
+  @override
+  {{requestName}} toRequest() => {{requestName}}.fromJson(json);
+
+{{/requestName}}
   @override
   {{{jsonType}}} toJson() => json;
 

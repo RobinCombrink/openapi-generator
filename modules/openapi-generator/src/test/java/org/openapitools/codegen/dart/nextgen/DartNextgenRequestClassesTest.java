@@ -1,9 +1,11 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartOperation;
 import org.testng.annotations.Test;
 
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +15,12 @@ public class DartNextgenRequestClassesTest {
     private static final String SPLIT = "{type: object, required: [name], properties: {id: {type: string, readOnly: true}, name: {type: string}}}";
 
     private static GeneratedPackage savingAUser(String... schemas) {
-        return GeneratedPackage.from(Stream.concat(Stream.of(
+        return savingAUser(configurator -> {
+        }, schemas);
+    }
+
+    private static GeneratedPackage savingAUser(Consumer<CodegenConfigurator> configure, String... schemas) {
+        return GeneratedPackage.from(configure, Stream.concat(Stream.of(
                 "openapi: 3.1.0",
                 "info: {title: Test, version: 1.0.0}",
                 "paths:",
@@ -69,6 +76,21 @@ public class DartNextgenRequestClassesTest {
             assertThat(generated.model("UserRequest")).isNotNull();
             assertThat(generated.getFiles().get("lib/src/model/user.dart")).doesNotContain("toRequest(");
         }
+    }
+
+    @Test
+    public void turnsAnUnknownMemberIntoARequestOfItsJson() {
+        // given
+        String user = "User: {oneOf: [{$ref: '#/components/schemas/Guest'}, {$ref: '#/components/schemas/Owner'}], discriminator: {propertyName: kind}}";
+        String guest = "Guest: {type: object, required: [kind], properties: {kind: {type: string, const: guest}, id: {type: string, readOnly: true}}}";
+        String owner = "Owner: {type: object, required: [kind], properties: {kind: {type: string, const: owner}, id: {type: string, readOnly: true}}}";
+
+        // when
+        GeneratedPackage generated = savingAUser(
+                configurator -> configurator.addAdditionalProperty("oneOfUnknownDefaultCase", "true"), user, guest, owner);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/model/user.dart")).contains("UserRequest toRequest() => UserRequest.fromJson(json);");
     }
 
     @Test
