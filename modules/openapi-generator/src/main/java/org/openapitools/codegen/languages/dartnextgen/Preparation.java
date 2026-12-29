@@ -12,7 +12,7 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
-import org.openapitools.codegen.utils.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,6 +27,8 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static org.openapitools.codegen.utils.ModelUtils.hasProperties;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
 final class Preparation {
@@ -129,7 +131,7 @@ final class Preparation {
     }
 
     private Schema<?> baseOf(Schema<?> union) {
-        if (!Schemas.hasProperties(union) && union.getAdditionalProperties() == null) {
+        if (!hasProperties(union) && union.getAdditionalProperties() == null) {
             return null;
         }
         Schema base = new JsonSchema();
@@ -231,7 +233,7 @@ final class Preparation {
     }
 
     private static boolean hasFields(Schema<?> schema) {
-        return Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
+        return hasProperties(schema) || !Schemas.parts(schema).isEmpty();
     }
 
     private Schema<?> mergeParts(Schema<?> schema) {
@@ -567,7 +569,7 @@ final class Preparation {
     }
 
     private void descendProperties(Schema<?> schema, String key, String name, Set<String> required) {
-        if (!Schemas.hasProperties(schema)) {
+        if (!hasProperties(schema)) {
             return;
         }
         Map<String, Schema> properties = (Map) schema.getProperties();
@@ -594,7 +596,7 @@ final class Preparation {
     }
 
     private void descendContainers(Schema<?> schema, String key, String name, boolean isComponent) {
-        boolean isObject = Schemas.hasProperties(schema) || !Schemas.parts(schema).isEmpty();
+        boolean isObject = hasProperties(schema) || !Schemas.parts(schema).isEmpty();
         String value = isObject ? "_additionalProperties" : isComponent ? "_value" : "";
         String item = isComponent ? "_item" : "";
         if (schema.getAdditionalProperties() instanceof Schema) {
@@ -767,9 +769,9 @@ final class Preparation {
     static String derivedOperationId(String path, String method) {
         String words = Arrays.stream(AsciiWords.of(path + "/" + method.toLowerCase(Locale.ROOT)).split("[^A-Za-z0-9]+"))
                 .filter(word -> !word.isEmpty())
-                .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
+                .map(StringUtils::capitalize)
                 .collect(Collectors.joining());
-        return StringUtils.camelize(path.equals("/") ? "root" + words : words, org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER);
+        return org.openapitools.codegen.utils.StringUtils.camelize(path.equals("/") ? "root" + words : words, org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER);
     }
 
     private void prepareResponses(ApiResponses responses, String id) {

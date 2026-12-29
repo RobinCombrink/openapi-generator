@@ -17,6 +17,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.utils.ModelUtils.hasProperties;
+
 @SuppressWarnings({"rawtypes", "unchecked"})
 final class Schemas {
 
@@ -177,10 +179,6 @@ final class Schemas {
         return schema.getEnum() == null
                 ? List.of()
                 : schema.getEnum().stream().filter(value -> !isNull(value)).distinct().collect(Collectors.toList());
-    }
-
-    static boolean hasProperties(Schema<?> schema) {
-        return schema.getProperties() != null && !schema.getProperties().isEmpty();
     }
 
     List<Schema<?>> members(Schema<?> schema) {

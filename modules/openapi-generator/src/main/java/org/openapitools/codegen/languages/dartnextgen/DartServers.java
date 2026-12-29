@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.servers.ServerVariable;
 import lombok.Builder;
 import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -169,8 +170,8 @@ public final class DartServers {
                     .build();
         }
         boolean isShared = addresses.stream().flatMap(address -> address.getVariables().stream())
-                .anyMatch(other -> ("Server" + raised(name)).equals(other.getEnumName()));
-        String enumName = "Server" + (isShared ? raised(server) : "") + raised(name);
+                .anyMatch(other -> ("Server" + StringUtils.capitalize(name)).equals(other.getEnumName()));
+        String enumName = "Server" + (isShared ? StringUtils.capitalize(server) : "") + StringUtils.capitalize(name);
         List<DartModel.Entry> values = variable.getEnum().stream()
                 .map(value -> new DartModel.Entry(names.enumValueName(value, true), DartSource.literal(value)))
                 .collect(Collectors.toList());
@@ -186,10 +187,6 @@ public final class DartServers {
                 .defaultValue(enumName + "." + chosen)
                 .doc(DartSource.docLines(variable.getDescription()))
                 .build();
-    }
-
-    private static String raised(String name) {
-        return name.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + name.substring(1);
     }
 
     private static String templateOf(String url, Map<String, Variable> variables) {

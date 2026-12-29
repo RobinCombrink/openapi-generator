@@ -1,6 +1,7 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -72,7 +73,7 @@ final class ApiBuilder {
 
     private DartApi.Held heldFor(Requirement.Slot slot, boolean isOptional) {
         String type = credentials.typeOf(slot);
-        return new DartApi.Held(type, DartCredentials.lowered(type), isOptional, credentials.exampleOf(slot));
+        return new DartApi.Held(type, StringUtils.uncapitalize(type), isOptional, credentials.exampleOf(slot));
     }
 
     private List<DartOperation.Method> methodsOf(List<DartOperation> operations, List<Requirement.Slot> required,
@@ -84,9 +85,9 @@ final class ApiBuilder {
             needed.addAll(operation.getRequirement().getOptional());
             for (Requirement.Slot slot : needed) {
                 required.stream().filter(slot::accepts).findFirst().ifPresentOrElse(
-                        held -> sent.add("_" + DartCredentials.lowered(credentials.typeOf(held))),
+                        held -> sent.add("_" + StringUtils.uncapitalize(credentials.typeOf(held))),
                         () -> optional.stream().filter(slot::equals).findFirst()
-                                .ifPresent(held -> sent.add("?_" + DartCredentials.lowered(credentials.typeOf(held)))));
+                                .ifPresent(held -> sent.add("?_" + StringUtils.uncapitalize(credentials.typeOf(held)))));
             }
             Map<String, List<String>> scopes = operation.getRequirement().getScopes();
             String scopeSource = scopes.isEmpty() || sent.isEmpty() ? null : scopes.entrySet().stream()

@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -72,7 +73,7 @@ final class Directions {
     }
 
     private void keepOnly(Schema<?> schema, Predicate<Schema<?>> isKept, boolean removes) {
-        if (!Schemas.hasProperties(schema)) {
+        if (!ModelUtils.hasProperties(schema)) {
             return;
         }
         Map<String, Schema> properties = new LinkedHashMap<>((Map) schema.getProperties());

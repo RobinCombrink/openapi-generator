@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Builder;
 import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -138,15 +139,11 @@ public final class DartCredentials {
                 .map(together -> Pair.builder()
                         .name(typeOf(together))
                         .members(together.stream()
-                                .map(scheme -> new DartApi.Held(className.apply(scheme), lowered(className.apply(scheme))))
+                                .map(scheme -> new DartApi.Held(className.apply(scheme), StringUtils.uncapitalize(className.apply(scheme))))
                                 .collect(Collectors.toList()))
                         .alternatives(alternativesWith(together))
                         .build())
                 .collect(Collectors.toList());
-    }
-
-    static String lowered(String name) {
-        return name.substring(0, 1).toLowerCase(Locale.ROOT) + name.substring(1);
     }
 
     public List<Scheme> getSchemes() {
