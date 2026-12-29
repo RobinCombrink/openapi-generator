@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clients/clients.dart';
 import 'package:failures/failures.dart' as failures;
 import 'package:multipart/multipart.dart';
@@ -19,6 +21,22 @@ void main() {
     // then
     expect(server.requests, hasLength(2));
   });
+
+  test(
+    'A retrying client sends a request that failed otherwise once',
+    () async {
+      // given
+      final server = await TestServer.answering(empty(500));
+      final client = security.ApiClient(server.uri, retrying(newHttpClient()));
+
+      // when
+      final call = security.HealthApi(client).getHealth();
+
+      // then
+      await expectLater(call, throwsA(isA<security.ApiException>()));
+      expect(server.requests, hasLength(1));
+    },
+  );
 
   test('A client that does not follow redirects hands them over', () async {
     // given
@@ -52,7 +70,6 @@ void main() {
       );
       session = Session('old', () async {
         refreshes++;
-        await Future<void>.delayed(const Duration(milliseconds: 50));
         return 'new';
       });
       client = security.ApiClient(
@@ -121,19 +138,68 @@ void main() {
       await expectLater(call, throwsA(isA<Exception>()));
     });
 
-    test('refreshes once for calls made at once', () async {
+    test('gives up where the new one is refused too', () async {
       // given
+      final refusing = await TestServer.answering(empty(401));
       final admin = security.AdminApi(
-        client,
+        security.ApiClient(refusing.uri, refreshing(newHttpClient(), session)),
         security.AdminToken(() => session.token),
       );
 
       // when
-      await Future.wait([admin.getAdmin(), admin.getAdmin()]);
+      final call = admin.getAdmin();
 
       // then
-      expect(refreshes, 1);
+      await expectLater(call, throwsA(isA<security.ApiException>()));
+      expect((refreshes, refusing.requests.length), (1, 2));
     });
+
+    test('does not refresh for a request that failed otherwise', () async {
+      // given
+      final failing = await TestServer.answering(empty(500));
+      final admin = security.AdminApi(
+        security.ApiClient(failing.uri, refreshing(newHttpClient(), session)),
+        security.AdminToken(() => session.token),
+      );
+
+      // when
+      final call = admin.getAdmin();
+
+      // then
+      await expectLater(call, throwsA(isA<security.ApiException>()));
+      expect((refreshes, failing.requests.length), (0, 1));
+    });
+  });
+
+  test('A session refreshes once for calls made at once', () async {
+    // given
+    var refreshes = 0;
+    final renewed = Completer<String>();
+    final session = Session('old', () {
+      refreshes++;
+      return renewed.future;
+    });
+
+    // when
+    final calls = [for (var call = 0; call < 3; call++) session.refresh()];
+    renewed.complete('new');
+    await Future.wait(calls);
+
+    // then
+    expect((refreshes, session.token), (1, 'new'));
+  });
+
+  test('A session refreshes again once a refresh has ended', () async {
+    // given
+    var refreshes = 0;
+    final session = Session('old', () async => 'new ${++refreshes}');
+
+    // when
+    await session.refresh();
+    await session.refresh();
+
+    // then
+    expect(session.token, 'new 2');
   });
 
   test('A counted file reports what has been read of it', () async {
