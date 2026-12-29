@@ -475,7 +475,7 @@ final class ModelBuilder {
         List<String> notes = new ArrayList<>();
         notes.add(schema.getDescription() == null ? schemas.resolved(schema).getDescription() : schema.getDescription());
         if (fixed != null) {
-            type = scalarOf(schemas.resolved(schema), location, false);
+            type = fixedTypeOf(schemas.resolved(schema), location);
             notes.add("Always `" + DartSource.textOf(fixed) + "`.");
         }
         notes.addAll(notesOf(schema, type));
@@ -500,6 +500,11 @@ final class ModelBuilder {
                 .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
                 .doc(DartSource.paragraphs(notes))
                 .build();
+    }
+
+    private DartType fixedTypeOf(Schema<?> schema, String location) {
+        DartType type = scalarOf(schema, location, false);
+        return Set.of(DartType.DATE, DartType.DATE_TIME, DartType.BYTES).contains(type) ? DartType.STRING : type;
     }
 
     private static Presence alwaysPresent(DartType type, Object fixed) {

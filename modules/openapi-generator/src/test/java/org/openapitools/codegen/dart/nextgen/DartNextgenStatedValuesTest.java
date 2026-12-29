@@ -87,11 +87,12 @@ public class DartNextgenStatedValuesTest {
     }
 
     @Test
-    public void decodesAFixedValueIntoTheTypeOfItsField() {
+    public void keepsAFixedDateTimeOrBase64AsItsText() {
         // given
         String[] document = documentOf("3.1.0",
-                "Opening: {type: object, required: [day, at, seal, shed, rows], properties: {"
+                "Opening: {type: object, required: [day, until, at, seal, shed, rows], properties: {"
                         + "day: {type: string, format: date, const: '2024-03-01'}, "
+                        + "until: {type: string, format: date, const: 'further notice'}, "
                         + "at: {type: string, format: date-time, const: '2024-03-01T08:00:00Z'}, "
                         + "seal: {type: string, format: byte, const: 'AQI='}, "
                         + "shed: {type: string, format: uuid, const: 'north'}, rows: {type: number, const: 2}}}");
@@ -102,26 +103,30 @@ public class DartNextgenStatedValuesTest {
 
         // then
         assertThat(opening.getFixed()).extracting(DartField::getFixedArgument).containsExactly(
-                "day: decodeDate('2024-03-01')", "at: decodeDateTime('2024-03-01T08:00:00Z')",
-                "seal: decodeBytes('AQI=')", "shed: ShedId.fromJson('north')", "rows: 2");
+                "day: '2024-03-01'", "until: 'further notice'", "at: '2024-03-01T08:00:00Z'",
+                "seal: 'AQI='", "shed: ShedId.fromJson('north')", "rows: 2");
+        assertThat(opening.getFixed()).extracting(field -> field.getType().getSource())
+                .containsExactly("String", "String", "String", "String", "ShedId", "num");
     }
 
     @Test
-    public void leavesConstOutOnlyWhereAFixedValueIsDecoded() {
+    public void leavesConstOutOnlyWhereTheAppsOwnTypeReadsAFixedValue() {
         // given
         String[] document = documentOf("3.1.0",
                 "Named: {type: object, required: [kind], properties: {kind: {type: string, const: rose}}}",
                 "Opened: {type: object, required: [day], properties: {day: {type: string, format: date, const: '2024-03-01'}}}",
-                "Shed: {type: object, required: [kind, built], discriminator: {propertyName: kind}, "
-                        + "properties: {kind: {type: string}, built: {type: string, format: date, const: '2024-03-01'}}}",
+                "Shed: {type: object, required: [kind, id], discriminator: {propertyName: kind}, "
+                        + "properties: {kind: {type: string}, id: {type: string, format: uuid, const: north}}}",
                 "Barn: {allOf: [{$ref: '#/components/schemas/Shed'}, {type: object, properties: {size: {type: integer}}}]}");
 
         // when
-        GeneratedPackage generated = GeneratedPackage.from(document);
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.addTypeMapping("uuid", "ShedId"), document);
 
         // then
         assertThat(generated.object("Named").isConstant()).isTrue();
-        assertThat(generated.object("Opened").isConstant()).isFalse();
+        assertThat(generated.object("Opened").isConstant()).isTrue();
+        assertThat(generated.object("Shed").isConstant()).isFalse();
         assertThat(generated.object("Barn").isConstant()).isFalse();
     }
 
