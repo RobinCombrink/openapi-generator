@@ -1,6 +1,6 @@
 # dart-nextgen: design questions
 
-Every question about the generator here is settled, and the last entry waits for permission. Each entry gives the decision, its reason and the alternative it was chosen over.
+Every question about the generator here is settled. Two questions about the shared core are still to be raised upstream, each once its text has permission: the placeholder that `enumUnknownDefaultCase` writes, and a setting for lists in `deepObject`. Each entry gives the decision, its reason and the alternative it was chosen over.
 
 ## Does the generator need a normaliser of its own?
 
@@ -241,11 +241,3 @@ Every question about the generator here is settled, and the last entry waits for
 **Why:** a reviewer can take in one feature at a time, and nothing is gained by splitting earlier.
 
 **Instead:** one pull request for everything.
-
-## What waits for permission upstream?
-
-**Decided:** nothing was filed or offered. The placeholder that `enumUnknownDefaultCase` writes and a setting for lists in `deepObject` are the two questions to raise.
-
-**Why:** each text sent upstream needs explicit permission of its own.
-
-**Instead:** raise both with the first pull request.
