@@ -711,7 +711,7 @@ final class Preparation {
     }
 
     static String derivedOperationId(String path, String method) {
-        String words = Arrays.stream((path + "/" + method.toLowerCase(Locale.ROOT)).split("[^A-Za-z0-9]+"))
+        String words = Arrays.stream(AsciiWords.of(path + "/" + method.toLowerCase(Locale.ROOT)).split("[^A-Za-z0-9]+"))
                 .filter(word -> !word.isEmpty())
                 .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
                 .collect(Collectors.joining());

@@ -114,7 +114,7 @@ final class Directions {
     }
 
     private static String comparable(String key) {
-        return key.replaceAll("[^A-Za-z0-9]", "").toLowerCase(java.util.Locale.ROOT);
+        return AsciiWords.of(key).replaceAll("[^A-Za-z0-9]", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     private Schema<?> requestOf(String key, Map<String, String> requestKeys) {

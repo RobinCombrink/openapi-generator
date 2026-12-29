@@ -51,7 +51,7 @@ final class MemberNames {
     }
 
     private static String comparable(String name) {
-        return name.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
+        return AsciiWords.of(name).replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
     }
 
     private String derive(Schema<?> member) {

@@ -12,6 +12,7 @@ import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.CodegenOperation;
 import org.openapitools.codegen.SupportingFile;
 import org.openapitools.codegen.config.GlobalSettings;
+import org.openapitools.codegen.languages.dartnextgen.AsciiWords;
 import org.openapitools.codegen.languages.dartnextgen.DartApi;
 import org.openapitools.codegen.languages.dartnextgen.DartDocument;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
@@ -321,7 +322,9 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     }
 
     private String asClassName(String name) {
-        String camelized = camelize(sanitizeName(name.replaceAll("[^\\p{L}\\p{N}_]+", "_")));
+        String words = name.replaceAll("[^\\p{L}\\p{N}_]+", "_");
+        String spelled = words.matches("_*") ? spellOut(name) : AsciiWords.of(words);
+        String camelized = camelize(sanitizeName(spelled));
         String valid = camelized.matches("^\\d.*") ? "Model" + camelized : camelized;
         return ReservedNames.isClass(valid) ? valid + "_" : valid;
     }
@@ -355,7 +358,9 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         boolean isAllCapitals = name.matches("^[A-Z0-9_ -]+$");
         String lowered = isAllCapitals ? name.toLowerCase(java.util.Locale.ROOT) : name;
         boolean hasLetters = lowered.matches(".*[\\p{L}\\p{N}].*");
-        String spelled = hasLetters ? lowered.replaceAll("[^\\p{L}\\p{N}]+", "_").replaceAll("^_|_$", "") : spellOut(lowered);
+        String spelled = hasLetters
+                ? AsciiWords.of(lowered.replaceAll("[^\\p{L}\\p{N}]+", "_").replaceAll("^_|_$", ""))
+                : spellOut(lowered);
         String sanitized = sanitizeName(spelled);
         String camelized = camelize(sanitized, LOWERCASE_FIRST_LETTER);
         String valid = camelized.matches("^\\d.*") ? "n" + camelized : camelized;
@@ -374,6 +379,11 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         return operationIdNameMapping.containsKey(operationId)
                 ? operationIdNameMapping.get(operationId)
                 : asMember(operationId, ReservedNames::isMember);
+    }
+
+    @Override
+    public String sanitizeTag(String tag) {
+        return super.sanitizeTag(AsciiWords.of(tag));
     }
 
     @Override

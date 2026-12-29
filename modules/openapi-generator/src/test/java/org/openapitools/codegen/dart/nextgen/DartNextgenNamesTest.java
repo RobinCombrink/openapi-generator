@@ -1,0 +1,83 @@
+package org.openapitools.codegen.dart.nextgen;
+
+import org.openapitools.codegen.languages.dartnextgen.DartField;
+import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.testng.annotations.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class DartNextgenNamesTest {
+
+    private static final String HEAD = "openapi: 3.1.0\ninfo: {title: Test, version: 1.0.0}";
+
+    @Test
+    public void namesAPropertyWrittenInNoLatinLetter() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components: {schemas: {Bed: {type: object, properties: {名称: {type: string}, 名: {type: string}}}}}",
+        };
+
+        // when
+        DartModel bed = GeneratedPackage.from(document).model("Bed");
+
+        // then
+        assertThat(bed.getFields()).extracting(DartField::getName).containsExactly("symbol21517Symbol31216", "symbol21517");
+    }
+
+    @Test
+    public void namesAnEnumValueWrittenInNoLatinLetter() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components: {schemas: {Answer: {type: string, enum: [是, 否]}}}",
+        };
+
+        // when
+        DartModel answer = GeneratedPackage.from(document).model("Answer");
+
+        // then
+        assertThat(answer.getValues()).extracting(DartModel.Entry::getName).containsExactly("symbol26159", "symbol21542");
+    }
+
+    @Test
+    public void keepsSchemasWrittenInNoLatinLetterApart() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    是: {type: object, properties: {row: {type: integer}}}",
+                "    否: {type: object, properties: {row: {type: integer}}}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.setValidateSpec(false).addAdditionalProperty("modelNameSuffix", "Dto"), document);
+
+        // then
+        assertThat(generated.getDocument().getModels()).extracting(DartModel::getName)
+                .containsExactlyInAnyOrder("Symbol26159Dto", "Symbol21542Dto");
+    }
+
+    @Test
+    public void keepsTagsAndPathsWrittenInNoLatinLetterApart() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths:",
+                "  /是: {get: {tags: [是], responses: {'204': {description: None}}}}",
+                "  /否: {get: {tags: [否], responses: {'204': {description: None}}}}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/api/symbol26159_api.dart")).contains(" symbol26159Get(");
+        assertThat(generated.getFiles().get("lib/src/api/symbol21542_api.dart")).contains(" symbol21542Get(");
+    }
+}
