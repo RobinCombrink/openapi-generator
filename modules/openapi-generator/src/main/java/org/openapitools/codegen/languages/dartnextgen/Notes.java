@@ -17,10 +17,7 @@ final class Notes {
     }
 
     static List<String> of(Schema<?> schema) {
-        List<String> notes = new ArrayList<>();
-        if (Schemas.isRuleAboutFields(schema)) {
-            notes.add(ruleAboutFields(schema));
-        }
+        List<String> notes = new ArrayList<>(ofFields(schema));
         if (schema.getContains() != null) {
             notes.add("The list must contain an item like " + code(schema.getContains()) + ", which is not checked.");
         }
@@ -39,6 +36,15 @@ final class Notes {
             schema.getDependentSchemas().forEach((property, rule) -> keyword(notes, "dependentSchemas` of `" + property, (Schema<?>) rule));
         }
         return notes;
+    }
+
+    static List<String> ofFields(Schema<?> schema) {
+        return Schemas.isRuleAboutFields(schema) ? List.of(ruleAboutFields(schema)) : List.of();
+    }
+
+    static List<String> given(Schema<?> schema) {
+        List<String> given = Schemas.extension(schema, Schemas.NOTES);
+        return given == null ? List.of() : given;
     }
 
     private static void keyword(List<String> notes, String name, Schema<?> rule) {

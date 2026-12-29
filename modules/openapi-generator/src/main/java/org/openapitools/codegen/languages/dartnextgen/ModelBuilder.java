@@ -104,10 +104,7 @@ final class ModelBuilder {
         List<String> notes = new ArrayList<>();
         notes.add(schema.getDescription());
         notes.addAll(Notes.of(schema));
-        List<String> given = Schemas.extension(schema, Schemas.NOTES);
-        if (given != null) {
-            notes.addAll(given);
-        }
+        notes.addAll(Notes.given(schema));
         return DartModel.builder()
                 .key(key)
                 .name(names.modelName(key))

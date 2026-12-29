@@ -288,7 +288,8 @@ final class Preparation {
     private void mergeReference(Schema<?> part, Schema merged) {
         Schema<?> target = schemas.target(part);
         boolean isUnion = target.get$ref() == null && !Schemas.choices(target).isEmpty()
-                && !Schemas.isRuleAboutFields(target) && Schemas.choices(merged).isEmpty()
+                && !Schemas.isRuleAboutFields(target)
+                && (Schemas.choices(merged).isEmpty() || Schemas.isRuleAboutFields(merged))
                 && schemas.members(target).size() > 1;
         if (!isUnion) {
             merged.getAllOf().add(part);
@@ -296,9 +297,37 @@ final class Preparation {
         }
         prepareComponent(schemas.classKey(part) == null ? Schemas.keyOf(part) : schemas.classKey(part));
         Schema<?> union = schemas.target(part);
-        merged.setOneOf(union.getOneOf());
-        merged.setAnyOf(union.getAnyOf());
-        merged.setDiscriminator(union.getDiscriminator());
+        takeChoice(union, merged);
+    }
+
+    private static void takeChoice(Schema<?> from, Schema merged) {
+        if (Schemas.choices(from).isEmpty()) {
+            return;
+        }
+        boolean isRule = Schemas.isRuleAboutFields(from);
+        boolean isFree = Schemas.choices(merged).isEmpty() || Schemas.isRuleAboutFields(merged) && !isRule;
+        if (isFree) {
+            addNotes(merged, Notes.ofFields(merged));
+            merged.setOneOf((List) from.getOneOf());
+            merged.setAnyOf((List) from.getAnyOf());
+            merged.setDiscriminator(from.getDiscriminator());
+        } else if (isRule) {
+            addNotes(merged, Notes.ofFields(from));
+        } else {
+            Schema choice = new JsonSchema();
+            choice.setOneOf((List) from.getOneOf());
+            choice.setAnyOf((List) from.getAnyOf());
+            choice.setDiscriminator(from.getDiscriminator());
+            merged.getAllOf().add(choice);
+        }
+    }
+
+    private static void addNotes(Schema<?> schema, List<String> added) {
+        if (!added.isEmpty()) {
+            List<String> notes = new ArrayList<>(Notes.given(schema));
+            notes.addAll(added);
+            Schemas.extend(schema, Schemas.NOTES, notes);
+        }
     }
 
     private static void takeRules(Schema<?> part, Schema merged) {
@@ -315,11 +344,7 @@ final class Preparation {
         if (merged.getDescription() == null) {
             merged.setDescription(part.getDescription());
         }
-        if (Schemas.choices(merged).isEmpty() && !Schemas.choices(part).isEmpty()) {
-            merged.setOneOf((List) part.getOneOf());
-            merged.setAnyOf((List) part.getAnyOf());
-            merged.setDiscriminator(part.getDiscriminator());
-        }
+        takeChoice(part, merged);
         if (merged.getTypes() == null && merged.getType() == null) {
             merged.setTypes(part.getTypes());
             merged.setType(part.getType());

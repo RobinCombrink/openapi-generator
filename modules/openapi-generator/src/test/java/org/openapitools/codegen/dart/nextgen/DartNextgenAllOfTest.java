@@ -18,9 +18,16 @@ public class DartNextgenAllOfTest {
             "  schemas:",
     };
 
+    private static final String OAK = "Oak: {type: object, required: [oak], properties: {oak: {type: string}}}";
+    private static final String PINE = "Pine: {type: object, required: [pine], properties: {pine: {type: string}}}";
+
     private static DartModel bedOf(String... schemas) {
+        return generatedOf(schemas).model("Bed");
+    }
+
+    private static GeneratedPackage generatedOf(String... schemas) {
         return GeneratedPackage.from(Stream.concat(Stream.of(HEAD), Stream.of(schemas).map(schema -> "    " + schema))
-                .toArray(String[]::new)).model("Bed");
+                .toArray(String[]::new));
     }
 
     @Test
@@ -58,5 +65,36 @@ public class DartNextgenAllOfTest {
         assertThat(model.getFields()).extracting(DartField::getDefaultValue).containsExactly(null, null, "10", null);
         assertThat(model.getLimits()).extracting(DartModel.Entry::getValue)
                 .containsExactly("NumberLimits(exclusiveMinimum: 0, multipleOf: 5)", "ItemLimits(maxItems: 3)");
+    }
+
+    @Test
+    public void keepsTheChoiceOfAPartAfterARuleAboutFields() {
+        // given
+        String bed = "Bed: {allOf: [{type: object, properties: {a: {type: integer}, b: {type: integer}}, "
+                + "anyOf: [{required: [a]}, {required: [b]}]}, "
+                + "{oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}]}";
+
+        // when
+        GeneratedPackage generated = generatedOf(bed, OAK, PINE);
+
+        // then
+        assertThat(generated.getFiles()).containsKeys("lib/src/model/bed_oak.dart", "lib/src/model/bed_pine.dart");
+        assertThat(generated.model("Bed").getDoc()).contains("/// At least one of these must be set: `a`, or `b`.");
+    }
+
+    @Test
+    public void keepsBothChoicesOfAnAllOf() {
+        // given
+        String bed = "Bed: {allOf: [{oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}, "
+                + "{oneOf: [{$ref: '#/components/schemas/Wide'}, {$ref: '#/components/schemas/Long'}]}]}";
+        String wide = "Wide: {type: object, required: [width], properties: {width: {type: integer}}}";
+        String extent = "Long: {type: object, required: [length], properties: {length: {type: integer}}}";
+
+        // when
+        GeneratedPackage generated = generatedOf(bed, OAK, PINE, wide, extent);
+
+        // then
+        assertThat(generated.getFiles()).containsKeys("lib/src/model/bed_oak_wide.dart", "lib/src/model/bed_oak_long.dart",
+                "lib/src/model/bed_pine_wide.dart", "lib/src/model/bed_pine_long.dart");
     }
 }
