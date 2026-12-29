@@ -27,6 +27,9 @@ final class TestServer {
   final HttpServer _server;
   final Answer Function(ReceivedRequest request) _answerTo;
   final List<ReceivedRequest> requests = [];
+  final Completer<void> _isReceiving = Completer();
+
+  Future<void> get isReceiving => _isReceiving.future;
 
   Uri get uri => Uri.parse('http://localhost:${_server.port}');
 
@@ -50,7 +53,10 @@ final class TestServer {
   Future<void> _receive(HttpRequest request) async {
     final bytes = <int>[];
     try {
-      await request.forEach(bytes.addAll);
+      await request.forEach((some) {
+        if (!_isReceiving.isCompleted) _isReceiving.complete();
+        bytes.addAll(some);
+      });
     } on HttpException {
       return;
     }

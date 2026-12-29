@@ -4,6 +4,7 @@ import 'package:clients/clients.dart';
 import 'package:operations/operations.dart';
 import 'package:test/test.dart';
 
+import 'support/drawn.dart';
 import 'support/server.dart';
 
 final class FakePlants implements PlantsApi {
@@ -40,7 +41,10 @@ void main() {
     final response = await call.response;
 
     // then
-    expect(response.body, body);
+    expect(
+      (body, response.body),
+      (const Plant(name: 'fern'), const Plant(name: 'fern')),
+    );
     expect(response.statusCode, 200);
     expect(response.headers['ETag'], '"1"');
     expect(server.requests, hasLength(1));
@@ -117,34 +121,41 @@ void main() {
 
   test('A trigger stops the call while the body arrives', () async {
     // given
-    final isHalfSent = Completer<void>();
+    final isArriving = Completer<void>();
     final server = await TestServer.answering(
-      half('application/json', isHalfSent),
+      half('application/json', Completer()),
     );
-    final plants = PlantsApi(ApiClient(server.uri, newHttpClient()));
+    final client = clientNoticing(isArriving.complete);
+    final plants = PlantsApi(ApiClient(server.uri, client));
 
     // when
-    final call = plants.getPlant(
-      'fern',
-      abortTrigger: isHalfSent.future.then(
-        (_) => Future<void>.delayed(const Duration(milliseconds: 50)),
-      ),
-    );
+    final call = plants.getPlant('fern', abortTrigger: isArriving.future);
 
     // then
     await expectLater(call, throwsA(isAborted));
   });
 
-  test('A slash in an id is escaped', () async {
+  test('Any other id arrives as the one last part of the path', () async {
     // given
+    final ids = [for (final text in drawnTexts(40)) 'id$text', 'a/b'];
     final server = await TestServer.answering(empty());
     final plants = PlantsApi(ApiClient(server.uri, newHttpClient()));
 
     // when
-    await plants.deletePlant('a/b');
+    for (final id in ids) {
+      await plants.deletePlant(id);
+    }
 
     // then
-    expect(server.only.target, '/plants/a%2Fb');
+    expect(
+      [
+        for (final request in server.requests)
+          Uri.parse(request.target).pathSegments,
+      ],
+      [
+        for (final id in ids) ['plants', id],
+      ],
+    );
   });
 
   for (final id in ['', '.', '..']) {

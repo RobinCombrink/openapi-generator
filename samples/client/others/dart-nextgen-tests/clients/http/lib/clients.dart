@@ -18,6 +18,37 @@ final class _Changing extends http.BaseClient {
   void close() => _client.close();
 }
 
+final class _Noticing extends http.BaseClient {
+  _Noticing(this._onArriving);
+
+  final void Function() _onArriving;
+  final http.Client _client = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _client.send(request);
+    var isFirst = true;
+    return http.StreamedResponse(
+      response.stream.map((bytes) {
+        if (isFirst) _onArriving();
+        isFirst = false;
+        return bytes;
+      }),
+      response.statusCode,
+      headers: response.headers,
+    );
+  }
+
+  @override
+  void close() => _client.close();
+}
+
+http.Client clientNoticing(void Function() onArriving) {
+  final client = _Noticing(onArriving);
+  addTearDown(client.close);
+  return client;
+}
+
 http.Client newHttpClient() {
   final client = http.Client();
   addTearDown(client.close);

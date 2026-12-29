@@ -147,10 +147,13 @@ void main() {
       final answer = await files.getScan();
 
       // then
-      expect(switch (answer) {
-        GetScanPartialContent(:final body) => body,
-        GetScanOk() => null,
-      }, [0xE2, 0xFF]);
+      expect(
+        switch (answer) {
+          GetScanPartialContent(:final body) => body,
+          GetScanOk() => null,
+        },
+        [0xE2, 0xFF],
+      );
     });
 
     test('is given for a schema whose format is binary', () async {
@@ -299,32 +302,57 @@ void main() {
       expect(part('photo'), contains('filename="photo"'));
     });
 
-    test(
-      'sends an object as JSON and a list as a part for each item',
-      () async {
-        // given
-        final photos = await photosAnswering(empty());
+    test('sends an object as JSON', () async {
+      // given
+      final photos = await photosAnswering(empty());
 
-        // when
-        await photos.addPhoto(
-          multipart.AddPhotoRequest(
-            photo: multipart.UploadFile.bytes([65]),
-            place: const multipart.Place(row: 3),
-            sheet: const multipart.Place(row: 4),
-            tags: ['a', 'b'],
-          ),
-        );
+      // when
+      await photos.addPhoto(
+        multipart.AddPhotoRequest(
+          photo: multipart.UploadFile.bytes([65]),
+          place: const multipart.Place(row: 3),
+        ),
+      );
 
-        // then
-        expect(part('place'), contains('content-type: application/json'));
-        expect(part('place'), endsWith('{"row":3}\r\n'));
-        expect(part('sheet'), contains('application/vnd.place+json'));
-        expect(
-          'name="tags"'.allMatches(latin1.decode(server.only.bytes)),
-          hasLength(2),
-        );
-      },
-    );
+      // then
+      expect(part('place'), contains('content-type: application/json'));
+      expect(part('place'), endsWith('{"row":3}\r\n'));
+    });
+
+    test('names the kind of JSON its encoding gives an object', () async {
+      // given
+      final photos = await photosAnswering(empty());
+
+      // when
+      await photos.addPhoto(
+        multipart.AddPhotoRequest(
+          photo: multipart.UploadFile.bytes([65]),
+          sheet: const multipart.Place(row: 4),
+        ),
+      );
+
+      // then
+      expect(part('sheet'), contains('application/vnd.place+json'));
+    });
+
+    test('has a part for each item of a list', () async {
+      // given
+      final photos = await photosAnswering(empty());
+
+      // when
+      await photos.addPhoto(
+        multipart.AddPhotoRequest(
+          photo: multipart.UploadFile.bytes([65]),
+          tags: ['a', 'b'],
+        ),
+      );
+
+      // then
+      expect(
+        'name="tags"'.allMatches(latin1.decode(server.only.bytes)),
+        hasLength(2),
+      );
+    });
 
     test(
       'opens its file only when it is sent, and again when resent',
@@ -351,19 +379,16 @@ void main() {
     test('stops halfway when its trigger completes', () async {
       // given
       final photos = await photosAnswering(empty());
-      final isHalfSent = Completer<void>();
+      const half = 1024 * 1024;
       final photo = multipart.UploadFile(() async* {
-        yield Uint8List(1000);
-        isHalfSent.complete();
+        yield Uint8List(half);
         await Completer<void>().future;
-      }, () async => 2000);
+      }, () async => 2 * half);
 
       // when
       final call = photos.addPhoto(
         multipart.AddPhotoRequest(photo: photo),
-        abortTrigger: isHalfSent.future.then(
-          (_) => Future<void>.delayed(const Duration(milliseconds: 50)),
-        ),
+        abortTrigger: server.isReceiving,
       );
 
       // then
@@ -388,7 +413,8 @@ void main() {
 
     // then
     final parts = server.only.body.toLowerCase().split('--');
-    String part(String text) => parts.singleWhere((part) => part.contains(text));
+    String part(String text) =>
+        parts.singleWhere((part) => part.contains(text));
     expect(part('<leaf/>'), contains('content-type: application/xml'));
     expect(part('one'), contains('content-type: text/plain'));
     expect(part('two'), contains('name="leaves"'));
