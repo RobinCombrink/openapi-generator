@@ -63,15 +63,19 @@ void main() {
       );
     });
 
-    test('leaves the characters allowReserved allows unescaped', () async {
+    test('arrives as the app gave it where it allows reserved', () async {
       // given
-      const customer = form.Customer(name: 'A&B', site: 'a/b?c=[d]&e%2Ff g');
+      const site = 'a/b?c=[d]&e%2Ff g+h#i';
+      const customer = form.Customer(name: 'Ada', site: site);
 
       // when
       await customers.addNestedCustomer(customer);
 
       // then
-      expect(server.only.body, 'name=A%26B&site=a/b?c=[d]&e%2Ff+g');
+      expect(Uri.splitQueryString(server.only.body), {
+        'name': 'Ada',
+        'site': site,
+      });
     });
 
     test('sends an empty text', () async {

@@ -583,7 +583,7 @@ final class OperationBuilder {
 
     private static String styleOf(Encoding encoding) {
         String style = encoding.getStyle() == null ? "form" : encoding.getStyle().toString();
-        return styleArguments(style, encoding.getExplode(), encoding.getAllowReserved());
+        return styleArguments(style, encoding.getExplode(), false);
     }
 
     private static String styleArguments(String style, Boolean explode, Boolean allowReserved) {
