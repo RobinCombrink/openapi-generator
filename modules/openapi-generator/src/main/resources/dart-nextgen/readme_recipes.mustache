@@ -1,0 +1,163 @@
+### Retry
+
+{{#http}}
+```dart
+http.Client retrying(http.Client client) => RetryClient(
+  client,
+  when: (response) => response.statusCode == 503,
+);
+```
+
+`RetryClient` is in `package:http/retry.dart`.
+{{/http}}
+{{#dio}}
+```dart
+final class RetryOnce extends Interceptor {
+  RetryOnce(this._dio);
+
+  final Dio _dio;
+
+  @override
+  Future<void> onError(
+    DioException exception,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final options = exception.requestOptions;
+    final isBusy = exception.response?.statusCode == 503;
+    if (!isBusy || options.extra['isRetried'] == true) {
+      return handler.next(exception);
+    }
+    options.extra['isRetried'] = true;
+    try {
+      handler.resolve(await _dio.fetch<Object?>(options));
+    } on DioException catch (again) {
+      handler.next(again);
+    }
+  }
+}
+```
+
+A file or a form can be read once only, so give `fetch` a copy of a
+`FormData` with its `clone`.
+{{/dio}}
+
+### Do not follow redirects
+
+An HTTP client usually follows a redirect unseen, and may send a key along to
+another host.
+
+{{#http}}
+```dart
+final class WithoutRedirects extends http.BaseClient {
+  WithoutRedirects(this._client);
+
+  final http.Client _client;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _client.send(request..followRedirects = false);
+
+  @override
+  void close() => _client.close();
+}
+```
+{{/http}}
+{{#dio}}
+```dart
+Dio withoutRedirects() => Dio(BaseOptions(followRedirects: false));
+```
+{{/dio}}
+
+### Refresh a credential after `401`
+
+A credential's callback is read for every request, so the next request has the
+new token. This sends the refused one again too, and calls made at once share
+one refresh.
+
+```dart
+final class Session {
+  Session(this.token, this._refresh);
+
+  String token;
+  final Future<String> Function() _refresh;
+  Future<void>? _refreshing;
+
+  Future<void> refresh() => _refreshing ??= _renew();
+
+  Future<void> _renew() async {
+    try {
+      token = await _refresh();
+    } finally {
+      _refreshing = null;
+    }
+  }
+}
+```
+
+{{#http}}
+```dart
+http.Client refreshing(http.Client client, Session session) => RetryClient(
+  client,
+  retries: 1,
+  when: (response) => response.statusCode == 401,
+  delay: (_) => Duration.zero,
+  onRetry: (request, response, _) async {
+    await session.refresh();
+    request.headers['authorization'] = 'Bearer ${session.token}';
+  },
+);
+```
+{{/http}}
+{{#dio}}
+```dart
+final class RefreshOnce extends Interceptor {
+  RefreshOnce(this._dio, this._session);
+
+  final Dio _dio;
+  final Session _session;
+
+  @override
+  Future<void> onError(
+    DioException exception,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final options = exception.requestOptions;
+    final isRefused = exception.response?.statusCode == 401;
+    if (!isRefused || options.extra['isRefreshed'] == true) {
+      return handler.next(exception);
+    }
+    options.extra['isRefreshed'] = true;
+    try {
+      await _session.refresh();
+      options.headers['authorization'] = 'Bearer ${_session.token}';
+      handler.resolve(await _dio.fetch<Object?>(options));
+    } on DioException catch (again) {
+      handler.next(again);
+    }
+  }
+}
+```
+{{/dio}}
+
+### Show the progress of an upload
+
+This counts what is read from the file, slightly ahead of what has arrived.
+
+```dart
+UploadFile counted(UploadFile file, void Function(int sent) onSent) {
+  Stream<List<int>> open() {
+    var sent = 0;
+    return file.open().map((bytes) {
+      onSent(sent += bytes.length);
+      return bytes;
+    });
+  }
+
+  return UploadFile(
+    open,
+    file.length,
+    filename: file.filename,
+    contentType: file.contentType,
+  );
+}
+```

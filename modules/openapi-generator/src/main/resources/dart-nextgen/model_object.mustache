@@ -1,0 +1,121 @@
+final class {{name}}{{{declaration}}} {
+{{#publicConstructor}}
+  const {{name}}({{#hasAsked}}{
+{{#asked}}
+    {{#privateConstructor}}{{{parameter}}}{{/privateConstructor}}{{^privateConstructor}}{{{formal}}}{{/privateConstructor}},
+{{/asked}}
+  }{{/hasAsked}}){{^privateConstructor}}{{{initializerList}}}{{/privateConstructor}}{{#privateConstructor}} : this._(
+{{#kindField}}
+    {{name}}: {{{ownKind}}},
+{{/kindField}}
+{{#asked}}
+    {{{argument}}},
+{{/asked}}
+{{#fixed}}
+    {{{fixedArgument}}},
+{{/fixed}}
+  ){{/privateConstructor}};
+
+{{/publicConstructor}}
+{{#privateConstructor}}
+  const {{name}}._({{#hasFields}}{
+{{#fields}}
+    {{{formal}}},
+{{/fields}}
+  }{{/hasFields}}){{{initializerList}}};
+
+{{/privateConstructor}}
+  factory {{name}}.fromJson(Object? json) {
+    {{^unread}}final reader = {{/unread}}JsonReader{{#wrappedIn}}.under('{{name}}', {{{wrappedIn}}}, json){{/wrappedIn}}{{^wrappedIn}}('{{name}}', json){{/wrappedIn}};
+{{#closed}}
+    reader.only({{{knownKeys}}});
+{{/closed}}
+{{#kindField}}
+    return switch ({{{read}}}) {
+{{#kinds}}
+      {{{value}}} => {{name}}.fromJson(json),
+{{/kinds}}
+      final kind => {{dartModel.constructorName}}(
+        {{name}}: kind,
+{{#dartModel.read}}
+        {{name}}: {{{read}}},
+{{/dartModel.read}}
+{{#keeper}}
+        {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
+{{/keeper}}
+      ),
+    };
+{{/kindField}}
+{{^kindField}}
+    return {{constructorName}}(
+{{#read}}
+      {{name}}: {{{read}}},
+{{/read}}
+{{#keeper}}
+      {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
+{{/keeper}}
+    );
+{{/kindField}}
+  }
+
+{{#declared}}
+{{>field}}
+
+{{/declared}}
+{{#copyable}}
+{{#overridingCopy}}
+  @override
+{{/overridingCopy}}
+  {{name}} copyWith({
+{{#copied}}
+    {{{copyParameter}}},
+{{/copied}}
+  }) => {{constructorName}}(
+{{#copied}}
+    {{{copyArgument}}},
+{{/copied}}
+{{#kept}}
+    {{{keptArgument}}},
+{{/kept}}
+  );
+
+{{/copyable}}
+{{#requestName}}
+  /// This as a request holds it.
+{{#overridingRequest}}
+  @override
+{{/overridingRequest}}
+  {{requestClass}} toRequest({{#hasRequestParameters}}{
+{{#requestParameters}}
+    {{{.}}},
+{{/requestParameters}}
+  }{{/hasRequestParameters}}) => {{requestName}}(
+{{#requestArguments}}
+    {{{.}}},
+{{/requestArguments}}
+  );
+
+{{/requestName}}
+{{#overridingJson}}
+  @override
+{{/overridingJson}}
+  Map<String, Object?> toJson() => {
+{{#wrappedIn}}
+    {{{wrappedIn}}}: {
+{{/wrappedIn}}
+{{#keeper}}
+    ...{{{keptProperties}}},
+{{/keeper}}
+{{#constants}}
+    {{{name}}}: {{{value}}},
+{{/constants}}
+{{#written}}
+    {{{write}}},
+{{/written}}
+{{#wrappedIn}}
+    },
+{{/wrappedIn}}
+  };
+
+{{>model_equality}}
+}

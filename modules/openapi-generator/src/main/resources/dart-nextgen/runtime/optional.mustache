@@ -1,0 +1,42 @@
+{{>header}}
+import 'package:collection/collection.dart';
+
+const _equality = DeepCollectionEquality();
+
+/// A field that can be left out, which is different from being `null`.
+sealed class Optional<T> {
+  const Optional();
+  const factory Optional.absent() = Absent<T>;
+  const factory Optional.present(T value) = Present<T>;
+}
+
+/// The field is left out.
+final class Absent<T> extends Optional<T> {
+  const Absent();
+
+  @override
+  bool operator ==(Object other) => other is Absent<T>;
+
+  @override
+  int get hashCode => (Absent<T>).hashCode;
+
+  @override
+  String toString() => 'Absent()';
+}
+
+/// The field is sent with [value], which may be `null`.
+final class Present<T> extends Optional<T> {
+  const Present(this.value);
+
+  final T value;
+
+  @override
+  bool operator ==(Object other) => 
+      other is Present<T> && _equality.equals(other.value, value);
+
+  @override
+  int get hashCode => _equality.hash(value);
+
+  @override
+  String toString() => 'Present($value)';
+}

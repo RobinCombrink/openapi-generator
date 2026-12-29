@@ -1,0 +1,44 @@
+{{>header}}
+import 'api_client.dart';
+import 'api_headers.dart';
+
+/// A request that was answered, but not with a success that could be read.
+sealed class ApiException implements Exception {
+  const ApiException(this.response);
+
+  /// The answer as the HTTP client gives it.
+  final RawResponse response;
+
+  int get statusCode => statusCodeOf(response);
+
+  ApiHeaders get headers => headersOf(response);
+
+  @override
+  String toString() => '$runtimeType: status $statusCode';
+}
+
+/// A failure the document describes. Each operation has one of its own.
+abstract class DocumentedApiException extends ApiException {
+  const DocumentedApiException(super.response);
+}
+
+/// Any operation's failure whose body is a [B].
+abstract interface class ApiExceptionWithBody<B>
+    implements DocumentedApiException {
+  B get body;
+}
+
+/// A status the document does not describe.
+final class UndocumentedStatusException extends ApiException {
+  const UndocumentedStatusException(super.response);
+}
+
+/// A body that is not what the document describes for its status.
+final class UndecodableBodyException extends ApiException {
+  const UndecodableBodyException(super.response, this.cause);
+
+  final FormatException cause;
+
+  @override
+  String toString() => '${super.toString()}, ${cause.message}';
+}

@@ -1,0 +1,242 @@
+{{>header}}
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'api_client.dart';
+import 'api_exception.dart';
+import 'api_headers.dart';
+import 'credential.dart';
+import 'json.dart';
+import 'parameters.dart';
+import 'upload_file.dart';
+
+/// What an operation sends, and how its answers are read.
+final class ApiRequest<T> {
+  const ApiRequest(
+    this.method,
+    this.path, {
+    required this.successes,
+    this.failures = const {},
+    this.server,
+    this.query = const [],
+    this.headers = const {},
+    this.cookies = const [],
+    this.accept,
+    this.body,
+    this.credentials = const [],
+    this.scopes = const {},
+    this.isAnsweredInJson = true,
+    this.abortTrigger,
+  });
+
+  final String method;
+
+  /// Already escaped, as is each part of [query] and [cookies].
+  final String path;
+
+  /// The operation's own server, where it has one.
+  final String? server;
+  final List<String> query;
+  final Map<String, String> headers;
+  final List<String> cookies;
+  final String? accept;
+  final RequestBody? body;
+  final List<ApiCredential> credentials;
+
+  /// The scopes this operation needs, by the name of their scheme.
+  final Map<String, List<String>> scopes;
+  final bool isAnsweredInJson;
+  final Future<void>? abortTrigger;
+
+  /// By status, by hundreds such as `4XX`, or `default`.
+  final Map<String, AnswerDecoder<T>> successes;
+  final Map<String, AnswerDecoder<ApiException>> failures;
+
+  /// The failure [answer] is, or `null` where it is a success.
+  ApiException? failureOf(ReceivedAnswer answer) {
+    if (answer.statusCode ~/ 100 == 2) return null;
+    return switch (_find(failures, answer.statusCode)) {
+      final decode? => _read(answer, decode),
+      null => UndocumentedStatusException(answer.response),
+    };
+  }
+
+  T decode(ReceivedAnswer answer) {
+    if (failureOf(answer) case final failure?) throw failure;
+    return switch (_find(successes, answer.statusCode)) {
+      final decode? => _read(answer, decode),
+      null => throw UndocumentedStatusException(answer.response),
+    };
+  }
+
+  static R _read<R>(ReceivedAnswer answer, AnswerDecoder<R> decode) {
+    try {
+      return decode(answer);
+    } on FormatException catch (cause) {
+      throw UndecodableBodyException(answer.response, cause);
+    }
+  }
+
+  static D? _find<D>(Map<String, D> decoders, int statusCode) =>
+      decoders['$statusCode'] ??
+      decoders['${statusCode ~/ 100}XX'] ??
+      decoders['default'];
+}
+
+/// An answer, whichever HTTP client it came through.
+abstract interface class ReceivedAnswer {
+  RawResponse get response;
+  int get statusCode;
+  ApiHeaders get headers;
+  Object? get json;
+  String get text;
+  Uint8List get bytes;
+}
+
+typedef AnswerDecoder<T> = T Function(ReceivedAnswer answer);
+
+AnswerDecoder<T> jsonBody<T>(Decoder<T> decode) =>
+    (answer) => decode(answer.json);
+
+String textBody(ReceivedAnswer answer) => answer.text;
+
+Uint8List bytesBody(ReceivedAnswer answer) => answer.bytes;
+
+void noBody(ReceivedAnswer answer) {}
+
+/// Reads [bytes] in the encoding [contentType] names, or else in UTF-8.
+String decodeText(Uint8List bytes, String? contentType) {
+  final charset = RegExp(
+    'charset="?([^";, ]+)',
+    caseSensitive: false,
+  ).firstMatch(contentType ?? '')?.group(1);
+  return (Encoding.getByName(charset) ?? utf8).decode(bytes);
+}
+
+sealed class RequestBody {
+  const RequestBody();
+}
+
+final class JsonBody extends RequestBody {
+  const JsonBody(this.json, this.contentType);
+
+  final Object? json;
+  final String contentType;
+}
+
+final class TextBody extends RequestBody {
+  const TextBody(this.text, this.contentType);
+
+  final String text;
+  final String contentType;
+}
+
+final class FormBody extends RequestBody {
+  const FormBody(this.fields);
+
+  /// Already escaped, as a query's parts are.
+  final List<String> fields;
+
+  String get text => fields.join('&').replaceAll('%20', '+');
+}
+
+final class FileBody extends RequestBody {
+  const FileBody(this.file, {this.contentType});
+
+  final UploadFile file;
+  final String? contentType;
+
+  String get sentContentType =>
+      contentType ?? file.contentType ?? 'application/octet-stream';
+}
+
+final class MultipartBody extends RequestBody {
+  const MultipartBody(this.parts);
+
+  final List<BodyPart> parts;
+}
+
+sealed class BodyPart {
+  const BodyPart(this.name, this.contentType);
+
+  final String name;
+  final String? contentType;
+}
+
+final class TextPart extends BodyPart {
+  const TextPart(super.name, this.text, super.contentType);
+
+  final String text;
+}
+
+final class FilePart extends BodyPart {
+  const FilePart(super.name, this.file, super.contentType);
+
+  final UploadFile file;
+
+  /// A part without a name is not seen as a file by every server.
+  String get filename => switch (file.filename) {
+    null || '' => name,
+    final filename => filename,
+  };
+
+  String get sentContentType =>
+      contentType ?? file.contentType ?? 'application/octet-stream';
+}
+
+typedef FieldWriter = List<String> Function(String name, Object? json);
+
+/// The fields of a form, each written by the writer the document's `encoding`
+/// gives it, or else as the specification does by default.
+List<String> formFields(
+  Object? json, {
+  Map<String, FieldWriter> writers = const {},
+}) => [
+  if (json case final Map<String, Object?> fields)
+    for (final MapEntry(:key, :value) in fields.entries)
+      ...(writers[key] ?? formField)(key, value),
+];
+
+List<BodyPart> formParts(
+  Object? json, {
+  Map<String, String> contentTypes = const {},
+  Map<String, FieldWriter> writers = const {},
+}) => [
+  if (json case final Map<String, Object?> fields)
+    for (final MapEntry(:key, :value) in fields.entries)
+      if (writers[key] case final writer?)
+        for (final field in writer(key, value)) _partOf(field)
+      else
+        ...partsOf(key, value, contentType: contentTypes[key]),
+];
+
+TextPart _partOf(String field) {
+  final [name, ...value] = field.split('=');
+  return TextPart(
+    Uri.decodeComponent(name),
+    Uri.decodeComponent(value.join('=')),
+    null,
+  );
+}
+
+/// An object is sent as JSON, a list as one part per item, and anything else
+/// as text.
+List<BodyPart> partsOf(String name, Object? json, {String? contentType}) =>
+    switch (json) {
+      null => const [],
+      final UploadFile file => [FilePart(name, file, contentType)],
+      final Iterable<Object?> items when !_isJson(contentType) => [
+        for (final item in items)
+          ...partsOf(name, item, contentType: contentType),
+      ],
+      Map() || Iterable() => [
+        TextPart(name, jsonEncode(json), contentType ?? 'application/json'),
+      ],
+      _ when _isJson(contentType) => [
+        TextPart(name, jsonEncode(json), contentType),
+      ],
+      _ => [TextPart(name, textOf(json), contentType)],
+    };
+
+bool _isJson(String? contentType) => contentType?.contains('json') ?? false;

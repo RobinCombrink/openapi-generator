@@ -1,0 +1,229 @@
+{{>header}}
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import 'api_call.dart';
+import 'api_exception.dart';
+import 'api_headers.dart';
+import 'api_request.dart';
+import 'credential.dart';
+import 'server_addresses.dart';
+
+/// An answer as the HTTP client gives it.
+typedef RawResponse = Response<Object?>;
+
+/// A request that is complete but for what a signer adds to it.
+typedef UnsignedRequest = RequestOptions;
+
+int statusCodeOf(RawResponse response) => response.statusCode ?? 0;
+
+ApiHeaders headersOf(RawResponse response) => ApiHeaders.of({
+  for (final MapEntry(:key, :value) in response.headers.map.entries)
+    key: value.join(', '),
+});
+
+{{>api_client_doc}}
+final class ApiClient {
+  const ApiClient(this.baseUri, Dio dio) : _dio = dio;
+
+  final Uri baseUri;
+  final Dio _dio;
+}
+
+extension SendRequest on ApiClient {
+  ApiCall<T> send<T>(ApiRequest<T> Function() describe) =>
+      ApiCall(_send(describe));
+
+  ApiDownload download(ApiRequest<Uint8List> Function() describe) =>
+      ApiDownload(_open(describe));
+
+  Future<ApiResponse<T>> _send<T>(ApiRequest<T> Function() describe) async {
+    final request = await _describe(describe);
+    final response = await _start(
+      request,
+      request.isAnsweredInJson ? ResponseType.json : ResponseType.bytes,
+    );
+    return ApiResponse(
+      request.decode(_DioAnswer(response)),
+      statusCodeOf(response),
+      headersOf(response),
+    );
+  }
+
+  Future<ApiResponse<Stream<List<int>>>> _open(
+    ApiRequest<Uint8List> Function() describe,
+  ) async {
+    final request = await _describe(describe);
+    final response = await _start(request, ResponseType.stream);
+    final body = switch (response.data) {
+      ResponseBody(:final stream) => stream,
+      _ => const Stream<Uint8List>.empty(),
+    };
+    if (statusCodeOf(response) ~/ 100 != 2) {
+      final bytes = BytesBuilder(copy: false);
+      await body.forEach(bytes.add);
+      response.data = bytes.takeBytes();
+      if (request.failureOf(_DioAnswer(response)) case final failure?) {
+        throw failure;
+      }
+    }
+    return ApiResponse(body, statusCodeOf(response), headersOf(response));
+  }
+
+  Future<ApiRequest<T>> _describe<T>(
+    ApiRequest<T> Function() describe,
+  ) async => describe();
+
+  Future<RawResponse> _start<T>(
+    ApiRequest<T> request,
+    ResponseType responseType,
+  ) async {
+    final places = CredentialPlaces(
+      headers: {},
+      query: [...request.query],
+      cookies: [],
+      signatures: [],
+      scopes: request.scopes,
+    );
+    for (final credential in request.credentials) {
+      await credential.place(places);
+    }
+    final uri = addressOf(
+      baseUri,
+      request.path,
+      operationServer: request.server,
+      query: places.query,
+    );
+    final cancelToken = CancelToken();
+    if (request.abortTrigger case final abortTrigger?) {
+      unawaited(abortTrigger.whenComplete(cancelToken.cancel));
+    }
+    final (data, contentType, length) = await _body(request.body);
+    final sent = Options(
+      method: request.method,
+      responseType: responseType,
+      contentType: contentType,
+      headers: {
+        'accept': ?request.accept,
+        'content-length': ?length,
+        ...request.headers,
+        ...places.headers,
+        if ([...places.cookies, ...request.cookies] case final cookies
+            when cookies.isNotEmpty)
+          'cookie': cookies.join('; '),
+      },
+    ).compose(
+      _dio.options,
+      '$uri',
+      data: data,
+      cancelToken: cancelToken,
+    );
+    for (final signature in places.signatures) {
+      await signature.sign(sent);
+    }
+    try {
+      return await _dio.fetch<Object?>(sent);
+    } on DioException catch (exception) {
+      if (exception.error case final FormatException cause) {
+        throw UndecodableBodyException(
+          exception.response ??
+              Response(requestOptions: exception.requestOptions),
+          cause,
+        );
+      }
+      return switch (exception) {
+        DioException(
+          type: DioExceptionType.badResponse,
+          :final response?,
+        ) =>
+          response,
+        _ => throw exception,
+      };
+    }
+  }
+
+  Future<(Object? data, String? contentType, int? length)> _body(
+    RequestBody? body,
+  ) async => switch (body) {
+    null => (null, null, null),
+    JsonBody(:final json, :final contentType) => (
+      json is Map || json is List ? json : jsonEncode(json),
+      contentType,
+      null,
+    ),
+    TextBody(:final text, :final contentType) => (text, contentType, null),
+    FormBody(:final text) => (text, Headers.formUrlEncodedContentType, null),
+    FileBody(:final file, :final sentContentType) => (
+      file.open(),
+      sentContentType,
+      await file.length(),
+    ),
+    MultipartBody(:final parts) => (
+      FormData()
+        ..files.addAll([
+          for (final part in parts) MapEntry(part.name, await _part(part)),
+        ]),
+      null,
+      null,
+    ),
+  };
+
+  Future<MultipartFile> _part(BodyPart part) async => switch (part) {
+    TextPart(:final text, :final contentType) => MultipartFile.fromString(
+      text,
+      contentType: DioMediaType.parse(
+        contentType ?? 'text/plain; charset=utf-8',
+      ),
+    ),
+    FilePart(:final file, :final filename, :final sentContentType) =>
+      MultipartFile.fromStream(
+        file.open,
+        await file.length(),
+        filename: filename,
+        contentType: DioMediaType.parse(sentContentType),
+      ),
+  };
+}
+
+final class _DioAnswer implements ReceivedAnswer {
+  const _DioAnswer(this.response);
+
+  @override
+  final RawResponse response;
+
+  @override
+  int get statusCode => statusCodeOf(response);
+
+  @override
+  ApiHeaders get headers => headersOf(response);
+
+  /// Dio has decoded a body whose type is JSON already, and no other.
+  @override
+  Object? get json => switch (response.data) {
+    final Uint8List bytes => jsonDecode(utf8.decode(bytes)),
+    final String text
+        when !Transformer.isJsonMimeType(_contentType) || text.isEmpty =>
+      jsonDecode(text),
+    final decoded => decoded,
+  };
+
+  @override
+  String get text => switch (response.data) {
+    final Uint8List bytes => decodeText(bytes, _contentType),
+    final String text => text,
+    null => '',
+    final decoded => jsonEncode(decoded),
+  };
+
+  @override
+  Uint8List get bytes => switch (response.data) {
+    final Uint8List bytes => bytes,
+    _ => utf8.encode(text),
+  };
+
+  String? get _contentType =>
+      response.headers.value(Headers.contentTypeHeader);
+}

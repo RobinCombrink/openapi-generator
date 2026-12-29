@@ -1,0 +1,29 @@
+{{>header}}
+// ignore_for_file: deprecated_member_use, unused_import
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:{{{pubName}}}/{{{pubName}}}.dart';
+import 'package:test/test.dart';
+{{#document.imports}}
+import '{{{.}}}';
+{{/document.imports}}
+
+{{#dartModel}}
+void main() {
+{{#example}}
+  test('{{name}} is written as JSON{{#exampleCertain}} and read back{{/exampleCertain}}', () {
+    final value = {{{example}}};
+
+    final json = {{#holdingFiles}}value.toJson(){{/holdingFiles}}{{^holdingFiles}}jsonDecode(jsonEncode(value.toJson())){{/holdingFiles}};
+
+{{#exampleCertain}}
+    expect({{name}}.fromJson(json), value);
+{{/exampleCertain}}
+{{^exampleCertain}}
+    expect(json, isNotNull);
+{{/exampleCertain}}
+  });
+{{/example}}
+}
+{{/dartModel}}

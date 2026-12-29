@@ -1,0 +1,167 @@
+sealed class {{name}}{{{declaration}}} {
+{{#hasFields}}
+  const {{name}}({
+{{#fields}}
+    {{{formal}}},
+{{/fields}}
+  }){{{initializerList}}};
+
+{{/hasFields}}
+{{^hasFields}}
+{{#constructed}}
+  const {{name}}();
+
+{{/constructed}}
+{{/hasFields}}
+  factory {{name}}.fromJson(Object? json) => switch (json) {
+{{#cases}}
+{{#result}}
+    {{{pattern}}} => {{{result}}},
+{{/result}}
+{{^result}}
+    {{#tagLiteral}}final Map<String, Object?> object => switch (object[{{{tagLiteral}}}]) { {{/tagLiteral}}{{^tagLiteral}}{{{pattern}}} => switch (json) { {{/tagLiteral}}
+{{#values}}
+      {{{value}}} => {{{name}}},
+{{/values}}
+{{#unknownMember}}
+      {{{unlisted}}} => unlisted(
+        () => {{unknownMember}}.fromJson(json),
+        {{{expectedLiteral}}},
+        tag,
+        '{{name}}{{#tag}}.{{{tag}}}{{/tag}}',
+      ),
+{{/unknownMember}}
+      final tag => throw unexpected(
+        {{{expectedLiteral}}},
+        tag,
+        type: '{{name}}{{#tag}}.{{{tag}}}{{/tag}}',
+      ),
+    },
+{{/result}}
+{{/cases}}
+    _ => throw unexpected('{{{expected}}}', json, type: '{{name}}'),
+  };
+
+{{#common}}
+{{#doc}}
+  {{{.}}}
+{{/doc}}
+  {{{type}}} get {{name}};
+
+{{/common}}
+{{#declared}}
+{{>field}}
+
+{{/declared}}
+{{#requestName}}
+  /// This as a request holds it.
+{{#overridingRequest}}
+  @override
+{{/overridingRequest}}
+  {{requestName}} toRequest();
+
+{{/requestName}}
+{{#overridingJson}}
+  @override
+{{/overridingJson}}
+  Object? toJson();
+}
+{{#wrappers}}
+
+final class {{name}} implements {{dartModel.name}} {
+{{#literal}}
+  const {{name}}();
+
+  factory {{name}}.fromJson(Object? json) => json == {{{literal}}}
+      ? const {{name}}()
+      : throw unexpected({{{literalText}}}, json, type: '{{name}}');
+
+  @override
+  Object? toJson() => {{{literal}}};
+
+  @override
+  bool operator ==(Object other) => other is {{name}};
+
+  @override
+  int get hashCode => ({{name}}).hashCode;
+
+  @override
+  String toString() => '{{name}}()';
+{{/literal}}
+{{^literal}}
+  const {{name}}(this.value);
+
+  factory {{name}}.fromJson(Object? json) => {{name}}({{{type.decoder}}}(json));
+
+  final {{{type}}} value;
+
+  @override
+  Object? toJson() => {{{encoded}}};
+
+  @override
+  bool operator ==(Object other) => other is {{name}} && {{{equality}}};
+
+  @override
+  int get hashCode => {{{hash}}};
+
+  @override
+  String toString() => '{{name}}($value)';
+{{/literal}}
+}
+{{/wrappers}}
+{{#unknownMember}}
+
+/// A kind the document does not list.
+final class {{unknownMember}} {{#hasFields}}extends{{/hasFields}}{{^hasFields}}implements{{/hasFields}} {{name}} {
+  const {{unknownMember}}({
+{{#fields}}
+    {{#required}}required {{/required}}super.{{name}},
+{{/fields}}
+{{#common}}
+    required this.{{name}},
+{{/common}}
+    required this.json,
+  });
+
+{{#readingUnknown}}
+  factory {{unknownMember}}.fromJson(Object? json) {
+    final reader = JsonReader('{{name}}', json);
+    return {{unknownMember}}(
+{{#read}}
+      {{name}}: {{{read}}},
+{{/read}}
+{{#keeper}}
+      {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
+{{/keeper}}
+{{#common}}
+      {{name}}: {{{read}}},
+{{/common}}
+      json: json,
+    );
+  }
+{{/readingUnknown}}
+{{^readingUnknown}}
+  factory {{unknownMember}}.fromJson(Object? json) =>
+      {{unknownMember}}(json: json);
+{{/readingUnknown}}
+
+{{#common}}
+  @override
+  final {{{type}}} {{name}};
+{{/common}}
+  final Object? json;
+
+  @override
+  Object? toJson() => json;
+
+  @override
+  bool operator ==(Object other) =>
+      other is {{unknownMember}} && deepEquality.equals(other.json, json);
+
+  @override
+  int get hashCode => deepEquality.hash(json);
+
+  @override
+  String toString() => '{{unknownMember}}($json)';
+}
+{{/unknownMember}}

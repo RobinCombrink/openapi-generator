@@ -1,0 +1,5 @@
+extension type const {{name}}({{{valueType}}} value) {
+  factory {{name}}.fromJson(Object? json) => {{name}}({{{valueType.decoder}}}(json));
+
+  Object? toJson() => {{{encodedValue}}};
+}

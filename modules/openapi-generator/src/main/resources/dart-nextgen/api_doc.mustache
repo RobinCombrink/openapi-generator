@@ -1,0 +1,45 @@
+{{#dartApi}}
+# {{name}}
+
+{{#classes}}
+{{#parent}}
+`{{parent}}` holds the operations that need no credential, and {{name}} has those too.
+
+{{/parent}}
+{{/classes}}
+Method | Request | Description
+--- | --- | ---
+{{#methods}}
+[`{{name}}`](#{{anchor}}) | `{{shownMethod}} {{{shownPath}}}` | {{{summary}}}
+{{/methods}}
+{{#methods}}
+
+## {{name}}
+
+```dart
+{{{signature}}}
+```
+
+{{#documentation}}
+{{{.}}}
+
+{{/documentation}}
+{{#hasRows}}
+Parameter | Type | Description
+--- | --- | ---
+{{#rows}}
+`{{name}}` | `{{{type}}}` | {{{notes}}}
+{{/rows}}
+
+{{/hasRows}}
+{{#hasAnswers}}
+Status | Body | Description
+--- | --- | ---
+{{#answers}}
+{{name}} | {{#type}}`{{{type}}}`{{/type}} | {{{notes}}}
+{{/answers}}
+{{/hasAnswers}}
+{{/methods}}
+
+[Back to the README](../README.md)
+{{/dartApi}}

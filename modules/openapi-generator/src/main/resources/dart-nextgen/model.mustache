@@ -1,0 +1,35 @@
+{{>header}}
+part of '../models.dart';
+
+{{#dartModel}}
+{{#doc}}
+{{{.}}}
+{{/doc}}
+{{#deprecated}}
+{{>deprecated}}
+{{/deprecated}}
+{{#enumeration}}
+{{>model_enum}}
+{{/enumeration}}
+{{#extensionType}}
+{{>model_extension_type}}
+{{/extensionType}}
+{{#plainObject}}
+{{>model_object}}
+{{/plainObject}}
+{{#union}}
+{{>model_union}}
+{{/union}}
+{{#views}}
+{{>model_views}}
+{{/views}}
+{{#limited}}
+
+/// What the document allows in a [{{name}}].
+abstract final class {{name}}Limits {
+{{#limits}}
+  static const {{name}} = {{{value}}};
+{{/limits}}
+}
+{{/limited}}
+{{/dartModel}}

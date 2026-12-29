@@ -1,0 +1,10 @@
+  @override
+  bool operator ==(Object other) =>
+      other is {{name}}{{{overrideCheck}}}{{#compared}} &&
+      {{{equality}}}{{/compared}};
+
+  @override
+  int get hashCode => {{{hashSource}}};
+
+  @override
+  String toString() => '{{name}}({{{text}}})';

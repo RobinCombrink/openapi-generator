@@ -1,0 +1,19 @@
+{{>header}}
+
+/// The headers of an answer, by lower-case name, and the ones the document
+/// describes by getter. A getter gives `null` where the answer has no such
+/// header, or has one that is not of the type the document says.
+extension type const ApiHeaders._(Map<String, String> _all)
+    implements Map<String, String> {
+  factory ApiHeaders.of(Map<String, String> headers) => ApiHeaders._({
+    for (final MapEntry(:key, :value) in headers.entries)
+      key.toLowerCase(): value,
+  });
+{{#document.headers}}
+
+{{#doc}}
+  {{{.}}}
+{{/doc}}
+  {{{type}}}? get {{{name}}} => {{{read}}};
+{{/document.headers}}
+}

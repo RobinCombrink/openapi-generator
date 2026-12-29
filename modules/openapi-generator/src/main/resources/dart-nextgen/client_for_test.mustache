@@ -1,0 +1,13 @@
+{{>header}}
+{{#dio}}
+import 'package:dio/dio.dart';
+{{/dio}}
+{{#http}}
+import 'package:http/http.dart' as http;
+{{/http}}
+import 'package:{{{pubName}}}/{{{pubName}}}.dart';
+
+({ApiClient client, void Function() close}) clientFor(Uri baseUri) {
+  final httpClient = {{#dio}}Dio(){{/dio}}{{#http}}http.Client(){{/http}};
+  return (client: ApiClient(baseUri, httpClient), close: httpClient.close);
+}

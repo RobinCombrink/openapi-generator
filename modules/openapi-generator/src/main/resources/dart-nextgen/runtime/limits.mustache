@@ -1,0 +1,170 @@
+{{>header}}
+
+/// Why a value is outside what the document allows.
+sealed class LimitProblem {}
+
+final class TooShort implements LimitProblem {
+  const TooShort(this.minLength);
+
+  final int minLength;
+}
+
+final class TooLong implements LimitProblem {
+  const TooLong(this.maxLength);
+
+  final int maxLength;
+}
+
+final class WrongPattern implements LimitProblem {
+  const WrongPattern(this.pattern);
+
+  final String pattern;
+}
+
+final class TooSmall implements LimitProblem {
+  const TooSmall(this.minimum, {this.isExclusive = false});
+
+  final num minimum;
+  final bool isExclusive;
+}
+
+final class TooLarge implements LimitProblem {
+  const TooLarge(this.maximum, {this.isExclusive = false});
+
+  final num maximum;
+  final bool isExclusive;
+}
+
+final class NotAMultiple implements LimitProblem {
+  const NotAMultiple(this.multipleOf);
+
+  final num multipleOf;
+}
+
+final class TooFew implements LimitProblem {
+  const TooFew(this.minimum);
+
+  final int minimum;
+}
+
+final class TooMany implements LimitProblem {
+  const TooMany(this.maximum);
+
+  final int maximum;
+}
+
+final class TextLimits {
+  const TextLimits({this.minLength, this.maxLength, this.pattern});
+
+  final int? minLength;
+  final int? maxLength;
+  final String? pattern;
+
+  /// The first problem with [value], or `null` where it is allowed.
+  LimitProblem? check(String value) {
+    final length = value.runes.length;
+    return switch (this) {
+      TextLimits(:final minLength?) when length < minLength => TooShort(
+        minLength,
+      ),
+      TextLimits(:final maxLength?) when length > maxLength => TooLong(
+        maxLength,
+      ),
+      TextLimits(:final pattern?)
+          when !_expression(pattern).hasMatch(value) =>
+        WrongPattern(pattern),
+      _ => null,
+    };
+  }
+}
+
+/// Many documents escape characters that a Unicode expression may not.
+RegExp _expression(String pattern) {
+  try {
+    return RegExp(pattern, unicode: true);
+  } on FormatException {
+    return RegExp(pattern);
+  }
+}
+
+final class NumberLimits {
+  const NumberLimits({
+    this.minimum,
+    this.exclusiveMinimum,
+    this.maximum,
+    this.exclusiveMaximum,
+    this.multipleOf,
+  });
+
+  final num? minimum;
+  final num? exclusiveMinimum;
+  final num? maximum;
+  final num? exclusiveMaximum;
+  final num? multipleOf;
+
+  /// The first problem with [value], or `null` where it is allowed.
+  LimitProblem? check(num value) => switch (this) {
+    NumberLimits(:final minimum?) when value < minimum => TooSmall(minimum),
+    NumberLimits(:final exclusiveMinimum?) when value <= exclusiveMinimum =>
+      TooSmall(exclusiveMinimum, isExclusive: true),
+    NumberLimits(:final maximum?) when value > maximum => TooLarge(maximum),
+    NumberLimits(:final exclusiveMaximum?) when value >= exclusiveMaximum =>
+      TooLarge(exclusiveMaximum, isExclusive: true),
+    NumberLimits(:final multipleOf?) when !_isMultiple(value, multipleOf) =>
+      NotAMultiple(multipleOf),
+    _ => null,
+  };
+}
+
+/// Exact for decimals, where `0.3 % 0.1` is not zero.
+bool _isMultiple(num value, num of) {
+  final (valueDigits, valueScale) = _decimal(value);
+  final (ofDigits, ofScale) = _decimal(of);
+  final scale = valueScale > ofScale ? valueScale : ofScale;
+  final scaledOf = ofDigits * BigInt.from(10).pow(scale - ofScale);
+  return scaledOf != BigInt.zero &&
+      valueDigits * BigInt.from(10).pow(scale - valueScale) % scaledOf ==
+          BigInt.zero;
+}
+
+(BigInt, int) _decimal(num value) {
+  final [mantissa, ...exponent] = '$value'.split('e');
+  final [whole, ...fraction] = mantissa.split('.');
+  final decimals = fraction.join();
+  final scale = decimals.length - int.parse(exponent.firstOrNull ?? '0');
+  final digits = BigInt.parse('$whole$decimals');
+  return scale < 0
+      ? (digits * BigInt.from(10).pow(-scale), 0)
+      : (digits, scale);
+}
+
+final class ItemLimits {
+  const ItemLimits({this.minItems, this.maxItems});
+
+  final int? minItems;
+  final int? maxItems;
+
+  /// The first problem with [value], or `null` where it is allowed.
+  LimitProblem? check(Iterable<Object?> value) =>
+      _checkCount(value.length, minItems, maxItems);
+}
+
+final class PropertyLimits {
+  const PropertyLimits({this.minProperties, this.maxProperties});
+
+  final int? minProperties;
+  final int? maxProperties;
+
+  /// The first problem with [value], or `null` where it is allowed.
+  LimitProblem? check(Map<Object?, Object?> value) =>
+      _checkCount(value.length, minProperties, maxProperties);
+}
+
+LimitProblem? _checkCount(int count, int? minimum, int? maximum) => switch ((
+  minimum,
+  maximum,
+)) {
+  (final minimum?, _) when count < minimum => TooFew(minimum),
+  (_, final maximum?) when count > maximum => TooMany(maximum),
+  _ => null,
+};

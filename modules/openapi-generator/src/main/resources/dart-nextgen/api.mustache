@@ -1,0 +1,154 @@
+{{>header}}
+// ignore_for_file: unused_import
+import '../models.dart';
+import '../credentials.dart';
+import '../runtime/runtime.dart';
+{{#dartApi}}
+{{#imports}}
+import '{{.}}.dart';
+{{/imports}}
+{{#classes}}
+
+{{#doc}}
+{{{.}}}
+{{/doc}}
+interface class {{name}}{{#parent}} extends {{parent}}{{/parent}} {
+  const {{name}}({{{parameters}}});
+
+{{^parent}}
+  final ApiClient _client;
+{{/parent}}
+{{#credentials}}
+  final {{source}} _{{name}};
+{{/credentials}}
+{{#methods}}
+
+{{#doc}}
+  {{{.}}}
+{{/doc}}
+{{#deprecated}}
+  {{>deprecated}}
+{{/deprecated}}
+{{#overriding}}
+  @override
+{{/overriding}}
+  {{{returnType}}} {{name}}({{{positionalList}}}{
+{{#named}}
+    {{{.}}},
+{{/named}}
+  }) => _client.{{#download}}download{{/download}}{{^download}}send{{/download}}(
+    () => ApiRequest(
+      {{{httpMethod}}},
+      {{{path}}},
+{{#server}}
+      server: {{{server}}},
+{{/server}}
+{{#hasQuery}}
+      query: [
+{{#query}}
+        {{{.}}},
+{{/query}}
+      ],
+{{/hasQuery}}
+{{#hasHeaders}}
+      headers: {
+{{#headers}}
+        {{{.}}},
+{{/headers}}
+      },
+{{/hasHeaders}}
+{{#hasCookies}}
+      cookies: [
+{{#cookies}}
+        {{{.}}},
+{{/cookies}}
+      ],
+{{/hasCookies}}
+{{#accept}}
+      accept: {{{accept}}},
+{{/accept}}
+{{#body}}
+      body: {{{body}}},
+{{/body}}
+{{#credentialList}}
+      credentials: [{{{credentialList}}}],
+{{/credentialList}}
+{{#scopes}}
+      scopes: {{{scopes}}},
+{{/scopes}}
+{{#answeredOtherwise}}
+      isAnsweredInJson: false,
+{{/answeredOtherwise}}
+      successes: {
+{{#successes}}
+        {{{status}}}: {{{source}}},
+{{/successes}}
+      },
+{{#hasFailures}}
+      failures: {
+{{#failures}}
+        {{{status}}}: {{{source}}},
+{{/failures}}
+      },
+{{/hasFailures}}
+      abortTrigger: abortTrigger,
+    ),
+  );
+{{/methods}}
+}
+{{/classes}}
+{{#owned}}
+{{#successes}}
+
+/// How `{{id}}` can succeed.
+sealed class {{outcomeName}} {}
+{{#answers}}
+
+{{#doc}}
+{{{.}}}
+{{/doc}}
+final class {{name}} implements {{outcomeName}} {
+{{#body}}
+  const {{name}}(this.body);
+
+  final {{{body}}} body;
+{{/body}}
+{{^body}}
+  const {{name}}();
+{{/body}}
+}
+{{/answers}}
+{{/successes}}
+{{#failures}}
+
+/// How `{{id}}` can fail.
+sealed class {{outcomeName}} extends DocumentedApiException{{#sharedBody}}
+    implements ApiExceptionWithBody<{{{sharedBody}}}>{{/sharedBody}} {
+  const {{outcomeName}}(super.response{{#sharedBody}}, this.body{{/sharedBody}});
+{{#sharedBody}}
+
+  @override
+  final {{{sharedBody}}} body;
+{{/sharedBody}}
+}
+{{#answers}}
+
+{{#doc}}
+{{{.}}}
+{{/doc}}
+final class {{name}} extends {{outcomeName}}{{^sharedBody}}{{#body}}
+    implements ApiExceptionWithBody<{{{body}}}>{{/body}}{{/sharedBody}} {
+  const {{name}}(super.response{{#sharedBody}}, super.body{{/sharedBody}}{{^sharedBody}}{{#body}}, this.body{{/body}}{{/sharedBody}});
+{{^sharedBody}}
+{{#body}}
+
+  @override
+  final {{{body}}} body;
+{{/body}}
+{{/sharedBody}}
+}
+{{/answers}}
+{{/failures}}
+{{>api_limits}}
+{{/owned}}
+{{/dartApi}}

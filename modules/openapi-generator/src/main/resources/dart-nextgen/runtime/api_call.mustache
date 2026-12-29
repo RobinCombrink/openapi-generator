@@ -1,0 +1,88 @@
+{{>header}}
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'api_headers.dart';
+
+/// An answer: its decoded [body], its status and its headers.
+final class ApiResponse<T> {
+  const ApiResponse(this.body, this.statusCode, this.headers);
+
+  final T body;
+  final int statusCode;
+  final ApiHeaders headers;
+}
+
+/// A request on its way. Await it for the body, or its [response] for the
+/// status and the headers too. Reading both sends one request.
+class ApiCall<T> implements Future<T> {
+  ApiCall(Future<ApiResponse<T>> response) : this._(() => response);
+
+  /// An answer without a request, for a test's fake.
+  ApiCall.value(
+    T body, {
+    int statusCode = 200,
+    Map<String, String> headers = const {},
+  }) : this(
+         Future.value(ApiResponse(body, statusCode, ApiHeaders.of(headers))),
+       );
+
+  ApiCall._(this._read);
+
+  final Future<ApiResponse<T>> Function() _read;
+
+  late final Future<ApiResponse<T>> response = _read();
+
+  Future<T> get _body async => (await response).body;
+
+  @override
+  Future<R> then<R>(
+    FutureOr<R> Function(T value) onValue, {
+    Function? onError,
+  }) => _body.then(onValue, onError: onError);
+
+  @override
+  Future<T> catchError(Function onError, {bool Function(Object error)? test}) =>
+      _body.catchError(onError, test: test);
+
+  @override
+  Future<T> whenComplete(FutureOr<void> Function() action) =>
+      _body.whenComplete(action);
+
+  @override
+  Future<T> timeout(Duration timeLimit, {FutureOr<T> Function()? onTimeout}) =>
+      _body.timeout(timeLimit, onTimeout: onTimeout);
+
+  @override
+  Stream<T> asStream() => _body.asStream();
+}
+
+/// A download on its way. Await it for all the bytes, or read [streamed] for
+/// one too large to hold in memory.
+class ApiDownload extends ApiCall<Uint8List> {
+  ApiDownload(this.streamed) : super._(() => _collect(streamed));
+
+  /// A download without a request, for a test's fake.
+  ApiDownload.value(
+    Uint8List bytes, {
+    int statusCode = 200,
+    Map<String, String> headers = const {},
+  }) : this(
+         Future.value(
+           ApiResponse(Stream.value(bytes), statusCode, ApiHeaders.of(headers)),
+         ),
+       );
+
+  /// Completes once the headers have arrived. The body must then be read or
+  /// cancelled, or its connection stays open.
+  final Future<ApiResponse<Stream<List<int>>>> streamed;
+
+  static Future<ApiResponse<Uint8List>> _collect(
+    Future<ApiResponse<Stream<List<int>>>> streamed,
+  ) async {
+    final ApiResponse(:body, :statusCode, :headers) = await streamed;
+    final bytes = BytesBuilder(copy: false);
+    await body.forEach(bytes.add);
+    return ApiResponse(bytes.takeBytes(), statusCode, headers);
+  }
+}

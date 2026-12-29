@@ -1,0 +1,305 @@
+{{>header}}
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:collection/collection.dart';
+
+import 'optional.dart';
+import 'upload_file.dart';
+
+typedef Decoder<T> = T Function(Object? json);
+
+const deepEquality = DeepCollectionEquality();
+
+/// JSON that does not fit the document, and where it does not.
+final class JsonMismatch implements FormatException {
+  const JsonMismatch(this.problem, {this.type = '', this.path = ''});
+
+  factory JsonMismatch.from(FormatException exception) => switch (exception) {
+    final JsonMismatch mismatch => mismatch,
+    _ => JsonMismatch(exception.message),
+  };
+
+  final String problem;
+  final String type;
+  final String path;
+
+  JsonMismatch under(String step) => JsonMismatch(problem, path: '$step$path');
+
+  JsonMismatch inType(String type) =>
+      JsonMismatch(problem, type: type, path: path);
+
+  @override
+  String get message => switch ('$type$path') {
+    '' => problem,
+    final place => '$place: $problem',
+  };
+
+  @override
+  int? get offset => null;
+
+  @override
+  Object? get source => null;
+
+  @override
+  String toString() => 'FormatException: $message';
+}
+
+JsonMismatch unexpected(String expected, Object? json, {String type = ''}) =>
+    JsonMismatch('expected $expected, got ${_describe(json)}', type: type);
+
+String _describe(Object? json) => switch (json) {
+  final String text => jsonEncode(text),
+  List() => 'a list',
+  Map() => 'an object',
+  _ => '$json',
+};
+
+/// Reads one JSON object, naming the type and the path in every failure.
+final class JsonReader {
+  JsonReader(this.type, Object? json)
+    : _place = '',
+      _json = switch (json) {
+        final Map<String, Object?> object => object,
+        _ => throw unexpected('an object', json, type: type),
+      };
+
+  /// Reads the object under [key], the only property of the one around it.
+  factory JsonReader.under(String type, String key, Object? json) =>
+      JsonReader(type, json).required(
+        key,
+        (inner) => JsonReader._(type, '.$key', switch (inner) {
+          final Map<String, Object?> object => object,
+          _ => throw unexpected('an object', inner),
+        }),
+      );
+
+  JsonReader._(this.type, this._place, this._json);
+
+  final String type;
+  final String _place;
+  final Map<String, Object?> _json;
+
+  T required<T>(String key, Decoder<T> decode) => _json.containsKey(key)
+      ? _decode(key, decode)
+      : throw JsonMismatch('missing', type: type, path: '$_place.$key');
+
+  T? optional<T>(String key, Decoder<T> decode) =>
+      _json.containsKey(key) ? _decode(key, decode) : null;
+
+  Optional<T> presence<T>(String key, Decoder<T> decode) =>
+      _json.containsKey(key) ? Present(_decode(key, decode)) : Absent<T>();
+
+  Map<String, T> others<T>(Set<String> declared, Decoder<T> decode) => {
+    for (final key in _json.keys)
+      if (!declared.contains(key)) key: _decode(key, decode),
+  };
+
+  void only(Set<String> declared) {
+    for (final key in _json.keys) {
+      if (!declared.contains(key)) {
+        throw JsonMismatch('not allowed', type: type, path: '$_place.$key');
+      }
+    }
+  }
+
+  T _decode<T>(String key, Decoder<T> decode) {
+    try {
+      return decode(_json[key]);
+    } on FormatException catch (exception) {
+      throw JsonMismatch.from(exception).under('$_place.$key').inType(type);
+    }
+  }
+}
+
+Object? decodeJson(Object? json) => json;
+
+String decodeString(Object? json) =>
+    json is String ? json : throw unexpected('a string', json);
+
+bool decodeBool(Object? json) =>
+    json is bool ? json : throw unexpected('true or false', json);
+
+num decodeNum(Object? json) =>
+    json is num ? json : throw unexpected('a number', json);
+
+double decodeDouble(Object? json) => decodeNum(json).toDouble();
+
+/// JSON has one number type, so `1.0` is an integer too.
+int decodeInt(Object? json) => switch (json) {
+  final int value => value,
+  final double value when value.toInt().toDouble() == value => value.toInt(),
+  _ => throw unexpected('an integer', json),
+};
+
+/// A form holds its files as they are.
+UploadFile decodeUploadFile(Object? json) =>
+    json is UploadFile ? json : throw unexpected('a file', json);
+
+Uint8List decodeBytes(Object? json) {
+  if (json is String) {
+    try {
+      return base64.decode(base64.normalize(json));
+    } on FormatException {
+      throw unexpected('base64 text', json);
+    }
+  }
+  throw unexpected('base64 text', json);
+}
+
+final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+DateTime decodeDate(Object? json) {
+  if (json is String && _date.hasMatch(json)) {
+    final date = DateTime.parse(json);
+    if (encodeDate(date) == json) return date;
+  }
+  throw unexpected('a date', json);
+}
+
+/// Writes the year, month and day [date] shows, whatever its zone.
+String encodeDate(DateTime date) =>
+    '${'${date.year}'.padLeft(4, '0')}-'
+    '${'${date.month}'.padLeft(2, '0')}-'
+    '${'${date.day}'.padLeft(2, '0')}';
+
+final _dateTime = RegExp(r'^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}');
+
+DateTime decodeDateTime(Object? json) {
+  if (json is String && _dateTime.hasMatch(json)) {
+    if (DateTime.tryParse(json) case final dateTime?) return dateTime;
+  }
+  throw unexpected('a date and time', json);
+}
+
+String encodeDateTime(DateTime dateTime) => dateTime.toUtc().toIso8601String();
+
+Decoder<T?> nullable<T>(Decoder<T> decode) =>
+    (json) => json == null ? null : decode(json);
+
+Decoder<List<T>> listOf<T>(Decoder<T> decode) =>
+    (json) => [..._items(json, decode)];
+
+/// Keeps the order, and the first of two equal items.
+Decoder<Set<T>> setOf<T>(Decoder<T> decode) =>
+    (json) => LinkedHashSet<T>(
+      equals: deepEquality.equals,
+      hashCode: deepEquality.hash,
+    )..addAll(_items(json, decode));
+
+Iterable<T> _items<T>(Object? json, Decoder<T> decode) => switch (json) {
+  final List<Object?> list => [
+    for (final (index, item) in list.indexed) _item(index, item, decode),
+  ],
+  _ => throw unexpected('a list', json),
+};
+
+T _item<T>(int index, Object? json, Decoder<T> decode) {
+  try {
+    return decode(json);
+  } on FormatException catch (exception) {
+    throw JsonMismatch.from(exception).under('[$index]');
+  }
+}
+
+Decoder<Map<String, T>> mapOf<T>(Decoder<T> decode) =>
+    keyedMapOf(decodeString, decode);
+
+Decoder<Map<K, T>> keyedMapOf<K, T>(Decoder<K> decodeKey, Decoder<T> decode) =>
+    (json) => switch (json) {
+      final Map<String, Object?> object => {
+        for (final MapEntry(:key, :value) in object.entries)
+          decodeKey(key): _entry(key, value, decode),
+      },
+      _ => throw unexpected('an object', json),
+    };
+
+T _entry<T>(String key, Object? json, Decoder<T> decode) {
+  try {
+    return decode(json);
+  } on FormatException catch (exception) {
+    throw JsonMismatch.from(exception).under('.$key');
+  }
+}
+
+/// Reads a list whose positions have types of their own.
+final class TupleReader {
+  TupleReader(Object? json, {required this.length})
+    : _items = switch (json) {
+        final List<Object?> list when list.length >= length => list,
+        List() => throw JsonMismatch('expected at least $length values'),
+        _ => throw unexpected('a list', json),
+      };
+
+  final int length;
+  final List<Object?> _items;
+
+  T at<T>(int index, Decoder<T> decode) => _item(index, _items[index], decode);
+
+  T? maybeAt<T>(int index, Decoder<T> decode) =>
+      index < _items.length ? at(index, decode) : null;
+}
+
+Decoder<T> tupleOf<T>(int length, T Function(TupleReader reader) read) =>
+    (json) => read(TupleReader(json, length: length));
+
+var _attempts = 0;
+
+/// Decodes [json], or gives `null` where it does not fit.
+///
+/// While it is tried, a value the document does not list counts as not
+/// fitting, whatever the options say.
+({T value})? attempt<T>(Decoder<T> decode, Object? json) {
+  _attempts++;
+  try {
+    return (value: decode(json));
+  } on FormatException {
+    return null;
+  } finally {
+    _attempts--;
+  }
+}
+
+/// The [unknown] value, unless a choice is trying its members.
+T unlisted<T>(T Function() unknown, String expected, Object? json, String type) =>
+    _attempts == 0 ? unknown() : throw unexpected(expected, json, type: type);
+
+/// Decodes [json] as the only one of [members] that accepts it.
+T onlyMatch<T>(String type, Object? json, Map<String, Decoder<T>> members) {
+  final matches = <String, T>{
+    for (final MapEntry(key: name, value: decode) in members.entries)
+      if (attempt(decode, json) case (:final value)) name: value,
+  };
+  return switch (matches.values.toList()) {
+    [final match] => match,
+    [] => throw JsonMismatch(
+      'fits none of ${members.keys.join(', ')}',
+      type: type,
+    ),
+    _ => throw JsonMismatch(
+      'fits more than one of ${matches.keys.join(', ')}',
+      type: type,
+    ),
+  };
+}
+
+/// Combines the JSON of several views of one value.
+Map<String, Object?> mergeViews(
+  String type,
+  Iterable<Object?> views,
+) {
+  final merged = <String, Object?>{};
+  final entries = views.whereType<Map<String, Object?>>().expand(
+    (view) => view.entries,
+  );
+  for (final MapEntry(:key, :value) in entries) {
+    if (merged.containsKey(key) && !deepEquality.equals(merged[key], value)) {
+      throw StateError(
+        '$type.$key is both ${merged[key]} and $value in its views',
+      );
+    }
+    merged[key] = value;
+  }
+  return merged;
+}

@@ -1,0 +1,31 @@
+{{>header}}
+
+/// The addresses the document lists, with every value a variable lists.
+const documentAddresses = <String>[
+{{#document.documentAddresses}}
+  {{{.}}},
+{{/document.documentAddresses}}
+];
+
+/// Where a request goes. An operation's own server is used only where the
+/// client was given one of the document's addresses, so a test server or a
+/// proxy gets every request.
+Uri addressOf(
+  Uri baseUri,
+  String path, {
+  String? operationServer,
+  List<String> query = const [],
+}) {
+  final given = _bare('$baseUri');
+  final base = documentAddresses.any((address) => _bare(address) == given)
+      ? _bare(operationServer ?? given)
+      : given;
+  return Uri.parse(
+    [
+      '$base$path',
+      if (query.isNotEmpty) query.join('&'),
+    ].join('?'),
+  );
+}
+
+String _bare(String address) => address.replaceFirst(RegExp(r'/+$'), '');

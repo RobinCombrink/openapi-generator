@@ -1,0 +1,33 @@
+enum {{name}} {
+{{#values}}
+{{#doc}}
+  {{{.}}}
+{{/doc}}
+  {{name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}}{{^unknownValue}};{{/unknownValue}}{{#unknownValue}},{{/unknownValue}}{{/-last}}
+{{/values}}
+{{#unknownValue}}
+  /// A value the document does not list.
+  {{name}}({{{value}}});
+{{/unknownValue}}
+
+  const {{name}}(this.value);
+
+  factory {{name}}.fromJson(Object? json) => switch (json) {
+{{#values}}
+    {{{value}}} => {{name}},
+{{/values}}
+{{#unknownValue}}
+    {{{valueType}}}() => unlisted(
+      () => {{name}},
+      {{{expectedLiteral}}},
+      json,
+      '{{dartModel.name}}',
+    ),
+{{/unknownValue}}
+    _ => throw unexpected({{{expectedLiteral}}}, json, type: '{{name}}'),
+  };
+
+  final {{{valueType}}} value;
+
+  {{{valueType}}} toJson() => value;
+}

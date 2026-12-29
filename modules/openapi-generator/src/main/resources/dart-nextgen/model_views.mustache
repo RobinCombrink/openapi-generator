@@ -1,0 +1,65 @@
+final class {{name}}{{{declaration}}} {
+{{#viewConstructors}}
+  const {{dartModel.name}}.{{name}}(
+    {{{own}}}, {
+{{#others}}
+    {{{.}}},
+{{/others}}
+  }){{{initializerList}}};
+
+{{/viewConstructors}}
+  factory {{name}}.fromJson(Object? json) {
+{{#memberViews}}
+    final {{name}} = attempt({{{type.nonNull.decoder}}}, json)?.value;
+{{/memberViews}}
+{{#hasFields}}
+    final reader = JsonReader('{{name}}', json);
+{{/hasFields}}
+    return switch ({{{viewsPattern}}}) {
+{{#viewConstructors}}
+      {{{pattern}}} => {{dartModel.name}}.{{name}}(
+        {{name}},
+{{#otherNames}}
+        {{.}}: {{.}},
+{{/otherNames}}
+{{#dartModel.read}}
+        {{name}}: {{{read}}},
+{{/dartModel.read}}
+{{#keeper}}
+        {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
+{{/keeper}}
+      ),
+{{/viewConstructors}}
+      _ => throw JsonMismatch('fits none of {{{memberNames}}}', type: '{{name}}'),
+    };
+  }
+
+{{#memberViews}}
+  {{{declaration}}}
+{{/memberViews}}
+
+{{#declared}}
+{{>field}}
+
+{{/declared}}
+{{#overridingJson}}
+  @override
+{{/overridingJson}}
+  Map<String, Object?> toJson() => mergeViews('{{name}}', [
+{{#hasFields}}
+    <String, Object?>{
+{{#keeper}}
+      ...{{{keptProperties}}},
+{{/keeper}}
+{{#written}}
+      {{{write}}},
+{{/written}}
+    },
+{{/hasFields}}
+{{#memberViews}}
+    {{{encoded}}},
+{{/memberViews}}
+  ]);
+
+{{>model_equality}}
+}

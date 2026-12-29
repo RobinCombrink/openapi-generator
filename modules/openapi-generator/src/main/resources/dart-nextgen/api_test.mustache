@@ -1,0 +1,58 @@
+{{>header}}
+// ignore_for_file: deprecated_member_use, unused_import
+@TestOn('vm')
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:{{{pubName}}}/{{{pubName}}}.dart';
+import 'package:test/test.dart';
+
+import 'client_for.dart';
+{{#document.imports}}
+import '{{{.}}}';
+{{/document.imports}}
+
+{{#dartApi}}
+void main() {
+  late HttpServer server;
+  late void Function() closeClient;
+  late List<String> methods;
+  late {{fullClass.name}} api;
+
+  setUp(() async {
+    methods = [];
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      methods.add(request.method);
+      await request.drain<void>();
+      request.response.statusCode = 599;
+      await request.response.close();
+    });
+    final (:client, :close) = clientFor(
+      Uri.parse('http://localhost:${server.port}'),
+    );
+    closeClient = close;
+    api = {{fullClass.name}}(client{{{fullClass.exampleArguments}}});
+  });
+
+  tearDown(() async {
+    closeClient();
+    await server.close(force: true);
+  });
+{{#methods}}
+{{#exampled}}
+
+  test('{{name}} sends {{shownMethod}} and throws what the service answers', () async {
+    await expectLater(
+      api.{{name}}({{{example}}}),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['{{shownMethod}}']);
+  });
+{{/exampled}}
+{{/methods}}
+}
+{{/dartApi}}

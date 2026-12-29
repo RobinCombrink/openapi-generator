@@ -1,0 +1,50 @@
+{{>header}}
+{{#document.servers}}
+
+/// The addresses in the document.
+enum Server {
+{{#addresses}}
+{{#doc}}
+  {{{.}}}
+{{/doc}}
+  {{name}}({{{literal}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
+{{/addresses}}
+
+  const Server(this._address);
+
+  final String _address;
+
+  /// The address, with the document's defaults filled in.
+  Uri get uri => Uri.parse(_address);
+{{#addresses}}
+{{#variable}}
+
+  /// The address of [{{name}}], with its variables.
+  static Uri {{name}}Uri({
+{{#variables}}
+    {{{parameter}}},
+{{/variables}}
+  }) => Uri.parse({{{template}}});
+{{/variable}}
+{{/addresses}}
+}
+{{#addresses}}
+{{#variables}}
+{{#enumName}}
+
+{{#doc}}
+{{{.}}}
+{{/doc}}
+enum {{enumName}} {
+{{#values}}
+  {{name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
+{{/values}}
+
+  const {{enumName}}(this.value);
+
+  final String value;
+}
+{{/enumName}}
+{{/variables}}
+{{/addresses}}
+{{/document.servers}}

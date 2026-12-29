@@ -1,0 +1,34 @@
+{{#dartModel}}
+# {{name}}
+
+{{#documentation}}
+{{{.}}}
+
+{{/documentation}}
+{{#enumeration}}
+Value | JSON | Description
+--- | --- | ---
+{{#values}}
+`{{name}}` | `{{{value}}}` | {{{notes}}}
+{{/values}}
+{{/enumeration}}
+{{#hasMemberClasses}}
+A sealed class. Its members are {{{memberList}}}.
+
+{{/hasMemberClasses}}
+{{#hasListed}}
+Field | Type | Description
+--- | --- | ---
+{{#listed}}
+`{{name}}` | `{{{shownType}}}` | {{{notes}}}
+{{/listed}}
+
+{{/hasListed}}
+{{#example}}
+```dart
+final value = {{{example}}};
+```
+
+{{/example}}
+[Back to the README](../README.md)
+{{/dartModel}}
