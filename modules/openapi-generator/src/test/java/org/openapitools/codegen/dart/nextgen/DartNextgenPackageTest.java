@@ -73,6 +73,11 @@ public class DartNextgenPackageTest {
         // then
         assertThat(api).contains("/// [list]: This is a `String` sent as given, since ");
         assertThat(leaf).contains("/// This is the JSON as it stands, since ");
+        assertThat(api).contains("/// The answer is the JSON as it stands, since the document gives a type that does not exist.")
+                .contains("/// The body: This is a `String` sent as given, since classes are not written as XML.")
+                .contains("/// The body: This is an `UploadFile` sent as given, since `multipart/mixed` is not written.")
+                .contains("/// The body: This is an `UploadFile` sent as given, since `application/yaml` is not written.")
+                .contains("/// The body: This is a `String` sent as given, since classes are not written as `text/plain`.");
     }
 
     @Test

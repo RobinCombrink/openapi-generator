@@ -43,6 +43,18 @@ paths:
       operationId: sendMixed
       requestBody: {required: true, content: {multipart/mixed: {schema: {$ref: '#/components/schemas/Leaf'}}}}
       responses: {'200': {description: The parts, content: {multipart/mixed: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /yaml:
+    post:
+      tags: [raw]
+      operationId: sendYaml
+      requestBody: {required: true, content: {application/yaml: {schema: {$ref: '#/components/schemas/Leaf'}}}}
+      responses: {'200': {description: The leaf, content: {application/yaml: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
+  /text:
+    post:
+      tags: [raw]
+      operationId: sendText
+      requestBody: {required: true, content: {text/plain: {schema: {$ref: '#/components/schemas/Leaf'}}}}
+      responses: {'200': {description: The leaf, content: {text/plain: {schema: {$ref: '#/components/schemas/Leaf'}}}}}
   /events:
     get:
       tags: [raw]

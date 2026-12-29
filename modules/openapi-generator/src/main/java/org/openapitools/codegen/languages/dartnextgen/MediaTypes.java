@@ -14,7 +14,7 @@ final class MediaTypes {
     private static final Pattern CHARSET = Pattern.compile("(?i);\\s*charset=(\"[^\"]*\"|[^;]*)");
 
     enum Format {
-        JSON, TEXT, FORM, MULTIPART, BYTES, XML, EVENTS, OTHER_MULTIPART
+        JSON, TEXT, FORM, MULTIPART, BYTES, XML, EVENTS, UNSUPPORTED
     }
 
     private MediaTypes() {
@@ -41,7 +41,7 @@ final class MediaTypes {
             return Format.MULTIPART;
         }
         if (bare.startsWith("multipart/")) {
-            return Format.OTHER_MULTIPART;
+            return Format.UNSUPPORTED;
         }
         if (bare.equals("application/xml") || bare.equals("text/xml") || bare.endsWith("+xml")) {
             return Format.XML;
@@ -69,7 +69,7 @@ final class MediaTypes {
                     ? Format.BYTES
                     : Format.TEXT;
         }
-        return bare.equals("*/*") ? Format.JSON : Format.BYTES;
+        return bare.equals("*/*") ? Format.JSON : Format.UNSUPPORTED;
     }
 
     static boolean isBinary(Schema<?> schema) {
@@ -79,6 +79,22 @@ final class MediaTypes {
         String media = schema.getContentMediaType();
         return media != null && schema.getContentEncoding() == null
                 && !isJson(media) && !media.startsWith("text/") && !media.endsWith("xml");
+    }
+
+    static boolean isWithoutClass(String mediaType, Schema<?> schema, Schemas schemas) {
+        return bare(mediaType).startsWith("text/") && schema != null
+                && new Selection(schemas, schema).jsonTypes(schema).stream().anyMatch(type -> type.equals("object") || type.equals("array"));
+    }
+
+    static String unwritten(String mediaType, Format format) {
+        switch (format) {
+            case XML:
+                return "classes are not written as XML";
+            case TEXT:
+                return "classes are not written as `" + bare(mediaType) + "`";
+            default:
+                return "`" + mediaType + "` is not written";
+        }
     }
 
     static boolean isFile(Schema<?> property, Schemas schemas) {

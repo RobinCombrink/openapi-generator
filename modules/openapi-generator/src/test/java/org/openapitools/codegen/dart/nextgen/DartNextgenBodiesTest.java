@@ -112,4 +112,25 @@ public class DartNextgenBodiesTest {
         assertThat(generated.getDocument().getModels()).extracting(DartModel::getName).containsExactly("BedMade");
         assertThat(generated.model("BedMade").getDoc()).containsExactly("/// Sent by the webhook `bedMade`.");
     }
+
+    @Test
+    public void namesWhereARawAnswerIsOnce() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: getBed",
+                "      responses: {'200': {description: Bed, content: {application/json: {schema: {type: strange}}}}}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.getDocument().getRawParts()).singleElement().asString().startsWith("getBed ");
+    }
 }

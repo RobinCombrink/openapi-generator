@@ -120,7 +120,7 @@ final class OperationBuilder {
             String name = form.isEmpty() ? id : id + "As" + form;
             DartOperation.Method.MethodBuilder method = DartOperation.Method.builder().name(name);
             List<Argument> all = new ArrayList<>(arguments);
-            describeBody(method, all, bodies.isEmpty() ? null : bodies.getOrDefault(form, bodies.get("")), body, entry);
+            List<String> bodyNotes = describeBody(method, all, bodies.isEmpty() ? null : bodies.getOrDefault(form, bodies.get("")), body, entry);
             method.example(exampleOf(all)).rows(rowsOf(all)).answers(answerRows(responses, id));
             Map<String, Variant> chosen = new LinkedHashMap<>();
             answers.forEach((status, offered) -> chosen.put(status, offered.getOrDefault(form, offered.get(""))));
@@ -128,7 +128,7 @@ final class OperationBuilder {
             boolean failsInBytes = failed.stream().anyMatch(failure -> failureDecoders.get(failure).equals(BYTES_DECODER));
             describeAnswer(method, name, chosen, outcomes, notes, id, failsInBytes);
             describeRequest(method, arguments, entry, chosen, responses);
-            describe(method, entry, arguments, responses, notes, body);
+            describe(method, entry, arguments, responses, notes, bodyNotes);
             method.failures(failed.stream().map(this::failureDecoder).collect(Collectors.toList()));
             methods.add(method.build());
         }
@@ -194,17 +194,17 @@ final class OperationBuilder {
     }
 
     private ReadBody read(Variant variant, String location) {
-        String literalSchema = variant.schema == null ? null : variant.schema.get$ref();
         MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
         switch (format) {
             case JSON:
                 DartType type = variant.schema == null ? DartType.JSON : models.typeOf(variant.schema, location);
-                return new ReadBody(type, "jsonBody(" + type.getDecoder() + ")", true, false,
-                        literalSchema != null && schemas.isMissing(variant.schema)
-                                ? "The answer is the JSON as it stands, since " + ModelBuilder.reasonOf(variant.schema) + "."
-                                : null);
+                return new ReadBody(type, "jsonBody(" + type.getDecoder() + ")", true, false, rawNote("The answer", variant.schema, location));
             case TEXT:
-                return new ReadBody(DartType.STRING, "textBody", false, false, null);
+                return new ReadBody(DartType.STRING, "textBody", false, false,
+                        MediaTypes.isWithoutClass(variant.mediaType, variant.schema, schemas)
+                                ? rawParts.add(location, "the text as it arrives",
+                                "classes are not read from `" + MediaTypes.bare(variant.mediaType) + "`")
+                                : null);
             case XML:
                 return new ReadBody(DartType.STRING, "textBody", false, false,
                         rawParts.add(location, "the XML as text", "classes are not read from XML"));
@@ -316,8 +316,19 @@ final class OperationBuilder {
                 "(answer) => " + failure.getName() + "(answer.rawResponse, " + failureDecoders.get(failure) + "(answer))");
     }
 
-    private void describeBody(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Variant variant, RequestBody body,
-                              Operations.Entry entry) {
+    private static List<String> given(List<String> notes) {
+        return notes.stream().filter(note -> note != null && !note.isBlank()).map(String::strip).collect(Collectors.toList());
+    }
+
+    private String rawNote(String subject, Schema<?> schema, String location) {
+        boolean isRaw = schema != null && models.typeOf(schema, location).equals(DartType.JSON) && schemas.resolvedKind(schema) == Schemas.Kind.RAW;
+        return isRaw ? subject + " is the JSON as it stands, since " + ModelBuilder.reasonOf(schemas.resolved(schema)) + "." : null;
+    }
+
+    private List<String> describeBody(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Variant variant, RequestBody body,
+                                      Operations.Entry entry) {
+        List<String> notes = new ArrayList<>();
+        notes.add(body == null ? null : body.getDescription());
         List<String> positional = arguments.stream().filter(argument -> argument.place.equals("path"))
                 .map(argument -> argument.declaration).collect(Collectors.toList());
         List<Argument> unordered = arguments.stream().filter(argument -> !argument.place.equals("path")).collect(Collectors.toList());
@@ -327,7 +338,7 @@ final class OperationBuilder {
             String location = entry.getOperation().getOperationId() + " body";
             String name = arguments.stream().anyMatch(argument -> argument.name.equals("body")) ? "body_" : "body";
             MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
-            DartType type = sentType(format, variant, location);
+            DartType type = sentType(format, variant, location, notes);
             boolean isRequired = Boolean.TRUE.equals(body.getRequired());
             boolean isFirst = options.isPrependFormOrBodyParameters();
             String present = sent(format, variant, isRequired ? type : type.getNonNull(), isRequired ? name : "sent");
@@ -342,10 +353,11 @@ final class OperationBuilder {
                 method.body("switch (" + name + ") { null => null, final sent => " + present + " }");
             }
             arguments.add(isFirst ? 0 : arguments.size(), Argument.builder().name(name).place(isRequired ? "path" : "body").required(isRequired).type(type)
-                    .doc(body.getDescription() == null ? List.of() : List.of(body.getDescription().strip())).build());
+                    .doc(given(notes)).build());
         }
         named.add("Future<void>? " + ABORT_TRIGGER);
         method.positional(positional).named(named);
+        return given(notes);
     }
 
     private static List<Argument> requiredFirst(List<Argument> arguments) {
@@ -396,23 +408,27 @@ final class OperationBuilder {
                 .collect(Collectors.toList());
     }
 
-    private DartType sentType(MediaTypes.Format format, Variant variant, String location) {
+    private DartType sentType(MediaTypes.Format format, Variant variant, String location, List<String> notes) {
         switch (format) {
             case JSON:
+                notes.add(rawNote("This", variant.schema, location));
                 return variant.schema == null ? DartType.JSON : models.typeOf(variant.schema, location);
             case FORM:
             case MULTIPART:
                 DartType type = variant.schema == null ? DartType.JSON : models.typeOf(variant.schema, location);
                 return type.equals(DartType.JSON) ? DartType.mapOf(DartType.JSON) : type;
             case TEXT:
+                if (MediaTypes.isWithoutClass(variant.mediaType, variant.schema, schemas)) {
+                    notes.add(rawParts.add(location, "a `String` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
+                }
                 return DartType.STRING;
             case XML:
-                rawParts.add(location, "a `String` sent as given", "classes are not written as XML");
+                notes.add(rawParts.add(location, "a `String` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
                 return DartType.STRING;
             case BYTES:
                 return DartType.FILE;
             default:
-                rawParts.add(location, "an `UploadFile` sent as given", "`" + variant.mediaType + "` is not written");
+                notes.add(rawParts.add(location, "an `UploadFile` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
                 return DartType.FILE;
         }
     }
@@ -607,6 +623,8 @@ final class OperationBuilder {
         if (reason != null) {
             notes.add(rawParts.add(location, "a `String` sent as given", reason));
             type = DartType.STRING;
+        } else {
+            notes.add(rawNote("This", schema, location));
         }
         if (schema != null && schemas.resolved(schema).getDefault() != null) {
             notes.add("The server assumes `" + DartSource.textOf(schemas.resolved(schema).getDefault()) + "` where this is left out.");
@@ -625,7 +643,7 @@ final class OperationBuilder {
                 .declaration(deprecated + (isRequired && !place.equals("path") ? "required " : "") + declared.getSource() + " " + name)
                 .expression(written(parameter, place, reason == null ? style : defaultStyle(place), declared.encode(name), isJson && reason == null, reason != null))
                 .type(type)
-                .doc(notes.stream().filter(note -> note != null && !note.isBlank()).map(String::strip).collect(Collectors.toList()))
+                .doc(given(notes))
                 .build();
     }
 
@@ -703,7 +721,7 @@ final class OperationBuilder {
     }
 
     private void describe(DartOperation.Method.MethodBuilder method, Operations.Entry entry, List<Argument> arguments,
-                          Map<String, ApiResponse> responses, List<String> notes, RequestBody body) {
+                          Map<String, ApiResponse> responses, List<String> notes, List<String> bodyNotes) {
         Operation operation = entry.getOperation();
         List<String> all = new ArrayList<>();
         all.add(operation.getSummary());
@@ -716,8 +734,8 @@ final class OperationBuilder {
                 addParagraph(lines, "/// [" + argument.name + "]: ", argument.doc);
             }
         }
-        if (body != null && body.getDescription() != null && !body.getDescription().isBlank()) {
-            addParagraph(lines, "/// The body: ", List.of(body.getDescription().strip()));
+        if (!bodyNotes.isEmpty()) {
+            addParagraph(lines, "/// The body: ", bodyNotes);
         }
         List<String> last = new ArrayList<>();
         Server own = serverOf(entry);
