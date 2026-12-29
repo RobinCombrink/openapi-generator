@@ -1,16 +1,23 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import lombok.Getter;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.config.CodegenConfigurator;
+import org.openapitools.codegen.languages.DartNextgenClientCodegen;
 import org.openapitools.codegen.languages.dartnextgen.DartDocument;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Consumer;
@@ -22,10 +29,12 @@ final class GeneratedPackage {
 
     private final DartDocument document;
     private final Map<String, String> files;
+    private final List<String> warnings;
 
-    private GeneratedPackage(DartDocument document, Map<String, String> files) {
+    private GeneratedPackage(DartDocument document, Map<String, String> files, List<String> warnings) {
         this.document = document;
         this.files = files;
+        this.warnings = warnings;
     }
 
     static GeneratedPackage of(String feature) {
@@ -54,6 +63,10 @@ final class GeneratedPackage {
     }
 
     private static GeneratedPackage generate(String document, Consumer<CodegenConfigurator> configure) {
+        Logger logger = (Logger) LoggerFactory.getLogger(DartNextgenClientCodegen.class);
+        ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        logger.addAppender(logged);
         try {
             Path folder = Files.createTempDirectory("dart-nextgen");
             CodegenConfigurator configurator = new CodegenConfigurator()
@@ -65,9 +78,15 @@ final class GeneratedPackage {
             new DefaultGenerator().opts(input).generate();
             Map<String, String> files = read(folder);
             org.apache.commons.io.FileUtils.deleteDirectory(folder.toFile());
-            return new GeneratedPackage((DartDocument) input.getConfig().additionalProperties().get("document"), files);
+            List<String> warnings = logged.list.stream()
+                    .filter(event -> event.getLevel().equals(Level.WARN))
+                    .map(ILoggingEvent::getFormattedMessage)
+                    .collect(Collectors.toList());
+            return new GeneratedPackage((DartDocument) input.getConfig().additionalProperties().get("document"), files, warnings);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
+        } finally {
+            logger.detachAppender(logged);
         }
     }
 

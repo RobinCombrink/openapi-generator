@@ -105,6 +105,8 @@ public class DartNextgenModelTest {
 
         // then
         assertThat(numbered).containsValues("UnnamedOneOf", "UnnamedOneOf1").hasSize(2);
+        assertThat(numbered.keySet()).allSatisfy(key -> assertThat(generated.getWarnings())
+                .anyMatch(warning -> warning.contains("--model-name-mappings " + key + "=")));
     }
 
     @Test
