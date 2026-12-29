@@ -1,3 +1,4 @@
+import 'package:binary/binary.dart' as binary;
 import 'package:clients/clients.dart';
 import 'package:dio/dio.dart';
 import 'package:operations/operations.dart';
@@ -30,6 +31,36 @@ void main() {
       {'name': 'fern'},
     ]);
   });
+
+  for (final (name, data) in [
+    ('bytes', [65, 66]),
+    ('text', 'AB'),
+  ]) {
+    test('A download an interceptor answers in $name has that body', () async {
+      // given
+      final client = newHttpClient()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) => handler.resolve(
+              Response<Object?>(
+                requestOptions: options,
+                statusCode: 200,
+                data: data,
+              ),
+            ),
+          ),
+        );
+      final files = binary.FilesApi(
+        binary.ApiClient(Uri.parse('http://localhost'), client),
+      );
+
+      // when
+      final bytes = await files.getReport();
+
+      // then
+      expect(bytes, [65, 66]);
+    });
+  }
 
   test("An interceptor's own exception is held by a DioException", () async {
     // given

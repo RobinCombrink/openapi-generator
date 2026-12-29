@@ -64,7 +64,8 @@ extension SendRequest on ApiClient {
     final response = await _start(request, ResponseType.stream);
     final body = switch (response.data) {
       ResponseBody(:final stream) => stream.cast<List<int>>(),
-      _ => const Stream<List<int>>.empty(),
+      final List<int> bytes => Stream.value(bytes),
+      _ => Stream<List<int>>.value(_DioAnswer(response).bytes),
     };
     if (statusCodeOf(response) ~/ 100 != 2) {
       final bytes = BytesBuilder(copy: false);

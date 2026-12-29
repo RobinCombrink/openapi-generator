@@ -10,6 +10,8 @@ dependencies:
   test: ^1.25.0
 
 dev_dependencies:
+  binary:
+    path: ../../../dart-nextgen-dio/binary
   failures:
     path: ../../../dart-nextgen-dio/failures
   multipart:
