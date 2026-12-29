@@ -31,7 +31,7 @@ interface class CustomersApi {
     () => ApiRequest(
       'POST',
       '/customers/nested',
-      body: FormBody(formFields(body.toJson(), writers: {'address': (name, json) => queryParameter(name, json, style: ParameterStyle.deepObject), 'tags': (name, json) => queryParameter(name, json, explode: false), 'site': (name, json) => queryParameter(name, json, allowReserved: true)})),
+      body: FormBody(formFields(body.toJson(), writers: {'address': (name, json) => queryParameter(name, json, style: ParameterStyle.deepObject), 'tags': (name, json) => queryParameter(name, json, explode: false), 'site': (name, json) => queryParameter(name, json)})),
       credentials: [],
       isAnsweredInJson: false,
       successes: {

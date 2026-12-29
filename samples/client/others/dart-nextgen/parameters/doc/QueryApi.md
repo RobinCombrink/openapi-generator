@@ -27,7 +27,7 @@ Parameter | Type | Description
 `day` | `DateTime` | Optional.
 `moment` | `DateTime` | Optional.
 `filter` | `Line` | Optional.
-`path` | `String` | Optional. `&` and `#` in it change the address unless the app escapes them.
+`path` | `String` | Optional. `&` and `#` in it change the address unless the app escapes them, and a server may read `+` as a space.
 `ratio` | `num` | Optional.
 `limit` | `int` | Optional. The server assumes `20` where this is left out.
 

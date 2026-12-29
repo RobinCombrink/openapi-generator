@@ -9,7 +9,7 @@ interface class QueryApi {
 
   final ApiClient _client;
 
-  /// [path]: `&` and `#` in it change the address unless the app escapes them.
+  /// [path]: `&` and `#` in it change the address unless the app escapes them, and a server may read `+` as a space.
   ///
   /// [limit]: The server assumes `20` where this is left out.
   ApiCall<void> sendQuery({
