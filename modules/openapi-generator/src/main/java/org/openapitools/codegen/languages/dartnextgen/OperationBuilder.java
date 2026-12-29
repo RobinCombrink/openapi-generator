@@ -747,9 +747,10 @@ final class OperationBuilder {
         List<String> lines = new ArrayList<>();
         responses.values().stream().filter(response -> response.getLinks() != null).forEach(response -> response.getLinks().values().forEach(shared -> {
             io.swagger.v3.oas.models.links.Link link = resolver.link(shared);
-            String target = link.getOperationId() == null
+            String id = link.getOperationId() == null ? operationIdAt(link.getOperationRef()) : link.getOperationId();
+            String target = id == null
                     ? "`" + link.getOperationRef() + "`"
-                    : "[" + names.apiName(apiOf(link.getOperationId())) + "." + names.operationName(link.getOperationId()) + "]";
+                    : "[" + names.apiName(apiOf(id)) + "." + names.operationName(id) + "]";
             String values = link.getParameters() == null || link.getParameters().isEmpty() ? "" : ", with "
                     + link.getParameters().entrySet().stream()
                     .map(entry -> "`" + entry.getKey() + "` from `" + entry.getValue() + "`")
@@ -759,6 +760,15 @@ final class OperationBuilder {
             lines.add("/// Leads to " + target + values + "." + description);
         }));
         return lines;
+    }
+
+    private String operationIdAt(String reference) {
+        return Operations.all(openAPI).stream()
+                .filter(entry -> reference != null && Schemas.unescape(reference.replace("~1", "/"))
+                        .equals("#/paths/" + entry.getPath() + "/" + entry.getMethod().toLowerCase(Locale.ROOT)))
+                .map(entry -> entry.getOperation().getOperationId())
+                .findFirst()
+                .orElse(null);
     }
 
     private String apiOf(String operationId) {

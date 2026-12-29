@@ -69,7 +69,7 @@ final class Schemas {
         return refOrName.startsWith(PREFIX) ? unescape(refOrName.substring(PREFIX.length())) : refOrName;
     }
 
-    private static String unescape(String pointer) {
+    static String unescape(String pointer) {
         return java.net.URLDecoder.decode(pointer.replace("+", "%2B"), java.nio.charset.StandardCharsets.UTF_8)
                 .replace("~1", "/").replace("~0", "~");
     }

@@ -212,4 +212,33 @@ public class DartNextgenPackageTest {
         assertThat(everything).doesNotContain("orderPaid(");
         assertThat(generated.getFiles()).containsKey("lib/src/model/order_paid.dart");
     }
+
+    @Test
+    public void namesTheOperationALinkReachesByItsPlaceInTheDocument() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths:",
+                "  /beds/{id}/rows:",
+                "    parameters: [{name: id, in: path, required: true, schema: {type: string}}]",
+                "    get: {tags: [rows], operationId: listRows, responses: {'204': {description: None}}}",
+                "  /beds:",
+                "    post:",
+                "      tags: [beds]",
+                "      operationId: addBed",
+                "      responses:",
+                "        '204':",
+                "          description: Added",
+                "          links:",
+                "            rows: {operationRef: '#/paths/~1beds~1%7Bid%7D~1rows/get'}",
+                "            guide: {operationRef: 'https://example.com/guide.yaml#/paths/~1guide/get'}",
+        };
+
+        // when
+        String api = GeneratedPackage.from(document).getFiles().get("lib/src/api/beds_api.dart");
+
+        // then
+        assertThat(api).contains("Leads to [RowsApi.listRows].")
+                .contains("Leads to `https://example.com/guide.yaml#/paths/~1guide/get`.");
+    }
 }
