@@ -15,7 +15,11 @@ public final class AsciiWords {
         return WORD.matcher(name).replaceAll(word -> ASCII.matcher(word.group()).find() ? word.group() : spelled(word.group()));
     }
 
+    public static String numbered(int symbol) {
+        return "symbol" + symbol;
+    }
+
     private static String spelled(String word) {
-        return word.codePoints().mapToObj(letter -> "symbol" + letter).collect(Collectors.joining("_"));
+        return word.codePoints().mapToObj(AsciiWords::numbered).collect(Collectors.joining("_"));
     }
 }

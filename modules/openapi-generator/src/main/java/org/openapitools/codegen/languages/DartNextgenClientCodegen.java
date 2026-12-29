@@ -375,9 +375,8 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     }
 
     private String spellOut(String symbols) {
-        return symbols.chars()
-                .mapToObj(symbol -> String.valueOf((char) symbol))
-                .map(symbol -> specialCharReplacements.getOrDefault(symbol, "symbol" + (int) symbol.charAt(0)))
+        return symbols.codePoints()
+                .mapToObj(symbol -> specialCharReplacements.getOrDefault(Character.toString(symbol), AsciiWords.numbered(symbol)))
                 .collect(Collectors.joining("_"));
     }
 

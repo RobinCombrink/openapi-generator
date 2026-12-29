@@ -46,6 +46,22 @@ public class DartNextgenNamesTest {
     }
 
     @Test
+    public void namesACharacterByOneNumberHoweverUnicodeStoresIt() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {}",
+                "components: {schemas: {Mood: {type: string, enum: [😀, 𠮷]}}}",
+        };
+
+        // when
+        DartEnum mood = GeneratedPackage.from(document).enumeration("Mood");
+
+        // then
+        assertThat(mood.getValues()).extracting(DartModel.Entry::getName).containsExactly("symbol128512", "symbol134071");
+    }
+
+    @Test
     public void namesWhatIsWrittenInCapitalsAsOrdinaryWords() {
         // given
         String[] document = {
