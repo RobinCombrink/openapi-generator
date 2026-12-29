@@ -15,6 +15,31 @@ Matcher failsAt(String type, String path) => throwsA(
 void main() {
   const plant = {'id': 'fern', 'growth': 'grown'};
 
+  test('A date and time that does not exist is refused', () {
+    // given
+    const moments = [
+      '2024-02-30T10:00:00Z',
+      '2024-13-01T00:00:00Z',
+      '2024-01-01T25:00:00Z',
+      '2024-01-01T10:61:00Z',
+    ];
+
+    // when
+    Plant read(String moment) => Plant.fromJson({
+      ...plant,
+      'wateredAt': moment,
+    });
+
+    // then
+    for (final moment in moments) {
+      expect(() => read(moment), throwsFormatException, reason: moment);
+    }
+    expect(
+      read('2024-02-29T23:59:60.5+02:00').wateredAt,
+      DateTime.utc(2024, 2, 29, 22, 0, 0, 500),
+    );
+  });
+
   test('A whole number too large for an integer is refused', () {
     // given
     final json = jsonDecode('{"row": 9223372036854775808}');
