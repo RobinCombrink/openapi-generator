@@ -1,0 +1,29 @@
+dependency_overrides:
+  clients:
+    path: clients/dio
+  binary:
+    path: ../dart-nextgen-dio/binary
+  directions:
+    path: ../dart-nextgen-dio/directions
+  failures:
+    path: ../dart-nextgen-dio/failures
+  form:
+    path: ../dart-nextgen-dio/form
+  multipart:
+    path: ../dart-nextgen-dio/multipart
+  operations:
+    path: ../dart-nextgen-dio/operations
+  parameters:
+    path: ../dart-nextgen-dio/parameters
+  raw_parts:
+    path: ../dart-nextgen-dio/raw-parts
+  response_headers:
+    path: ../dart-nextgen-dio/response-headers
+  security:
+    path: ../dart-nextgen-dio/security
+  servers:
+    path: ../dart-nextgen-dio/servers
+  several_bodies:
+    path: ../dart-nextgen-dio/several-bodies
+  text:
+    path: ../dart-nextgen-dio/text

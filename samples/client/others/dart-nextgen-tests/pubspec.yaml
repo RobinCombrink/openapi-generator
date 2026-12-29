@@ -1,0 +1,59 @@
+name: dart_nextgen_tests
+description: Runs the packages dart-nextgen generates against a local server.
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  clients:
+    path: clients/http
+  all_of:
+    path: ../dart-nextgen/all-of
+  any_of:
+    path: ../dart-nextgen/any-of
+  any_of_as_one_of:
+    path: ../dart-nextgen/any-of-as-one-of
+  binary:
+    path: ../dart-nextgen/binary
+  directions:
+    path: ../dart-nextgen/directions
+  failures:
+    path: ../dart-nextgen/failures
+  form:
+    path: ../dart-nextgen/form
+  keywords:
+    path: ../dart-nextgen/keywords
+  limits:
+    path: ../dart-nextgen/limits
+  models:
+    path: ../dart-nextgen/models
+  models_options:
+    path: ../dart-nextgen/models-options
+  multipart:
+    path: ../dart-nextgen/multipart
+  one_of:
+    path: ../dart-nextgen/one-of
+  one_of_unknown:
+    path: ../dart-nextgen/one-of-unknown
+  operations:
+    path: ../dart-nextgen/operations
+  parameters:
+    path: ../dart-nextgen/parameters
+  raw_parts:
+    path: ../dart-nextgen/raw-parts
+  response_headers:
+    path: ../dart-nextgen/response-headers
+  security:
+    path: ../dart-nextgen/security
+  servers:
+    path: ../dart-nextgen/servers
+  several_bodies:
+    path: ../dart-nextgen/several-bodies
+  text:
+    path: ../dart-nextgen/text
+  webhooks:
+    path: ../dart-nextgen/webhooks
+
+dev_dependencies:
+  test: ^1.25.0

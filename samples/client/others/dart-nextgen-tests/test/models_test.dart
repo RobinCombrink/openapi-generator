@@ -1,0 +1,291 @@
+import 'package:models/models.dart';
+import 'package:models_options/models_options.dart' as options;
+import 'package:test/test.dart';
+
+Matcher failsAt(String type, String path) => throwsA(
+  isA<FormatException>().having(
+    (exception) => exception.message,
+    'message',
+    allOf(contains(type), contains(path)),
+  ),
+);
+
+void main() {
+  const plant = {'id': 'fern', 'growth': 'grown'};
+
+  test('Two models read from the same map of objects are equal', () {
+    // given
+    const json = {
+      ...plant,
+      'bedsByName': {
+        'north': {'row': 1},
+      },
+    };
+
+    // when
+    final one = Plant.fromJson(json);
+    final other = Plant.fromJson(json);
+
+    // then
+    expect(one, other);
+    expect(one.hashCode, other.hashCode);
+    expect(one.toJson(), json);
+  });
+
+  test('Models whose lists differ are not equal', () {
+    // given
+    const one = Plant(id: 'fern', growth: Growth.grown, beds: [Bed(row: 1)]);
+    const other = Plant(id: 'fern', growth: Growth.grown, beds: [Bed(row: 2)]);
+
+    // when
+    final areEqual = one == other;
+
+    // then
+    expect(areEqual, isFalse);
+  });
+
+  test('An optional field left empty is left out of the JSON', () {
+    // given
+    const value = Plant(id: 'fern', growth: Growth.grown);
+
+    // when
+    final json = value.toJson();
+
+    // then
+    expect(json, plant);
+  });
+
+  test('A patch leaves out a field that is absent', () {
+    // given
+    const patch = PlantPatch();
+
+    // when
+    final json = patch.toJson();
+
+    // then
+    expect(json, isEmpty);
+  });
+
+  test('A patch sends null for a field present without a value', () {
+    // given
+    const patch = PlantPatch(
+      note: Present(null),
+      care: CarePatch(litres: Present(null)),
+    );
+
+    // when
+    final json = patch.toJson();
+
+    // then
+    expect(json, {
+      'note': null,
+      'care': {'litres': null},
+    });
+  });
+
+  test('A wrong type deep in the JSON is named by its path', () {
+    // given
+    const json = {
+      ...plant,
+      'beds': [
+        {'row': 1},
+        {'row': 'two'},
+      ],
+    };
+
+    // when
+    Plant read() => Plant.fromJson(json);
+
+    // then
+    expect(read, failsAt('Plant', 'beds[1].row'));
+  });
+
+  test('A missing required field is named', () {
+    // given
+    const json = {'growth': 'grown'};
+
+    // when
+    Plant read() => Plant.fromJson(json);
+
+    // then
+    expect(read, failsAt('Plant', 'id'));
+  });
+
+  test('null in an optional field that is not nullable is refused', () {
+    // given
+    const json = {...plant, 'note': null};
+
+    // when
+    Plant read() => Plant.fromJson(json);
+
+    // then
+    expect(read, failsAt('Plant', 'note'));
+  });
+
+  test('A date is written as the day it was read', () {
+    // given
+    const json = {...plant, 'planted': '2024-03-10'};
+
+    // when
+    final value = Plant.fromJson(json);
+
+    // then
+    expect(value.planted, DateTime(2024, 3, 10));
+    expect(value.toJson(), json);
+  });
+
+  test('A time is sent in UTC', () {
+    // given
+    final local = DateTime.utc(2024, 3, 10, 12).toLocal();
+    final value = Plant(id: 'fern', growth: Growth.grown, wateredAt: local);
+
+    // when
+    final json = value.toJson();
+
+    // then
+    expect(json['wateredAt'], '2024-03-10T12:00:00.000Z');
+  });
+
+  test('A whole number is read where a fraction is described', () {
+    // given
+    const json = {...plant, 'height': 3};
+
+    // when
+    final value = Plant.fromJson(json);
+
+    // then
+    expect(value.height, 3.0);
+  });
+
+  test('An integer written with a fraction of zero is read', () {
+    // given
+    const json = {'row': 1.0};
+
+    // when
+    final bed = Bed.fromJson(json);
+
+    // then
+    expect(bed.row, 1);
+  });
+
+  test('A schema allowing anything is kept as it stands', () {
+    // given
+    const json = {
+      ...plant,
+      'anything': [1, 'two'],
+    };
+
+    // when
+    final value = Plant.fromJson(json);
+
+    // then
+    expect(value.toJson(), json);
+  });
+
+  test('An enum value the document does not list is refused', () {
+    // given
+    const json = 'wilted';
+
+    // when
+    Growth read() => Growth.fromJson(json);
+
+    // then
+    expect(read, throwsFormatException);
+  });
+
+  test(
+    'With enumUnknownDefaultCase an unlisted value is the unknown member',
+    () {
+      // given
+      const json = 'wilted';
+
+      // when
+      final growth = options.Growth.fromJson(json);
+
+      // then
+      expect(growth, options.Growth.unknownDefaultOpenApi);
+      expect(growth.toJson(), 'unknown_default_open_api');
+    },
+  );
+
+  test('Undeclared properties are kept where the schema declares them', () {
+    // given
+    const json = {'name': 'fern', 'colour': 'green'};
+
+    // when
+    final labels = Labels.fromJson(json);
+
+    // then
+    expect(labels.additionalProperties, {'colour': 'green'});
+    expect(labels.toJson(), json);
+  });
+
+  test('Undeclared properties are refused where the schema forbids them', () {
+    // given
+    const json = {'name': 'fern', 'colour': 'green'};
+
+    // when
+    Strict read() => Strict.fromJson(json);
+
+    // then
+    expect(read, failsAt('Strict', 'colour'));
+  });
+
+  test('Undeclared properties are ignored where the schema says nothing', () {
+    // given
+    const json = {'name': 'fern', 'colour': 'green'};
+
+    // when
+    final loose = Loose.fromJson(json);
+
+    // then
+    expect(loose.toJson(), {'name': 'fern'});
+  });
+
+  test('With useExtensionTypes a named string has a type of its own', () {
+    // given
+    const json = {'id': 'fern', 'growth': 'grown'};
+
+    // when
+    final value = options.Plant.fromJson(json);
+
+    // then
+    expect(value.id, const options.PlantId('fern'));
+  });
+
+  test('With patchOnly off every optional nullable field can send null', () {
+    // given
+    const patch = options.PlantPatch(note: options.Present(null));
+
+    // when
+    final json = patch.toJson();
+
+    // then
+    expect(json, {'note': null});
+  });
+
+  test('copyWith changes one field and can clear another', () {
+    // given
+    const value = Plant(id: 'fern', growth: Growth.seedling, note: 'dry');
+
+    // when
+    final changed = value.copyWith(
+      growth: Growth.grown,
+      note: const Present(null),
+    );
+
+    // then
+    expect(changed, const Plant(id: 'fern', growth: Growth.grown));
+  });
+
+  test('toString names the class and its fields', () {
+    // given
+    const bed = Bed(row: 3);
+
+    // when
+    final text = '$bed';
+
+    // then
+    expect(text, 'Bed(row: 3)');
+  });
+}
