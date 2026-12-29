@@ -180,11 +180,11 @@ Every question about the generator here is settled, and the last entry waits for
 
 ## Where is the body of a failure?
 
-**Decided:** in `body`, on every failure. It is decoded where the document describes it, and a `ReceivedBody` with the text and bytes everywhere else: an undocumented status, a body that could not be decoded, and a failure described without a body. With Dio, JSON in a `ReceivedBody` has been decoded and written again, and JSON that Dio could not decode leaves it empty.
+**Decided:** in `body`, on every failure. It is decoded where the document describes it, and a `ReceivedBody` with the text and bytes everywhere else: an undocumented status, a body that could not be decoded, and a failure described without a body. With Dio, JSON in a `ReceivedBody` has been decoded and written again, and JSON that Dio could not decode leaves it empty: the failure is then an `UndecodableBodyException` whose `statusCode` is 0 and whose `headers` are empty.
 
-**Why:** what a server sent against its document is what an app needs to see, and it is read the same way through both clients.
+**Why:** what a server sent against its document is what an app needs to see, and it is read the same way through both clients. Dio drops the whole answer when its own decoding fails, and that stays as Dio has it, as in `dart-dio`.
 
-**Instead:** no `body` where the document describes none, which hides what was sent there.
+**Instead:** no `body` where the document describes none, which hides what was sent there; or, with Dio, read the answer in a decoder of the generator's own, which keeps the status, headers and text, but decodes every JSON answer more slowly and never in the background.
 
 ## Does the case of a header's name matter when reading it?
 
