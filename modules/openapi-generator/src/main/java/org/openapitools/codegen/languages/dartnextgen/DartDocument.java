@@ -200,8 +200,7 @@ public final class DartDocument {
     }
 
     public Set<String> getLeftOut() {
-        Object leftOut = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.LEFT_OUT);
-        return leftOut == null ? Set.of() : (Set<String>) leftOut;
+        return PreparationOutcome.of(openAPI).map(PreparationOutcome::leftOutOrThrow).orElse(Set.of());
     }
 
     public boolean hasModels() {

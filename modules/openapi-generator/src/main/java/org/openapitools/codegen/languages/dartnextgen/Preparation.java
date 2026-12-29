@@ -37,6 +37,7 @@ final class Preparation {
     private final boolean treatsAnyOfAsOneOf;
     private final Schemas schemas;
     private final Set<String> prepared = new HashSet<>();
+    private final Set<String> leftOut = new LinkedHashSet<>();
 
     Preparation(OpenAPI openAPI, boolean treatsAnyOfAsOneOf) {
         this.openAPI = openAPI;
@@ -45,19 +46,21 @@ final class Preparation {
     }
 
     void run() {
-        Object earlier = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.PREPARED);
-        if (earlier instanceof RuntimeException) {
-            throw (RuntimeException) earlier;
-        }
-        if (earlier != null) {
-            return;
-        }
+        PreparationOutcome.of(openAPI).orElseGet(this::prepareOnce).leftOutOrThrow();
+    }
+
+    private PreparationOutcome prepareOnce() {
+        PreparationOutcome outcome = outcomeOfPreparing();
+        outcome.keepOn(openAPI);
+        return outcome;
+    }
+
+    private PreparationOutcome outcomeOfPreparing() {
         try {
             prepare();
-            openAPI.addExtension(Schemas.PREPARED, true);
+            return PreparationOutcome.prepared(leftOut);
         } catch (RuntimeException exception) {
-            openAPI.addExtension(Schemas.PREPARED, exception);
-            throw exception;
+            return PreparationOutcome.refused(exception);
         }
     }
 
@@ -213,17 +216,17 @@ final class Preparation {
             return schema;
         }
         Selection selection = new Selection(schemas, schema);
-        List<Schema<?>> leftOut = schemas.members(schema).stream()
+        List<Schema<?>> noObjects = schemas.members(schema).stream()
                 .filter(member -> !selection.jsonTypes(member).isEmpty() && !selection.jsonTypes(member).contains("object"))
                 .collect(Collectors.toList());
-        if (leftOut.isEmpty()) {
+        if (noObjects.isEmpty()) {
             return schema;
         }
-        leftOut.forEach(member -> noteLeftOut(key, Schemas.keyOf(member) == null
+        noObjects.forEach(member -> noteLeftOut(key, Schemas.keyOf(member) == null
                 ? "a member of type " + String.join(" or ", Schemas.types(member))
                 : "the member " + Schemas.keyOf(member)));
         List<Schema> kept = Schemas.choices(schema).stream()
-                .filter(member -> leftOut.stream().noneMatch(other -> other == member))
+                .filter(member -> noObjects.stream().noneMatch(other -> other == member))
                 .collect(Collectors.toList());
         boolean hasObject = kept.stream().anyMatch(member -> !Schemas.isNullType(member));
         Schema copy = withChoices(schema, hasObject ? kept : List.of(), schema.getOneOf() != null && !schema.getOneOf().isEmpty());
@@ -232,10 +235,7 @@ final class Preparation {
     }
 
     private void noteLeftOut(String key, String member) {
-        Object earlier = openAPI.getExtensions() == null ? null : openAPI.getExtensions().get(Schemas.LEFT_OUT);
-        Set<String> notes = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>((Set<String>) earlier);
-        notes.add(key + " takes only objects, so " + member + " is left out");
-        openAPI.addExtension(Schemas.LEFT_OUT, notes);
+        leftOut.add(key + " takes only objects, so " + member + " is left out");
     }
 
     private static boolean hasFields(Schema<?> schema) {
