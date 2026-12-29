@@ -1,6 +1,9 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Json31;
+import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.media.Schema;
 
 import java.util.ArrayList;
@@ -45,7 +48,8 @@ final class Notes {
     }
 
     private static String code(Schema<?> rule) {
-        return "`" + Json.mapper().convertValue(rule, com.fasterxml.jackson.databind.JsonNode.class).toString().replace("`", "'") + "`";
+        ObjectMapper mapper = rule.getSpecVersion() == SpecVersion.V31 ? Json31.mapper() : Json.mapper();
+        return "`" + mapper.convertValue(rule, com.fasterxml.jackson.databind.JsonNode.class).toString().replace("`", "'") + "`";
     }
 
     private static String ruleAboutFields(Schema<?> schema) {
