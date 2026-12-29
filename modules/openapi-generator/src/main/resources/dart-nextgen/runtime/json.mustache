@@ -155,12 +155,12 @@ Uint8List decodeBytes(Object? json) {
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 DateTime decodeDate(Object? json) {
-  if (json is String && _isDate(json)) return DateTime.parse(json);
+  if (json is String && _date.hasMatch(json)) {
+    final date = DateTime.parse(json);
+    if (encodeDate(date) == json) return date;
+  }
   throw unexpected('a date', json);
 }
-
-bool _isDate(String text) =>
-    _date.hasMatch(text) && encodeDate(DateTime.parse(text)) == text;
 
 /// Writes the year, month and day [date] shows, whatever its zone.
 String encodeDate(DateTime date) =>
@@ -177,7 +177,9 @@ final _dateTime = RegExp(
 DateTime decodeDateTime(Object? json) {
   if (json is String) {
     final day = _dateTime.firstMatch(json)?.group(1);
-    if (day != null && _isDate(day)) return DateTime.parse(json);
+    final isDay =
+        day != null && encodeDate(DateTime.parse('${day}T00:00Z')) == day;
+    if (isDay) return DateTime.parse(json.toUpperCase());
   }
   throw unexpected('a date and time', json);
 }

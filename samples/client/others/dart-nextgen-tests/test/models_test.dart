@@ -36,6 +36,23 @@ void main() {
     );
   });
 
+  test('A date and time is read whichever case its letters have', () {
+    // given
+    const moments = [
+      '2024-03-10T08:30:00Z',
+      '2024-03-10t08:30:00z',
+      '2024-03-10t10:30:00+02:00',
+    ];
+
+    for (final moment in moments) {
+      // when
+      final read = Plant.fromJson({...plant, 'wateredAt': moment});
+
+      // then
+      expect(read.wateredAt, DateTime.utc(2024, 3, 10, 8, 30), reason: moment);
+    }
+  });
+
   test('A date, a time and bytes the document fixes are filled in', () {
     // given
     const garden = 'north';
