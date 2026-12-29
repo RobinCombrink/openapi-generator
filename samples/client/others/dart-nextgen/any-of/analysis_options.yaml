@@ -1,0 +1,14 @@
+include: package:lints/recommended.yaml
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+linter:
+  rules:
+    # Text from the document may hold what looks like HTML.
+    unintended_html_in_doc_comment: false
+    # A name that is taken gets a trailing underscore.
+    non_constant_identifier_names: false
+    camel_case_types: false
+    constant_identifier_names: false

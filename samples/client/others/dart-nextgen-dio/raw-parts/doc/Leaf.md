@@ -1,0 +1,14 @@
+# Leaf
+
+Field | Type | Description
+--- | --- | ---
+`name` | `String?` | Optional.
+`next` | `Object?` | Optional. This is the JSON as it stands, since `$dynamicRef` is not supported.
+`both` | `String?` | Optional.
+`odd` | `Object?` | Optional. This is the JSON as it stands, since the document gives a type that does not exist.
+
+```dart
+final value = Leaf();
+```
+
+[Back to the README](../README.md)
