@@ -45,15 +45,11 @@ final class ModelBuilder {
         this.rawParts = rawParts;
         this.limits = new Limits(schemas);
         this.unstatedLimits = new UnstatedLimits(schemas);
-        for (String key : schemas.components().keySet()) {
-            if (kindOf(key) == Schemas.Kind.UNION) {
-                for (Schema<?> member : schemas.members(schemas.components().get(key))) {
-                    if (!isWrapped(member)) {
-                        unionsByMember.computeIfAbsent(schemas.classKey(member), any -> new ArrayList<>()).add(key);
-                    }
-                }
-            }
-        }
+        schemas.components().keySet().stream()
+                .filter(key -> kindOf(key) == Schemas.Kind.UNION)
+                .forEach(key -> schemas.members(component(key)).stream()
+                        .filter(member -> !isWrapped(member))
+                        .forEach(member -> unionsByMember.computeIfAbsent(schemas.classKey(member), any -> new ArrayList<>()).add(key)));
     }
 
     Map<String, DartModel> buildAll() {
@@ -197,20 +193,21 @@ final class ModelBuilder {
         Schema<?> current = schema;
         for (int depth = 0; depth < 50; depth++) {
             String key = Schemas.keyOf(current);
-            if (key != null) {
-                Schema<?> target = component(key);
-                if (names.mappedSchema(key) != null || target != null && (hasClass(key) || isExtensionType(key))) {
-                    return key;
-                }
-                if (target == null) {
-                    return null;
-                }
-                current = target;
-            } else if (schemas.kind(current) == Schemas.Kind.ALIAS) {
-                current = schemas.aliased(current);
-            } else {
+            if (key == null && schemas.kind(current) != Schemas.Kind.ALIAS) {
                 return null;
             }
+            if (key == null) {
+                current = schemas.aliased(current);
+                continue;
+            }
+            Schema<?> target = component(key);
+            if (names.mappedSchema(key) != null || target != null && (hasClass(key) || isExtensionType(key))) {
+                return key;
+            }
+            if (target == null) {
+                return null;
+            }
+            current = target;
         }
         return null;
     }

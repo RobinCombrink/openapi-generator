@@ -588,20 +588,21 @@ final class Schemas {
         Schema<?> current = schema;
         for (int depth = 0; depth < 50; depth++) {
             String key = keyOf(current);
-            if (key != null) {
-                Schema<?> target = components().get(key);
-                if (target == null) {
-                    return null;
-                }
-                if (target.get$ref() == null && kind(target).hasClass()) {
-                    return key;
-                }
-                current = target;
-            } else if (kind(current) == Kind.ALIAS) {
-                current = aliased(current);
-            } else {
+            if (key == null && kind(current) != Kind.ALIAS) {
                 return null;
             }
+            if (key == null) {
+                current = aliased(current);
+                continue;
+            }
+            Schema<?> target = components().get(key);
+            if (target == null) {
+                return null;
+            }
+            if (target.get$ref() == null && kind(target).hasClass()) {
+                return key;
+            }
+            current = target;
         }
         return null;
     }
