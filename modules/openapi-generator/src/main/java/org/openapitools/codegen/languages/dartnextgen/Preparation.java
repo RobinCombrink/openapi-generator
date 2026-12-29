@@ -155,14 +155,15 @@ final class Preparation {
             return shaped;
         }
         String freeKey = freeKey(key);
-        schemas.components().put(freeKey, shaped);
+        Schema<?> component = withoutUsage(shaped);
+        schemas.components().put(freeKey, component);
         prepared.add(freeKey);
-        Schemas.extend(shaped, Schemas.HOISTED, true);
+        Schemas.extend(component, Schemas.HOISTED, true);
         if (name != null) {
-            Schemas.extend(shaped, Schemas.NAME, name);
+            Schemas.extend(component, Schemas.NAME, name);
         }
-        descend(shaped, freeKey, name, true);
-        return referTo(freeKey, shaped);
+        descend(component, freeKey, name, true);
+        return usageOf(shaped, freeKey);
     }
 
     private String freeKey(String key) {
@@ -173,17 +174,22 @@ final class Preparation {
         return free;
     }
 
-    private static Schema<?> referTo(String key, Schema<?> original) {
+    private static Schema<?> withoutUsage(Schema<?> schema) {
+        Schema<?> component = SchemaCopy.of(schema);
+        component.setDeprecated(null);
+        component.setReadOnly(null);
+        component.setWriteOnly(null);
+        component.setDefault(null);
+        return component;
+    }
+
+    private static Schema<?> usageOf(Schema<?> schema, String key) {
         Schema reference = Schemas.referTo(key);
-        reference.setDescription(original.getDescription());
-        reference.setDeprecated(original.getDeprecated());
-        reference.setReadOnly(original.getReadOnly());
-        reference.setWriteOnly(original.getWriteOnly());
-        reference.setDefault(original.getDefault());
-        original.setDeprecated(null);
-        original.setReadOnly(null);
-        original.setWriteOnly(null);
-        original.setDefault(null);
+        reference.setDescription(schema.getDescription());
+        reference.setDeprecated(schema.getDeprecated());
+        reference.setReadOnly(schema.getReadOnly());
+        reference.setWriteOnly(schema.getWriteOnly());
+        reference.setDefault(schema.getDefault());
         return reference;
     }
 
