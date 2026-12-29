@@ -34,7 +34,6 @@ final class Directions {
     }
 
     void split() {
-        preferMultipartForFiles();
         separateFileForms();
         schemas.components().forEach((key, schema) -> references.put(key, referencesOf(key, schema)));
         Set<String> sent = reached(sentSchemas());
@@ -323,35 +322,13 @@ final class Directions {
         reached(roots).forEach(key -> Schemas.extend(schemas.components().get(key), Schemas.PATCHED, true));
     }
 
-    private void preferMultipartForFiles() {
-        for (Content content : contentsSent()) {
-            content.entrySet().stream()
-                    .filter(entry -> isMultipart(entry.getKey()) && holdsFile(entry.getValue()))
-                    .findFirst()
-                    .ifPresent(multipart -> content.entrySet().removeIf(entry -> entry != multipart
-                            && !entry.getKey().equals(multipart.getKey())
-                            && entry.getValue().getSchema() != null
-                            && entry.getValue().getSchema().equals(multipart.getValue().getSchema())));
-        }
-    }
-
-    private static boolean isMultipart(String mediaType) {
-        return MediaTypes.bare(mediaType).equals("multipart/form-data");
-    }
-
-    private boolean holdsFile(MediaType mediaType) {
-        return mediaType.getSchema() != null && schemas.classKey(mediaType.getSchema()) != null
-                && schemas.properties(mediaType.getSchema()).values().stream()
-                .anyMatch(property -> MediaTypes.isFile(property, schemas));
-    }
-
     private void separateFileForms() {
         schemas.components().forEach((key, schema) -> references.put(key, referencesOf(key, schema)));
         List<MediaType> forms = new ArrayList<>();
         List<Schema<?>> others = new ArrayList<>(receivedSchemas());
         for (Content content : contentsSent()) {
             content.forEach((name, mediaType) -> {
-                if (isMultipart(name) && holdsFile(mediaType)) {
+                if (MediaTypes.isUpload(name, mediaType.getSchema(), schemas)) {
                     forms.add(mediaType);
                 } else if (mediaType.getSchema() != null) {
                     others.add(mediaType.getSchema());

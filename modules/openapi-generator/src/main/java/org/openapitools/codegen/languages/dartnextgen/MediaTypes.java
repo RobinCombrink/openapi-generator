@@ -41,15 +41,28 @@ final class MediaTypes {
         return bare.equals("application/json") || bare.endsWith("+json");
     }
 
+    static boolean isUrlEncodedForm(String mediaType) {
+        return bare(mediaType).equals("application/x-www-form-urlencoded");
+    }
+
+    static boolean isMultipartForm(String mediaType) {
+        return bare(mediaType).equals("multipart/form-data");
+    }
+
+    static boolean isUpload(String mediaType, Schema<?> schema, Schemas schemas) {
+        return isMultipartForm(mediaType) && schema != null && schemas.resolvedKind(schema).hasClass()
+                && schemas.properties(schema).values().stream().anyMatch(property -> isFile(property, schemas));
+    }
+
     static Format formatOf(String mediaType, Schema<?> schema, Schemas schemas) {
         String bare = bare(mediaType);
         if (isJson(bare)) {
             return Format.JSON;
         }
-        if (bare.equals("application/x-www-form-urlencoded")) {
+        if (isUrlEncodedForm(bare)) {
             return Format.FORM;
         }
-        if (bare.equals("multipart/form-data")) {
+        if (isMultipartForm(bare)) {
             return Format.MULTIPART;
         }
         if (bare.startsWith("multipart/")) {

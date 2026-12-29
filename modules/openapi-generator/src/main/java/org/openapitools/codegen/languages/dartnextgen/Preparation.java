@@ -858,9 +858,21 @@ final class Preparation {
 
     private void prepareBody(RequestBody body, String key) {
         if (body != null && body.get$ref() == null) {
+            preferMultipartForFiles(body.getContent());
             leaveFieldsRaw(body.getContent());
             prepareContent(body.getContent(), key);
         }
+    }
+
+    private void preferMultipartForFiles(Content content) {
+        if (content == null) {
+            return;
+        }
+        content.entrySet().stream()
+                .filter(entry -> MediaTypes.isUpload(entry.getKey(), entry.getValue().getSchema(), schemas))
+                .findFirst()
+                .ifPresent(upload -> content.entrySet().removeIf(entry -> !entry.getKey().equals(upload.getKey())
+                        && upload.getValue().getSchema().equals(entry.getValue().getSchema())));
     }
 
     private void leaveFieldsRaw(Content content) {
@@ -868,8 +880,8 @@ final class Preparation {
             return;
         }
         content.forEach((name, form) -> {
-            boolean isMultipart = MediaTypes.bare(name).equals("multipart/form-data");
-            boolean isForm = isMultipart || MediaTypes.bare(name).equals("application/x-www-form-urlencoded");
+            boolean isMultipart = MediaTypes.isMultipartForm(name);
+            boolean isForm = isMultipart || MediaTypes.isUrlEncodedForm(name);
             if (!isForm || form.getSchema() == null || form.getEncoding() == null) {
                 return;
             }

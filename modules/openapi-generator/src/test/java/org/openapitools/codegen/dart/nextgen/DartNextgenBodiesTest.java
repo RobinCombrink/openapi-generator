@@ -142,6 +142,29 @@ public class DartNextgenBodiesTest {
                 .contains("/// This is a `String` sent as given, since classes are not written as XML.");
     }
 
+    private static GeneratedPackage savingInAForm(String content, String... schemas) {
+        return GeneratedPackage.from(Stream.of(
+                Stream.of(SAVE_BED),
+                Stream.of("      requestBody: {required: true, content: {" + content + "}}", "components:", "  schemas:"),
+                Stream.of(schemas).map(schema -> "    " + schema)
+        ).flatMap(lines -> lines).toArray(String[]::new));
+    }
+
+    @Test
+    public void sendsAFileOnlyAsMultipartWhereAnotherFieldIsRaw() {
+        // given
+        String bed = "Bed: {type: object, properties: {photo: {type: string, format: binary}, "
+                + "place: {type: object, properties: {row: {type: integer}}}}}";
+        String schema = "schema: {$ref: '#/components/schemas/Bed'}";
+
+        // when
+        String api = savingInAForm("application/x-www-form-urlencoded: {" + schema + "}, "
+                + "multipart/form-data: {" + schema + ", encoding: {place: {contentType: application/xml}}}", bed).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).contains(" saveBed(").contains("MultipartBody(").doesNotContain("saveBedAs").doesNotContain("FormBody(formFields");
+    }
+
     private static Stream<String> typesOf(DartObject model) {
         return model.getFields().stream().map(field -> field.getType().getSource());
     }
