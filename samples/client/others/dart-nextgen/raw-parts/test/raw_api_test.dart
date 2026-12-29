@@ -38,6 +38,15 @@ void main() {
     await server.close(force: true);
   });
 
+  test('misplacedStyle sends GET and throws what the service answers', () async {
+    await expectLater(
+      api.misplacedStyle(),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(methods, ['GET']);
+  });
+
   test('noBrackets sends GET and throws what the service answers', () async {
     await expectLater(
       api.noBrackets(),

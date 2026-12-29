@@ -4,6 +4,7 @@
 
 Method | Request | Description
 --- | --- | ---
+[`misplacedStyle`](#misplacedstyle) | `GET /misplaced-style` | 
 [`noBrackets`](#nobrackets) | `GET /no-brackets` | 
 [`readEvents`](#readevents) | `GET /events` | 
 [`readMissing`](#readmissing) | `GET /missing` | 
@@ -12,6 +13,20 @@ Method | Request | Description
 [`singleValue`](#singlevalue) | `GET /single-value` | 
 [`undefinedStyle`](#undefinedstyle) | `GET /undefined-style` | 
 [`xmlParameter`](#xmlparameter) | `GET /content` | 
+
+## misplacedStyle
+
+```dart
+ApiCall<void> misplacedStyle({String? row, Future<void>? abortTrigger})
+```
+
+Parameter | Type | Description
+--- | --- | ---
+`row` | `String` | Optional. This is a `String` sent as given, since the specification does not define the style `matrix` in the query.
+
+Status | Body | Description
+--- | --- | ---
+204 |  | Done
 
 ## noBrackets
 

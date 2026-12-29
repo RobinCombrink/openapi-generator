@@ -24,7 +24,7 @@ Future<void> main() async {
   final client = ApiClient(Uri.parse('https://api.example.com'), httpClient);
   final api = RawApi(client, Odd.addedByHttpClient());
 
-  await api.noBrackets();
+  await api.misplacedStyle();
 
   httpClient.close();
 }
@@ -158,6 +158,7 @@ UploadFile counted(UploadFile file, void Function(int sent) onSent) {
 
 Class | Method | Request
 --- | --- | ---
+[RawApi](doc/RawApi.md) | `misplacedStyle` | `GET /misplaced-style`
 [RawApi](doc/RawApi.md) | `noBrackets` | `GET /no-brackets`
 [RawApi](doc/RawApi.md) | `readEvents` | `GET /events`
 [RawApi](doc/RawApi.md) | `readMissing` | `GET /missing`
@@ -170,3 +171,4 @@ Class | Method | Request
 ## Models
 
 - [Leaf](doc/Leaf.md)
+- [LeafChoiceOneOf](doc/LeafChoiceOneOf.md)

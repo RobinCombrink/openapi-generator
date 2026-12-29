@@ -12,6 +12,6 @@ final class Odd implements ApiCredential {
   const Odd.addedByHttpClient();
 
   @override
-  void place(CredentialPlaces places) {}
+  FutureOr<void> place(CredentialPlaces places) {}
 }
 

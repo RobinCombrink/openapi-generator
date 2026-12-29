@@ -4,6 +4,9 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+  errors:
+    # The package itself still reads and sends what is deprecated.
+    deprecated_member_use_from_same_package: ignore
 linter:
   rules:
     # Text from the document may hold what looks like HTML.

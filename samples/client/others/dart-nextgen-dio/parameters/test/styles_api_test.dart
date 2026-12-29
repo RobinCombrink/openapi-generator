@@ -40,7 +40,7 @@ void main() {
 
   test('sendLabel sends GET and throws what the service answers', () async {
     await expectLater(
-      api.sendLabel('text', ['text'], ['text'], Colour(), Colour()),
+      api.sendLabel('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1)),
       throwsA(isA<ApiException>()),
     );
 
@@ -49,7 +49,7 @@ void main() {
 
   test('sendMatrix sends GET and throws what the service answers', () async {
     await expectLater(
-      api.sendMatrix('text', ['text'], ['text'], Colour(), Colour()),
+      api.sendMatrix('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1)),
       throwsA(isA<ApiException>()),
     );
 
@@ -58,7 +58,7 @@ void main() {
 
   test('sendSimple sends GET and throws what the service answers', () async {
     await expectLater(
-      api.sendSimple(Colour(), Colour()),
+      api.sendSimple(Colour(r: 1), Colour(r: 1)),
       throwsA(isA<ApiException>()),
     );
 

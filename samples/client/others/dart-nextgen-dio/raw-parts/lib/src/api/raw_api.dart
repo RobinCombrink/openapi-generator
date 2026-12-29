@@ -9,6 +9,26 @@ interface class AnonymousRawApi {
 
   final ApiClient _client;
 
+  /// [row]: This is a `String` sent as given, since the specification does not define the style `matrix` in the query.
+  ApiCall<void> misplacedStyle({
+    String? row,
+    Future<void>? abortTrigger,
+  }) => _client.send(
+    () => ApiRequest(
+      'GET',
+      '/misplaced-style',
+      query: [
+        ...queryParameter('row', row),
+      ],
+      credentials: [],
+      isAnsweredInJson: false,
+      successes: {
+        '2XX': noBody,
+      },
+      abortTrigger: abortTrigger,
+    ),
+  );
+
   /// [xNested]: This is a `String` sent as given, since the specification does not define how a list or an object inside another is written here.
   ApiCall<void> noBrackets({
     String? xNested,

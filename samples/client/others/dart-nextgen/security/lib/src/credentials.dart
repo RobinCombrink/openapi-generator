@@ -140,7 +140,9 @@ final class Signature implements ApiSignature {
   final FutureOr<void> Function(UnsignedRequest request)? _sign;
 
   @override
-  void place(CredentialPlaces places) => places.signatures.add(this);
+  FutureOr<void> place(CredentialPlaces places) {
+    places.signatures.add(this);
+  }
 
   @override
   FutureOr<void> sign(UnsignedRequest request) => _sign?.call(request);
@@ -152,7 +154,7 @@ final class Certificate implements ApiCredential {
   const Certificate.addedByHttpClient();
 
   @override
-  void place(CredentialPlaces places) {}
+  FutureOr<void> place(CredentialPlaces places) {}
 }
 
 final class Oauth implements ApiCredential {

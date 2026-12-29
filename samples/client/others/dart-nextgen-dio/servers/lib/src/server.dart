@@ -19,7 +19,7 @@ enum Server {
   static Uri regionalUri({
     ServerRegion region = ServerRegion.eu,
     String stage = 'live',
-  }) => Uri.parse('https://${region.value}.example.com/${stage}');
+  }) => Uri.parse('https://${region.value}.example.com/$stage');
 }
 
 enum ServerRegion {
