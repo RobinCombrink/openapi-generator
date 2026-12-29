@@ -2,22 +2,23 @@ name: Samples Dart Nextgen
 
 on:
   push:
-    branches:
-      - master
-      - '[5-9]+.[0-9]+.x'
     paths:
-      - 'samples/client/others/dart-nextgen*/**'
+      - 'samples/client/others/dart-nextgen/**'
+      - 'samples/client/others/dart-nextgen-dio/**'
+      - 'samples/client/others/dart-nextgen-tests/**'
       - 'samples/openapi3/client/petstore/dart-nextgen/**'
       - '.github/workflows/samples-dart-nextgen.yaml'
   pull_request:
     paths:
-      - 'samples/client/others/dart-nextgen*/**'
+      - 'samples/client/others/dart-nextgen/**'
+      - 'samples/client/others/dart-nextgen-dio/**'
+      - 'samples/client/others/dart-nextgen-tests/**'
       - 'samples/openapi3/client/petstore/dart-nextgen/**'
       - '.github/workflows/samples-dart-nextgen.yaml'
 
 jobs:
-  tests:
-    name: Dart ${{ matrix.sdk }}, ${{ matrix.part }}
+  samples:
+    name: Samples, Dart ${{ matrix.sdk }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -25,14 +26,123 @@ jobs:
         sdk:
           - '3.8.0'
           - stable
-        part:
-          - packages
-          - behaviour
-          - browser
     steps:
       - uses: actions/checkout@v7
       - uses: dart-lang/setup-dart@v1.8.2
         with:
           sdk: ${{ matrix.sdk }}
-      - name: Check
-        run: samples/client/others/dart-nextgen-tests/check.sh ${{ matrix.part }}
+      - name: Analyse and test
+        run: |
+          for sample in \
+            samples/client/others/dart-nextgen/all-of \
+            samples/client/others/dart-nextgen/any-of \
+            samples/client/others/dart-nextgen/any-of-as-one-of \
+            samples/client/others/dart-nextgen/binary \
+            samples/client/others/dart-nextgen/directions \
+            samples/client/others/dart-nextgen/failures \
+            samples/client/others/dart-nextgen/form \
+            samples/client/others/dart-nextgen/keywords \
+            samples/client/others/dart-nextgen/limits \
+            samples/client/others/dart-nextgen/models \
+            samples/client/others/dart-nextgen/models-options \
+            samples/client/others/dart-nextgen/multipart \
+            samples/client/others/dart-nextgen/one-of \
+            samples/client/others/dart-nextgen/one-of-unknown \
+            samples/client/others/dart-nextgen/operations \
+            samples/client/others/dart-nextgen/parameters \
+            samples/client/others/dart-nextgen/raw-parts \
+            samples/client/others/dart-nextgen/response-headers \
+            samples/client/others/dart-nextgen/security \
+            samples/client/others/dart-nextgen/servers \
+            samples/client/others/dart-nextgen/several-bodies \
+            samples/client/others/dart-nextgen/text \
+            samples/client/others/dart-nextgen/webhooks \
+            samples/client/others/dart-nextgen-dio/binary \
+            samples/client/others/dart-nextgen-dio/directions \
+            samples/client/others/dart-nextgen-dio/failures \
+            samples/client/others/dart-nextgen-dio/form \
+            samples/client/others/dart-nextgen-dio/multipart \
+            samples/client/others/dart-nextgen-dio/operations \
+            samples/client/others/dart-nextgen-dio/parameters \
+            samples/client/others/dart-nextgen-dio/raw-parts \
+            samples/client/others/dart-nextgen-dio/response-headers \
+            samples/client/others/dart-nextgen-dio/security \
+            samples/client/others/dart-nextgen-dio/servers \
+            samples/client/others/dart-nextgen-dio/several-bodies \
+            samples/client/others/dart-nextgen-dio/text \
+            samples/openapi3/client/petstore/dart-nextgen/petstore \
+            samples/openapi3/client/petstore/dart-nextgen/petstore-fake
+          do
+            echo "::group::$sample"
+            (cd "$sample" && dart pub get && dart analyze --fatal-infos && dart test)
+            echo "::endgroup::"
+          done
+
+  behaviour:
+    name: Behaviour, Dart ${{ matrix.sdk }}, ${{ matrix.client }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk:
+          - '3.8.0'
+          - stable
+        client:
+          - http
+          - dio
+    defaults:
+      run:
+        working-directory: samples/client/others/dart-nextgen-tests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1.8.2
+        with:
+          sdk: ${{ matrix.sdk }}
+      - name: Use Dio
+        if: matrix.client == 'dio'
+        run: |
+          echo 'dependency_overrides:' > pubspec_overrides.yaml
+          echo '  clients: {path: clients/dio}' >> pubspec_overrides.yaml
+          for sample in ../dart-nextgen-dio/*; do
+            echo "  $(basename "$sample" | tr - _): {path: $sample}" >> pubspec_overrides.yaml
+          done
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - name: Analyse and test clients/${{ matrix.client }}
+        working-directory: samples/client/others/dart-nextgen-tests/clients/${{ matrix.client }}
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+
+  browser:
+    name: Browser, Dart ${{ matrix.sdk }}, ${{ matrix.client }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk:
+          - '3.8.0'
+          - stable
+        client:
+          - http
+          - dio
+    defaults:
+      run:
+        working-directory: samples/client/others/dart-nextgen-tests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1.8.2
+        with:
+          sdk: ${{ matrix.sdk }}
+      - name: Use Dio
+        if: matrix.client == 'dio'
+        run: |
+          echo 'dependency_overrides:' > pubspec_overrides.yaml
+          echo '  clients: {path: clients/dio}' >> pubspec_overrides.yaml
+          for sample in ../dart-nextgen-dio/*; do
+            echo "  $(basename "$sample" | tr - _): {path: $sample}" >> pubspec_overrides.yaml
+          done
+      - run: dart pub get
+      - run: dart test --platform vm,chrome --compiler dart2js,dart2wasm browser
