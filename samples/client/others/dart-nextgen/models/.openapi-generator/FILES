@@ -10,6 +10,7 @@ doc/CarePatch.md
 doc/Growth.md
 doc/Labels.md
 doc/Loose.md
+doc/Opening.md
 doc/Plant.md
 doc/PlantPatch.md
 doc/PlantsApi.md
@@ -27,6 +28,7 @@ lib/src/model/care_patch.dart
 lib/src/model/growth.dart
 lib/src/model/labels.dart
 lib/src/model/loose.dart
+lib/src/model/opening.dart
 lib/src/model/plant.dart
 lib/src/model/plant_patch.dart
 lib/src/model/strict.dart
@@ -56,6 +58,7 @@ test/client_for.dart
 test/growth_test.dart
 test/labels_test.dart
 test/loose_test.dart
+test/opening_test.dart
 test/plant_patch_test.dart
 test/plant_test.dart
 test/plants_api_test.dart

@@ -39,11 +39,11 @@ void main() {
   });
 
   test('sendHeaders sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.sendHeaders(owner: 'text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendHeaders(owner: 'text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

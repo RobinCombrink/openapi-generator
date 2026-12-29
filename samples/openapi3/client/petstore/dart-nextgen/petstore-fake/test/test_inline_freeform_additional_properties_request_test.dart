@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('TestInlineFreeformAdditionalPropertiesRequest is written as JSON and read back', () {
+    // given
     final value = TestInlineFreeformAdditionalPropertiesRequest();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(TestInlineFreeformAdditionalPropertiesRequest.fromJson(json), value);
   });
 }

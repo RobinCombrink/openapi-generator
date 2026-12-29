@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OuterObjectWithEnumProperty is written as JSON and read back', () {
+    // given
     final value = OuterObjectWithEnumProperty(value: OuterEnumInteger.number0);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OuterObjectWithEnumProperty.fromJson(json), value);
   });
 }

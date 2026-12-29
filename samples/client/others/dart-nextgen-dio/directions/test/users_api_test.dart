@@ -39,20 +39,20 @@ void main() {
   });
 
   test('addUser sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addUser(UserRequest(name: 'text', password: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addUser(UserRequest(name: 'text', password: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('replaceUser sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.replaceUser(TeamRequest(name: 'text', code: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.replaceUser(TeamRequest(name: 'text', code: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

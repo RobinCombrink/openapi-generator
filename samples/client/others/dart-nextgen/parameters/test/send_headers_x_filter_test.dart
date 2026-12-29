@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('SendHeadersXFilter is written as JSON and read back', () {
+    // given
     final value = SendHeadersXFilter();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(SendHeadersXFilter.fromJson(json), value);
   });
 }

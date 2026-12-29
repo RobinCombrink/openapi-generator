@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OuterComposite is written as JSON and read back', () {
+    // given
     final value = OuterComposite();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OuterComposite.fromJson(json), value);
   });
 }

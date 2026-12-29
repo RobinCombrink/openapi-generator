@@ -39,20 +39,20 @@ void main() {
   });
 
   test('listPlants sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.listPlants(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.listPlants();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('uploadFile sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.uploadFile(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.uploadFile();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

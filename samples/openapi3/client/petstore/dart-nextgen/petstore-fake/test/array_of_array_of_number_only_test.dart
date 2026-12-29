@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('ArrayOfArrayOfNumberOnly is written as JSON and read back', () {
+    // given
     final value = ArrayOfArrayOfNumberOnly();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(ArrayOfArrayOfNumberOnly.fromJson(json), value);
   });
 }

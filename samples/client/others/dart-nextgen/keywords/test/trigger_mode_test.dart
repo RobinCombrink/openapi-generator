@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('TriggerMode is written as JSON and read back', () {
+    // given
     final value = TriggerMode.fast;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(TriggerMode.fromJson(json), value);
   });
 }

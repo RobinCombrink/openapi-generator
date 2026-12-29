@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('UploadFileWithRequiredFileRequest is written as JSON and read back', () {
+    // given
     final value = UploadFileWithRequiredFileRequest(requiredFile: UploadFile.bytes([1, 2, 3]));
 
+    // when
     final json = value.toJson();
 
+    // then
     expect(UploadFileWithRequiredFileRequest.fromJson(json), value);
   });
 }

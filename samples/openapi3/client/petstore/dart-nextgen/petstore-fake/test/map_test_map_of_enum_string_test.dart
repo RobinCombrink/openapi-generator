@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('MapTestMapOfEnumString is written as JSON and read back', () {
+    // given
     final value = MapTestMapOfEnumString.upper;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(MapTestMapOfEnumString.fromJson(json), value);
   });
 }

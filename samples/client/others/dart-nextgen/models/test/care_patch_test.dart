@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('CarePatch is written as JSON and read back', () {
+    // given
     final value = CarePatch();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(CarePatch.fromJson(json), value);
   });
 }

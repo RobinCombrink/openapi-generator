@@ -34,6 +34,9 @@ An operation gives its body, and `response` on the call gives the status and the
 headers too. A documented failure throws the operation's own exception, whose
 classes a `switch` covers. Every one of them is an `ApiException`.
 
+Dio drops an answer whose JSON it cannot decode, so that failure is an
+`UndecodableBodyException` with `statusCode` 0, no headers and no text.
+
 ## Recipes
 
 ### Retry

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('AddPhotoRequest is written as JSON and read back', () {
+    // given
     final value = AddPhotoRequest(photo: UploadFile.bytes([1, 2, 3]));
 
+    // when
     final json = value.toJson();
 
+    // then
     expect(AddPhotoRequest.fromJson(json), value);
   });
 }

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('AllOfWithSingleRef is written as JSON and read back', () {
+    // given
     final value = AllOfWithSingleRef();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(AllOfWithSingleRef.fromJson(json), value);
   });
 }

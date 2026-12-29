@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Rake is written as JSON and read back', () {
+    // given
     final value = Rake(name: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Rake.fromJson(json), value);
   });
 }

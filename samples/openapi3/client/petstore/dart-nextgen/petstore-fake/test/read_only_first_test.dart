@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('ReadOnlyFirst is written as JSON and read back', () {
+    // given
     final value = ReadOnlyFirst();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(ReadOnlyFirst.fromJson(json), value);
   });
 }

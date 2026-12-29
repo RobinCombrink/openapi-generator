@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('NullableClass is written as JSON and read back', () {
+    // given
     final value = NullableClass();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(NullableClass.fromJson(json), value);
   });
 }

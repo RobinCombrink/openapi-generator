@@ -39,11 +39,11 @@ void main() {
   });
 
   test('n123testSpecialTags sends PATCH and throws what the service answers', () async {
-    await expectLater(
-      api.n123testSpecialTags(Client()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.n123testSpecialTags(Client());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PATCH']);
   });
 }

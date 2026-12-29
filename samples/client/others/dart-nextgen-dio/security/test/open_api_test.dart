@@ -39,11 +39,11 @@ void main() {
   });
 
   test('getOpen sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getOpen(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getOpen();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

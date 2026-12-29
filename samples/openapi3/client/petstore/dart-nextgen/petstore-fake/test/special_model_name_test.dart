@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('SpecialModelName is written as JSON and read back', () {
+    // given
     final value = SpecialModelName();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(SpecialModelName.fromJson(json), value);
   });
 }

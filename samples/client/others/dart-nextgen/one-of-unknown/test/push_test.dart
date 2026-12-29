@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Push is written as JSON and read back', () {
+    // given
     final value = Push(device: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Push.fromJson(json), value);
   });
 }

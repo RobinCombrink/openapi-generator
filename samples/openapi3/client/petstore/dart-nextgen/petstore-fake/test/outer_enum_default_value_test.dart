@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OuterEnumDefaultValue is written as JSON and read back', () {
+    // given
     final value = OuterEnumDefaultValue.placed;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OuterEnumDefaultValue.fromJson(json), value);
   });
 }

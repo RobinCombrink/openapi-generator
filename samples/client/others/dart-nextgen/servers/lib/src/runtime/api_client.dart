@@ -69,21 +69,13 @@ extension SendRequest on ApiClient {
   ) async => describe();
 
   Future<http.StreamedResponse> _start<T>(ApiRequest<T> request) async {
-    final places = CredentialPlaces(
-      headers: {},
-      query: [...request.query],
-      cookies: [],
-      signatures: [],
-      scopes: request.scopes,
-    );
-    for (final credential in request.credentials) {
-      await credential.place(places);
-    }
+    final places = CredentialPlaces(request.scopes);
+    await places.addAll(request.credentials);
     final uri = addressOf(
       baseUri,
       request.path,
       operationServer: request.server,
-      query: places.query,
+      query: [...request.query, ...places.query],
     );
     final (sent, file) = await _body(request, uri);
     sent.headers.addAll({
@@ -138,9 +130,7 @@ extension SendRequest on ApiClient {
           uri,
           abortTrigger: abortTrigger,
         );
-        for (final part in parts) {
-          sent.files.add(await _part(part));
-        }
+        sent.files.addAll(await Future.wait(parts.map(_part)));
         return (sent, null);
     }
   }

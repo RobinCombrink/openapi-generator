@@ -165,6 +165,7 @@ Class | Method | Request
 - [Bowl](doc/Bowl.md)
 - [Bed](doc/Bed.md)
 - [Plant](doc/Plant.md)
+- [Opening](doc/Opening.md)
 - [PlantPatch](doc/PlantPatch.md)
 - [CarePatch](doc/CarePatch.md)
 - [Labels](doc/Labels.md)

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OrderPaid is written as JSON and read back', () {
+    // given
     final value = OrderPaid(order: 'text', total: 1);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OrderPaid.fromJson(json), value);
   });
 }

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Place is written as JSON', () {
+    // given
     final value = Indoor(room: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(json, isNotNull);
   });
 }

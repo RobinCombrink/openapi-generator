@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Upload is written as JSON and read back', () {
+    // given
     final value = Upload(file: UploadFile.bytes([1, 2, 3]));
 
+    // when
     final json = value.toJson();
 
+    // then
     expect(Upload.fromJson(json), value);
   });
 }

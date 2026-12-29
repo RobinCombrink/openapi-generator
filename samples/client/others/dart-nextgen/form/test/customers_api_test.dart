@@ -39,20 +39,20 @@ void main() {
   });
 
   test('addCustomer sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addCustomer(Customer(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addCustomer(Customer(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('addNestedCustomer sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addNestedCustomer(Customer(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addNestedCustomer(Customer(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

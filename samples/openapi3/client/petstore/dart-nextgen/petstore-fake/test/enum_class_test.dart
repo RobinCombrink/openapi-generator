@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('EnumClass is written as JSON and read back', () {
+    // given
     final value = EnumClass.abc;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(EnumClass.fromJson(json), value);
   });
 }

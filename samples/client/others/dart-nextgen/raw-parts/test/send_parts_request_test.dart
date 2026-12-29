@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('SendPartsRequest is written as JSON and read back', () {
+    // given
     final value = SendPartsRequest();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(SendPartsRequest.fromJson(json), value);
   });
 }

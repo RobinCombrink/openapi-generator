@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('EnumArraysArrayEnum is written as JSON and read back', () {
+    // given
     final value = EnumArraysArrayEnum.fish;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(EnumArraysArrayEnum.fromJson(json), value);
   });
 }

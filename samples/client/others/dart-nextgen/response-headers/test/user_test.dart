@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('User is written as JSON and read back', () {
+    // given
     final value = User(uuid: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(User.fromJson(json), value);
   });
 }

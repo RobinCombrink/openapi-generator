@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('PlantPatch is written as JSON and read back', () {
+    // given
     final value = PlantPatch();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(PlantPatch.fromJson(json), value);
   });
 }

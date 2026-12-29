@@ -39,29 +39,29 @@ void main() {
   });
 
   test('deletePlant sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.deletePlant('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.deletePlant('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('getPlant sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getPlant('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getPlant('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('replacePlant sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.replacePlant('text', Plant(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.replacePlant('text', Plant(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

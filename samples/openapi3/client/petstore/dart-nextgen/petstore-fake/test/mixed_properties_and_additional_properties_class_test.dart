@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('MixedPropertiesAndAdditionalPropertiesClass is written as JSON and read back', () {
+    // given
     final value = MixedPropertiesAndAdditionalPropertiesClass();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(MixedPropertiesAndAdditionalPropertiesClass.fromJson(json), value);
   });
 }

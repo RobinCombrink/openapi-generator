@@ -39,29 +39,29 @@ void main() {
   });
 
   test('getFeed sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getFeed(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getFeed();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('login sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.login(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.login();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('logout sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.logout(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.logout();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

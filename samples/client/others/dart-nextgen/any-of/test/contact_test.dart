@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Contact is written as JSON', () {
+    // given
     final value = Contact.mailbox(Mailbox(email: 'text'));
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(json, isNotNull);
   });
 }

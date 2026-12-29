@@ -39,11 +39,11 @@ void main() {
   });
 
   test('subscribe sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.subscribe(Subscription(url: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.subscribe(Subscription(url: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

@@ -39,11 +39,11 @@ void main() {
   });
 
   test('testClassname sends PATCH and throws what the service answers', () async {
-    await expectLater(
-      api.testClassname(Client()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testClassname(Client());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PATCH']);
   });
 }

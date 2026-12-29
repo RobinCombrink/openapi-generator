@@ -67,7 +67,8 @@ extension SendRequest on ApiClient {
     final response = await _start(request, ResponseType.stream);
     final body = switch (response.data) {
       ResponseBody(:final stream) => stream.cast<List<int>>(),
-      _ => const Stream<List<int>>.empty(),
+      final List<int> bytes => Stream.value(bytes),
+      _ => Stream<List<int>>.value(_DioAnswer(response).bytes),
     };
     if (statusCodeOf(response) ~/ 100 != 2) {
       final bytes = BytesBuilder(copy: false);
@@ -88,21 +89,13 @@ extension SendRequest on ApiClient {
     ApiRequest<T> request,
     ResponseType responseType,
   ) async {
-    final places = CredentialPlaces(
-      headers: {},
-      query: [...request.query],
-      cookies: [],
-      signatures: [],
-      scopes: request.scopes,
-    );
-    for (final credential in request.credentials) {
-      await credential.place(places);
-    }
+    final places = CredentialPlaces(request.scopes);
+    await places.addAll(request.credentials);
     final uri = addressOf(
       baseUri,
       request.path,
       operationServer: request.server,
-      query: places.query,
+      query: [...request.query, ...places.query],
     );
     final cancelToken = CancelToken();
     if (request.abortTrigger case final abortTrigger?) {
@@ -172,30 +165,28 @@ extension SendRequest on ApiClient {
       await file.length(),
     ),
     MultipartBody(:final parts) => (
-      FormData()
-        ..files.addAll([
-          for (final part in parts) MapEntry(part.name, await _part(part)),
-        ]),
+      FormData()..files.addAll(await Future.wait(parts.map(_part))),
       null,
       null,
     ),
   };
 
-  Future<MultipartFile> _part(BodyPart part) async => switch (part) {
-    TextPart(:final text, :final contentType) => MultipartFile.fromString(
-      text,
-      contentType: DioMediaType.parse(
-        contentType ?? 'text/plain; charset=utf-8',
-      ),
-    ),
-    FilePart(:final file, :final filename, :final sentContentType) =>
-      MultipartFile.fromStream(
-        file.open,
-        await file.length(),
-        filename: filename,
-        contentType: DioMediaType.parse(sentContentType),
-      ),
-  };
+  Future<MapEntry<String, MultipartFile>> _part(BodyPart part) async =>
+      MapEntry(part.name, switch (part) {
+        TextPart(:final text, :final contentType) => MultipartFile.fromString(
+          text,
+          contentType: DioMediaType.parse(
+            contentType ?? 'text/plain; charset=utf-8',
+          ),
+        ),
+        FilePart(:final file, :final filename, :final sentContentType) =>
+          MultipartFile.fromStream(
+            file.open,
+            await file.length(),
+            filename: filename,
+            contentType: DioMediaType.parse(sentContentType),
+          ),
+      });
 }
 
 final class _DioAnswer implements ReceivedAnswer {

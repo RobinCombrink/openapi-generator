@@ -39,29 +39,29 @@ void main() {
   });
 
   test('sendLabel sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.sendLabel('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1)),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendLabel('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('sendMatrix sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.sendMatrix('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1)),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendMatrix('text', ['text'], ['text'], Colour(r: 1), Colour(r: 1));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('sendSimple sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.sendSimple(Colour(r: 1), Colour(r: 1)),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendSimple(Colour(r: 1), Colour(r: 1));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

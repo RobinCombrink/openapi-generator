@@ -39,11 +39,11 @@ void main() {
   });
 
   test('getEither sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getEither(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getEither();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

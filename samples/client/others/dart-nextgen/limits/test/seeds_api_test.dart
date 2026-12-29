@@ -39,11 +39,11 @@ void main() {
   });
 
   test('listSeeds sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.listSeeds(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.listSeeds();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

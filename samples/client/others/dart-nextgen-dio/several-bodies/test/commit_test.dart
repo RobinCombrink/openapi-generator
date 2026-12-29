@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Commit is written as JSON and read back', () {
+    // given
     final value = Commit(sha: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Commit.fromJson(json), value);
   });
 }

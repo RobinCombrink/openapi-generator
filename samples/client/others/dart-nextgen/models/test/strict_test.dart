@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Strict is written as JSON and read back', () {
+    // given
     final value = Strict(name: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Strict.fromJson(json), value);
   });
 }

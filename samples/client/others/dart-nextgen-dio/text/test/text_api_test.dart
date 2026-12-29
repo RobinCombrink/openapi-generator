@@ -39,56 +39,56 @@ void main() {
   });
 
   test('addAny sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addAny(User(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addAny(User(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('addUser sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addUser(User(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addUser(User(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('getFeed sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getFeed(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getFeed();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getMotto sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getMotto(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getMotto();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getName sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getName(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getName();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('putName sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.putName('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.putName('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

@@ -34,6 +34,9 @@ An operation gives its body, and `response` on the call gives the status and the
 headers too. A documented failure throws the operation's own exception, whose
 classes a `switch` covers. Every one of them is an `ApiException`.
 
+Dio drops an answer whose JSON it cannot decode, so that failure is an
+`UndecodableBodyException` with `statusCode` 0, no headers and no text.
+
 ## Recipes
 
 ### Retry
@@ -185,6 +188,7 @@ Class | Method | Request
 [NotesApi](doc/NotesApi.md) | `readNotes` | `GET /notes`
 [NotesApi](doc/NotesApi.md) | `writeNotes` | `POST /notes`
 [OpenApi](doc/OpenApi.md) | `getOpen` | `GET /open`
+[PairedApi](doc/PairedApi.md) | `getPaired` | `GET /paired`
 [QueryApi](doc/QueryApi.md) | `getQuery` | `GET /query`
 [SessionApi](doc/SessionApi.md) | `getSession` | `GET /session`
 [SignedApi](doc/SignedApi.md) | `postSigned` | `POST /signed`

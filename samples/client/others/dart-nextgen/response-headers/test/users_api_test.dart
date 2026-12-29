@@ -39,20 +39,20 @@ void main() {
   });
 
   test('getUser sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getUser('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getUser('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getUserAddress sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getUserAddress('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getUserAddress('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

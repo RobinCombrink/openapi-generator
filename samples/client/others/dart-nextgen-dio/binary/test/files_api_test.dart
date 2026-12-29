@@ -39,56 +39,56 @@ void main() {
   });
 
   test('getEvents sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getEvents(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getEvents();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getOld sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getOld(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getOld();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getReport sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getReport(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getReport();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getScan sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getScan(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getScan();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('putImage sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.putImage(UploadFile.bytes([1, 2, 3])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.putImage(UploadFile.bytes([1, 2, 3]));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('putPicture sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.putPicture(UploadFile.bytes([1, 2, 3])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.putPicture(UploadFile.bytes([1, 2, 3]));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('TestEndpointParametersRequest is written as JSON and read back', () {
+    // given
     final value = TestEndpointParametersRequest(number: 1, double_: 1.5, patternWithoutDelimiter: 'text', byte: Uint8List.fromList([1, 2, 3]));
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(TestEndpointParametersRequest.fromJson(json), value);
   });
 }

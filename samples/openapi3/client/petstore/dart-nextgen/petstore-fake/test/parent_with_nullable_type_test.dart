@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('ParentWithNullableType is written as JSON and read back', () {
+    // given
     final value = ParentWithNullableType.childWithNullable;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(ParentWithNullableType.fromJson(json), value);
   });
 }

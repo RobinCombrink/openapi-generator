@@ -39,11 +39,11 @@ void main() {
   });
 
   test('getQuery sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getQuery(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getQuery();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

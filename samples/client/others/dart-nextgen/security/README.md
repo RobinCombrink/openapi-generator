@@ -161,6 +161,7 @@ Class | Method | Request
 [NotesApi](doc/NotesApi.md) | `readNotes` | `GET /notes`
 [NotesApi](doc/NotesApi.md) | `writeNotes` | `POST /notes`
 [OpenApi](doc/OpenApi.md) | `getOpen` | `GET /open`
+[PairedApi](doc/PairedApi.md) | `getPaired` | `GET /paired`
 [QueryApi](doc/QueryApi.md) | `getQuery` | `GET /query`
 [SessionApi](doc/SessionApi.md) | `getSession` | `GET /session`
 [SignedApi](doc/SignedApi.md) | `postSigned` | `POST /signed`

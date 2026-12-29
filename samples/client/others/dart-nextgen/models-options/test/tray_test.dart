@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Tray is written as JSON', () {
+    // given
     final value = Box(fill: BoxFill.soil);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(json, isNotNull);
   });
 }

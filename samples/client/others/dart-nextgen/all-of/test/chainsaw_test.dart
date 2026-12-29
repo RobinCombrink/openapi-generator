@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Chainsaw is written as JSON and read back', () {
+    // given
     final value = Chainsaw(name: 'text', teeth: 1, power: 1);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Chainsaw.fromJson(json), value);
   });
 }

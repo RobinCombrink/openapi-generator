@@ -39,56 +39,56 @@ void main() {
   });
 
   test('createReport sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.createReport(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.createReport();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('getCommit sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getCommit(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getCommit();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getCommitAsDiff sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getCommitAsDiff(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getCommitAsDiff();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('savePlant sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.savePlant(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.savePlant();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('upload sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.upload(Upload(file: UploadFile.bytes([1, 2, 3]))),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.upload(Upload(file: UploadFile.bytes([1, 2, 3])));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('uprootPlant sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.uprootPlant(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.uprootPlant();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 }

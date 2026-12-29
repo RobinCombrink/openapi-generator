@@ -39,11 +39,11 @@ void main() {
   });
 
   test('replacePlant sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.replacePlant('text', Plant(name: 'text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.replacePlant('text', Plant(name: 'text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

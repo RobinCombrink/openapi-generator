@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Outdoor is written as JSON and read back', () {
+    // given
     final value = Outdoor(field: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Outdoor.fromJson(json), value);
   });
 }

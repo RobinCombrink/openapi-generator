@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('FormatTest is written as JSON and read back', () {
+    // given
     final value = FormatTest(number: 1, byte: Uint8List.fromList([1, 2, 3]), date: DateTime(2024, 1, 31), password: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(FormatTest.fromJson(json), value);
   });
 }

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('SeedId is written as JSON and read back', () {
+    // given
     final value = SeedId('text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(SeedId.fromJson(json), value);
   });
 }

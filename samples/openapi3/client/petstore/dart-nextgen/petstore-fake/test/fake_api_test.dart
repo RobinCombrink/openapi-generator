@@ -39,200 +39,200 @@ void main() {
   });
 
   test('fakeBigDecimalMap sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.fakeBigDecimalMap(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeBigDecimalMap();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('fakeHealthGet sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.fakeHealthGet(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeHealthGet();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('fakeHttpSignatureTest sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.fakeHttpSignatureTest(Pet(name: 'text', photoUrls: {'text'})),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeHttpSignatureTest(Pet(name: 'text', photoUrls: {'text'}));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('fakeOuterBooleanSerialize sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.fakeOuterBooleanSerialize(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeOuterBooleanSerialize();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('fakeOuterCompositeSerialize sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.fakeOuterCompositeSerialize(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeOuterCompositeSerialize();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('fakeOuterNumberSerialize sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.fakeOuterNumberSerialize(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeOuterNumberSerialize();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('fakeOuterStringSerialize sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.fakeOuterStringSerialize(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakeOuterStringSerialize();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('fakePropertyEnumIntegerSerialize sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.fakePropertyEnumIntegerSerialize(OuterObjectWithEnumProperty(value: OuterEnumInteger.number0)),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.fakePropertyEnumIntegerSerialize(OuterObjectWithEnumProperty(value: OuterEnumInteger.number0));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testAdditionalPropertiesReference sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testAdditionalPropertiesReference({'text': 'text'}),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testAdditionalPropertiesReference({'text': 'text'});
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testBodyWithBinary sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.testBodyWithBinary(UploadFile.bytes([1, 2, 3])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testBodyWithBinary(UploadFile.bytes([1, 2, 3]));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('testBodyWithFileSchema sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.testBodyWithFileSchema(FileSchemaTestClass()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testBodyWithFileSchema(FileSchemaTestClass());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('testBodyWithQueryParams sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.testBodyWithQueryParams(query: 'text', User()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testBodyWithQueryParams(query: 'text', User());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('testClientModel sends PATCH and throws what the service answers', () async {
-    await expectLater(
-      api.testClientModel(Client()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testClientModel(Client());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PATCH']);
   });
 
   test('testEndpointParameters sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testEndpointParameters(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testEndpointParameters();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testEnumParameters sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.testEnumParameters(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testEnumParameters();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('testGroupParameters sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.testGroupParameters(requiredStringGroup: 1, requiredBooleanGroup: true, requiredInt64Group: 1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testGroupParameters(requiredStringGroup: 1, requiredBooleanGroup: true, requiredInt64Group: 1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('testInlineAdditionalProperties sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testInlineAdditionalProperties({'text': 'text'}),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testInlineAdditionalProperties({'text': 'text'});
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testInlineFreeformAdditionalProperties sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testInlineFreeformAdditionalProperties(TestInlineFreeformAdditionalPropertiesRequest()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testInlineFreeformAdditionalProperties(TestInlineFreeformAdditionalPropertiesRequest());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testJsonFormData sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.testJsonFormData(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testJsonFormData();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('testNullable sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testNullable(ChildWithNullable()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testNullable(ChildWithNullable());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('testQueryParameterCollectionFormat sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.testQueryParameterCollectionFormat(pipe: ['text'], ioutil: ['text'], http: ['text'], url: ['text'], context: ['text'], allowEmpty: 'text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testQueryParameterCollectionFormat(pipe: ['text'], ioutil: ['text'], http: ['text'], url: ['text'], context: ['text'], allowEmpty: 'text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('testStringMapReference sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.testStringMapReference({'text': 'text'}),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.testStringMapReference({'text': 'text'});
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('EnumTest is written as JSON and read back', () {
+    // given
     final value = EnumTest(enumStringRequired: EnumTestEnumStringRequired.upper);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(EnumTest.fromJson(json), value);
   });
 }

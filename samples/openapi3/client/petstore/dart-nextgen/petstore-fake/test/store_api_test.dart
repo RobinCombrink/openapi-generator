@@ -39,38 +39,38 @@ void main() {
   });
 
   test('deleteOrder sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.deleteOrder('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.deleteOrder('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('getInventory sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getInventory(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getInventory();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getOrderById sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getOrderById(1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getOrderById(1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('placeOrder sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.placeOrder(Order()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.placeOrder(Order());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

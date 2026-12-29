@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('TestJsonFormDataRequest is written as JSON and read back', () {
+    // given
     final value = TestJsonFormDataRequest(param: 'text', param2: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(TestJsonFormDataRequest.fromJson(json), value);
   });
 }

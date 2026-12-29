@@ -39,74 +39,74 @@ void main() {
   });
 
   test('createUser sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.createUser(User()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.createUser(User());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('createUsersWithArrayInput sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.createUsersWithArrayInput([User()]),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.createUsersWithArrayInput([User()]);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('createUsersWithListInput sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.createUsersWithListInput([User()]),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.createUsersWithListInput([User()]);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('deleteUser sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.deleteUser('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.deleteUser('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('getUserByName sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getUserByName('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getUserByName('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('loginUser sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.loginUser(username: 'text', password: 'text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.loginUser(username: 'text', password: 'text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('logoutUser sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.logoutUser(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.logoutUser();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('updateUser sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.updateUser('text', User()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.updateUser('text', User());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 }

@@ -14,17 +14,26 @@ abstract interface class ApiSignature implements ApiCredential {
 }
 
 final class CredentialPlaces {
-  CredentialPlaces({
-    required this.headers,
-    required this.query,
-    required this.cookies,
-    required this.signatures,
-    required this.scopes,
-  });
+  CredentialPlaces(this.scopes);
 
-  final Map<String, String> headers;
-  final List<String> query;
-  final List<String> cookies;
-  final List<ApiSignature> signatures;
   final Map<String, List<String>> scopes;
+  final Map<String, String> headers = {};
+  final List<String> query = [];
+  final List<String> cookies = [];
+  final List<ApiSignature> signatures = [];
+
+  Future<void> addAll(List<ApiCredential> credentials) async {
+    for (final placed in await Future.wait(credentials.map(_placed))) {
+      headers.addAll(placed.headers);
+      query.addAll(placed.query);
+      cookies.addAll(placed.cookies);
+      signatures.addAll(placed.signatures);
+    }
+  }
+
+  Future<CredentialPlaces> _placed(ApiCredential credential) async {
+    final places = CredentialPlaces(scopes);
+    await credential.place(places);
+    return places;
+  }
 }

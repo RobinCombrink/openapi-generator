@@ -39,20 +39,20 @@ void main() {
   });
 
   test('getPlant sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getPlant(PlantId('text')),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getPlant(PlantId('text'));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('patchPlant sends PATCH and throws what the service answers', () async {
-    await expectLater(
-      api.patchPlant(PlantId('text'), PlantPatch()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.patchPlant(PlantId('text'), PlantPatch());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PATCH']);
   });
 }

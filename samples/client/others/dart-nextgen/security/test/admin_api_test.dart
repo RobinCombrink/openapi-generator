@@ -39,11 +39,11 @@ void main() {
   });
 
   test('getAdmin sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getAdmin(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getAdmin();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

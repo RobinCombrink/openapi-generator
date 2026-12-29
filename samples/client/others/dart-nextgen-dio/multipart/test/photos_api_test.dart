@@ -39,11 +39,11 @@ void main() {
   });
 
   test('addPhoto sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addPhoto(AddPhotoRequest(photo: UploadFile.bytes([1, 2, 3]))),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addPhoto(AddPhotoRequest(photo: UploadFile.bytes([1, 2, 3])));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

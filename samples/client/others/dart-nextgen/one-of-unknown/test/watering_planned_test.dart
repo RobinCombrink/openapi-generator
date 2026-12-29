@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('WateringPlanned is written as JSON and read back', () {
+    // given
     final value = WateringPlanned(message: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(WateringPlanned.fromJson(json), value);
   });
 }

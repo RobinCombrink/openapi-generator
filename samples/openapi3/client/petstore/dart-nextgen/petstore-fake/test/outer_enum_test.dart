@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OuterEnum is written as JSON and read back', () {
+    // given
     final value = OuterEnum.placed;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OuterEnum.fromJson(json), value);
   });
 }

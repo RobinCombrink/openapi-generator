@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('ObjectWithDeprecatedFields is written as JSON and read back', () {
+    // given
     final value = ObjectWithDeprecatedFields();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(ObjectWithDeprecatedFields.fromJson(json), value);
   });
 }

@@ -39,20 +39,20 @@ void main() {
   });
 
   test('readNotes sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.readNotes(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.readNotes();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('writeNotes sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.writeNotes(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.writeNotes();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

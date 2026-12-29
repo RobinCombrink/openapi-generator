@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Trigger is written as JSON and read back', () {
+    // given
     final value = Trigger(branch: 'text');
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Trigger.fromJson(json), value);
   });
 }

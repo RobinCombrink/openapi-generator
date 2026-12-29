@@ -2,6 +2,7 @@
 export 'src/api/keyed_api.dart';
 export 'src/api/admin_api.dart';
 export 'src/api/either_api.dart';
+export 'src/api/paired_api.dart';
 export 'src/api/user_api.dart';
 export 'src/api/open_api.dart';
 export 'src/api/health_api.dart';

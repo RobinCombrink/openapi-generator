@@ -39,11 +39,11 @@ void main() {
   });
 
   test('ping sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.ping(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.ping();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

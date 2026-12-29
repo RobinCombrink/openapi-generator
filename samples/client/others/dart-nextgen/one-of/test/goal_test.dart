@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Goal is written as JSON', () {
+    // given
     final value = GoalFixed(low: 1, high: 1);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(json, isNotNull);
   });
 }

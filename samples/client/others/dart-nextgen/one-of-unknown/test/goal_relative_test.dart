@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('GoalRelative is written as JSON and read back', () {
+    // given
     final value = GoalRelative(share: 1);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(GoalRelative.fromJson(json), value);
   });
 }

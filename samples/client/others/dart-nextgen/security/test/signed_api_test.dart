@@ -39,11 +39,11 @@ void main() {
   });
 
   test('postSigned sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.postSigned([1]),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.postSigned([1]);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

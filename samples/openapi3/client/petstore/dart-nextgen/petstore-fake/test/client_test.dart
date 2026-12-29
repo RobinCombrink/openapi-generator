@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Client is written as JSON and read back', () {
+    // given
     final value = Client();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Client.fromJson(json), value);
   });
 }

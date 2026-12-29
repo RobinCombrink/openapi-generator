@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('FindPetsByStatusStatus is written as JSON and read back', () {
+    // given
     final value = FindPetsByStatusStatus.available;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(FindPetsByStatusStatus.fromJson(json), value);
   });
 }

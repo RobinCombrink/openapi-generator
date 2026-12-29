@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('UnnamedOneOf is written as JSON and read back', () {
+    // given
     final value = UnnamedOneOf();
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(UnnamedOneOf.fromJson(json), value);
   });
 }

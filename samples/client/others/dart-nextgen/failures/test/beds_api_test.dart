@@ -39,38 +39,38 @@ void main() {
   });
 
   test('deleteBed sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.deleteBed('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.deleteBed('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('getBed sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getBed('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getBed('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getLatest sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getLatest(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getLatest();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('rentBed sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.rentBed('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.rentBed('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

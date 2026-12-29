@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('Tool is written as JSON and read back', () {
+    // given
     final value = Saw(name: 'text', teeth: 1);
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(Tool.fromJson(json), value);
   });
 }

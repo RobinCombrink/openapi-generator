@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('TestEnumParametersEnumQueryStringArray is written as JSON and read back', () {
+    // given
     final value = TestEnumParametersEnumQueryStringArray.greaterThan;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(TestEnumParametersEnumQueryStringArray.fromJson(json), value);
   });
 }

@@ -39,110 +39,110 @@ void main() {
   });
 
   test('misplacedStyle sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.misplacedStyle(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.misplacedStyle();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('noBrackets sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.noBrackets(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.noBrackets();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('readEvents sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.readEvents(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.readEvents();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('readOdd sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.readOdd(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.readOdd();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('sendMixed sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.sendMixed(UploadFile.bytes([1, 2, 3])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendMixed(UploadFile.bytes([1, 2, 3]));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('sendParts sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.sendParts(SendPartsRequest()),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendParts(SendPartsRequest());
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('sendText sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.sendText('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendText('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('sendXml sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.sendXml('text'),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendXml('text');
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('sendYaml sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.sendYaml(UploadFile.bytes([1, 2, 3])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.sendYaml(UploadFile.bytes([1, 2, 3]));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('singleValue sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.singleValue(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.singleValue();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('undefinedStyle sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.undefinedStyle(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.undefinedStyle();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('xmlParameter sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.xmlParameter(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.xmlParameter();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

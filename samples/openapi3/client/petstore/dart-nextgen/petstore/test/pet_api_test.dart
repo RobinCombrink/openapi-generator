@@ -39,74 +39,74 @@ void main() {
   });
 
   test('addPet sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.addPet(Pet(name: 'text', photoUrls: ['text'])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.addPet(Pet(name: 'text', photoUrls: ['text']));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('deletePet sends DELETE and throws what the service answers', () async {
-    await expectLater(
-      api.deletePet(1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.deletePet(1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['DELETE']);
   });
 
   test('findPetsByStatus sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.findPetsByStatus(status: [FindPetsByStatusStatus.available]),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.findPetsByStatus(status: [FindPetsByStatusStatus.available]);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('findPetsByTags sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.findPetsByTags(tags: ['text']),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.findPetsByTags(tags: ['text']);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('getPetById sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getPetById(1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getPetById(1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 
   test('updatePet sends PUT and throws what the service answers', () async {
-    await expectLater(
-      api.updatePet(Pet(name: 'text', photoUrls: ['text'])),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.updatePet(Pet(name: 'text', photoUrls: ['text']));
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['PUT']);
   });
 
   test('updatePetWithForm sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.updatePetWithForm(1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.updatePetWithForm(1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 
   test('uploadFile sends POST and throws what the service answers', () async {
-    await expectLater(
-      api.uploadFile(1),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.uploadFile(1);
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['POST']);
   });
 }

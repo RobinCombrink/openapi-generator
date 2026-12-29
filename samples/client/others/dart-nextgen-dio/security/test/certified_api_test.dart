@@ -39,11 +39,11 @@ void main() {
   });
 
   test('getCertified sends GET and throws what the service answers', () async {
-    await expectLater(
-      api.getCertified(),
-      throwsA(isA<ApiException>()),
-    );
+    // when
+    final call = api.getCertified();
 
+    // then
+    await expectLater(call, throwsA(isA<ApiException>()));
     expect(methods, ['GET']);
   });
 }

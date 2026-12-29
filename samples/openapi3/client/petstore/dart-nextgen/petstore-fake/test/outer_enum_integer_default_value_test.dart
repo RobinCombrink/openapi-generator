@@ -8,10 +8,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('OuterEnumIntegerDefaultValue is written as JSON and read back', () {
+    // given
     final value = OuterEnumIntegerDefaultValue.number0;
 
+    // when
     final json = jsonDecode(jsonEncode(value.toJson()));
 
+    // then
     expect(OuterEnumIntegerDefaultValue.fromJson(json), value);
   });
 }
