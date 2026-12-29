@@ -14,14 +14,14 @@ enum {{name}} {
 
   factory {{name}}.fromJson(Object? json) => switch (json) {
 {{#values}}
-    {{{pattern}}} => {{dartModel.name}}.{{name}},
+    {{{pattern}}} => {{vendorExtensions.x-dart-model.name}}.{{name}},
 {{/values}}
 {{#unknownValue}}
     {{{valueType}}}() => unlisted(
-      () => {{dartModel.name}}.{{name}},
+      () => {{vendorExtensions.x-dart-model.name}}.{{name}},
       {{{expectedLiteral}}},
       json,
-      '{{dartModel.name}}',
+      '{{vendorExtensions.x-dart-model.name}}',
     ),
 {{/unknownValue}}
     _ => throw unexpected({{{expectedLiteral}}}, json, type: '{{name}}'),

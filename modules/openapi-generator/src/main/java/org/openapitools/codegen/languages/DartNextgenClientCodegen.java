@@ -61,7 +61,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String OPERATION = "x-dart-operation";
     private static final String DOCUMENT = "document";
     private static final String API = "dartApi";
-    private static final String MODEL = "dartModel";
+    private static final String MODEL = "x-dart-model";
     private static final String AUTHOR = "author";
     private static final String PUBSPEC = "pubspec";
     private static final String SOURCE_PATH = "sourcePath";
@@ -261,10 +261,12 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 .collect(Collectors.toMap(DartModel::getName, model -> model, (one, other) -> one, LinkedHashMap::new));
         processed.forEach((key, models) -> {
             DartModel model = missing.remove(toModelName(key));
-            models.getModels().stream().map(ModelMap::getModel).forEach(codegen -> codegen.isAlias = model == null);
-            if (model != null) {
-                models.put(MODEL, model);
-            }
+            models.getModels().stream().map(ModelMap::getModel).forEach(codegen -> {
+                codegen.isAlias = model == null;
+                if (model != null) {
+                    codegen.vendorExtensions.put(MODEL, model);
+                }
+            });
         });
         boolean isPartial = StringUtils.isNotEmpty(GlobalSettings.getProperty(CodegenConstants.MODELS));
         if (!isPartial && !missing.isEmpty()) {

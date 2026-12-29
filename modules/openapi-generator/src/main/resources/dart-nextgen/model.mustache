@@ -1,7 +1,9 @@
 {{>header}}
 part of '../models.dart';
 
-{{#dartModel}}
+{{#models}}
+{{#model}}
+{{#vendorExtensions.x-dart-model}}
 {{#doc}}
 {{{.}}}
 {{/doc}}
@@ -31,4 +33,6 @@ abstract final class {{limitsName}} {
 {{/limits}}
 }
 {{/limited}}
-{{/dartModel}}
+{{/vendorExtensions.x-dart-model}}
+{{/model}}
+{{/models}}

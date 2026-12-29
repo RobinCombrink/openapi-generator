@@ -9,7 +9,9 @@ import 'package:test/test.dart';
 import '{{{.}}}';
 {{/document.imports}}
 
-{{#dartModel}}
+{{#models}}
+{{#model}}
+{{#vendorExtensions.x-dart-model}}
 void main() {
 {{#example}}
   test('{{name}} is written as JSON{{#exampleCertain}} and read back{{/exampleCertain}}', () {
@@ -29,4 +31,6 @@ void main() {
   });
 {{/example}}
 }
-{{/dartModel}}
+{{/vendorExtensions.x-dart-model}}
+{{/model}}
+{{/models}}

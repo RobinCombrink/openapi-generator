@@ -38,11 +38,11 @@ final class {{name}}{{{declaration}}} {
 {{#kinds}}
       {{{value}}} => {{name}}.fromJson(json),
 {{/kinds}}
-      final kind => {{dartModel.constructorName}}(
+      final kind => {{vendorExtensions.x-dart-model.constructorName}}(
         {{name}}: kind,
-{{#dartModel.read}}
+{{#vendorExtensions.x-dart-model.read}}
         {{name}}: {{{read}}},
-{{/dartModel.read}}
+{{/vendorExtensions.x-dart-model.read}}
 {{#keeper}}
         {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
 {{/keeper}}

@@ -1,6 +1,6 @@
 final class {{name}}{{{declaration}}} {
 {{#viewConstructors}}
-  const {{dartModel.name}}.{{name}}(
+  const {{vendorExtensions.x-dart-model.name}}.{{name}}(
     {{{own}}}, {
 {{#others}}
     {{{.}}},
@@ -17,14 +17,14 @@ final class {{name}}{{{declaration}}} {
 {{/hasFields}}
     return switch ({{{viewsPattern}}}) {
 {{#viewConstructors}}
-      {{{pattern}}} => {{dartModel.name}}.{{name}}(
+      {{{pattern}}} => {{vendorExtensions.x-dart-model.name}}.{{name}}(
         {{name}},
 {{#otherNames}}
         {{.}}: {{.}},
 {{/otherNames}}
-{{#dartModel.read}}
+{{#vendorExtensions.x-dart-model.read}}
         {{name}}: {{{read}}},
-{{/dartModel.read}}
+{{/vendorExtensions.x-dart-model.read}}
 {{#keeper}}
         {{name}}: reader.others({{{knownKeys}}}, {{{keeperDecoder}}}),
 {{/keeper}}
