@@ -885,10 +885,14 @@ final class OperationBuilder {
             String target = id == null
                     ? "`" + link.getOperationRef() + "`"
                     : "[" + names.apiName(apiOf(id)) + "." + names.operationName(id) + "]";
-            String values = link.getParameters() == null || link.getParameters().isEmpty() ? "" : ", with "
-                    + link.getParameters().entrySet().stream()
-                    .map(entry -> "`" + entry.getKey() + "` from `" + entry.getValue() + "`")
-                    .collect(Collectors.joining(" and "));
+            List<String> passed = new ArrayList<>();
+            if (link.getParameters() != null) {
+                link.getParameters().forEach((name, value) -> passed.add("`" + name + "` from `" + value + "`"));
+            }
+            if (link.getRequestBody() != null) {
+                passed.add("its body from `" + link.getRequestBody() + "`");
+            }
+            String values = passed.isEmpty() ? "" : ", with " + String.join(" and ", passed);
             String description = link.getDescription() == null ? "" : " " + String.join(" ", DartSource.docLines(link.getDescription()))
                     .replace("/// ", "");
             lines.add("/// Leads to " + target + values + "." + description);

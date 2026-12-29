@@ -93,6 +93,36 @@ public class DartNextgenDocCommentsTest {
     }
 
     @Test
+    public void namesTheBodyALinkPasses() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths:",
+                "  /beds:",
+                "    post:",
+                "      operationId: addBed",
+                "      responses:",
+                "        '204':",
+                "          description: None",
+                "          links:",
+                "            rename: {operationId: renameBed, parameters: {id: $response.header.Id}, requestBody: $request.body#/name}",
+                "            clear: {operationId: renameBed, requestBody: nameless}",
+                "  /names:",
+                "    put:",
+                "      operationId: renameBed",
+                "      responses: {'204': {description: None}}",
+        };
+
+        // when
+        DartOperation.Method method = firstMethodOf(document);
+
+        // then
+        assertThat(docOf(method.getDoc()))
+                .contains("with `id` from `$response.header.Id` and its body from `$request.body#/name`")
+                .contains("with its body from `nameless`");
+    }
+
+    @Test
     public void saysWhichCallbackTheServiceSendsAndWhere() {
         // given
         String[] document = {
