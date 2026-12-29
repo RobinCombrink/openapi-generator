@@ -98,6 +98,7 @@ void main() {
 
       // then
       await expectLater(call, throwsA(isAborted));
+      expect(server.requests, isEmpty);
     },
   );
 

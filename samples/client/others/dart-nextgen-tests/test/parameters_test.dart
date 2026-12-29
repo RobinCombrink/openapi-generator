@@ -60,6 +60,17 @@ void main() {
         ';object=R,100,G,200,B,150;R=100;G=200;B=150',
       );
     });
+
+    test('in the matrix style names an empty text alone', () async {
+      // given
+      final styles = StylesApi(client);
+
+      // when
+      await styles.sendMatrix('', list, list, colour, colour);
+
+      // then
+      expect(server.only.target, startsWith('/matrix/;one;list='));
+    });
   });
 
   group('A query', () {
@@ -88,6 +99,21 @@ void main() {
         'joins a list with pipes',
         (query) => query.sendQuery(piped: list),
         'piped=blue|black|brown',
+      ),
+      (
+        'joins an object with spaces',
+        (query) => query.sendQuery(spacedColour: colour),
+        'spacedColour=R 100 G 200 B 150',
+      ),
+      (
+        'joins an object with pipes',
+        (query) => query.sendQuery(pipedColour: colour),
+        'pipedColour=R|100|G|200|B|150',
+      ),
+      (
+        'sends an empty text that is not exploded',
+        (query) => query.sendQuery(joinedText: ''),
+        'joinedText=',
       ),
       (
         'names each field of an object',

@@ -41,6 +41,9 @@ paths:
         - {name: joined, in: query, explode: false, schema: {type: array, items: {type: string}}}
         - {name: spaced, in: query, style: spaceDelimited, explode: false, schema: {type: array, items: {type: string}}}
         - {name: piped, in: query, style: pipeDelimited, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: spacedColour, in: query, style: spaceDelimited, explode: false, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: pipedColour, in: query, style: pipeDelimited, explode: false, schema: {$ref: '#/components/schemas/Colour'}}
+        - {name: joinedText, in: query, explode: false, schema: {type: string}}
         - {name: colour, in: query, schema: {$ref: '#/components/schemas/Colour'}}
         - {name: joinedColour, in: query, explode: false, schema: {$ref: '#/components/schemas/Colour'}}
         - {name: deep, in: query, style: deepObject, explode: true, schema: {$ref: '#/components/schemas/Colour'}}
