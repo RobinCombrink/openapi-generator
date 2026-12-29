@@ -20,6 +20,8 @@ import org.openapitools.codegen.languages.dartnextgen.DartNextgenNormalizer;
 import org.openapitools.codegen.languages.dartnextgen.DartOperation;
 import org.openapitools.codegen.languages.dartnextgen.DartOptions;
 import org.openapitools.codegen.languages.dartnextgen.ReservedNames;
+import org.openapitools.codegen.meta.GeneratorMetadata;
+import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.GlobalFeature;
 import org.openapitools.codegen.meta.features.ParameterFeature;
 import org.openapitools.codegen.meta.features.SchemaSupportFeature;
@@ -60,7 +62,8 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     private static final String MODEL = "dartModel";
     private static final List<String> OPTIONS_LEFT_OUT = List.of(
             PUB_LIBRARY, USE_ENUM_EXTENSION, PUB_AUTHOR, PUB_AUTHOR_EMAIL, CodegenConstants.SOURCE_FOLDER,
-            CodegenConstants.PREPEND_FORM_OR_BODY_PARAMETERS, CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR,
+            CodegenConstants.SORT_PARAMS_BY_REQUIRED_FLAG, CodegenConstants.SORT_MODEL_PROPERTIES_BY_REQUIRED_FLAG,
+            CodegenConstants.ENSURE_UNIQUE_PARAMS, CodegenConstants.PREPEND_FORM_OR_BODY_PARAMETERS, CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR,
             CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT);
 
     private final Logger LOGGER = LoggerFactory.getLogger(DartNextgenClientCodegen.class);
@@ -83,6 +86,7 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
                 .includeSchemaSupportFeatures(EnumSet.allOf(SchemaSupportFeature.class).toArray(new SchemaSupportFeature[0]))
                 .includeSecurityFeatures(EnumSet.allOf(SecurityFeature.class).toArray(new SecurityFeature[0]))
                 .includeParameterFeatures(ParameterFeature.Cookie));
+        generatorMetadata = GeneratorMetadata.newBuilder(generatorMetadata).stability(Stability.BETA).build();
         outputFolder = "generated-code/dart-nextgen";
         embeddedTemplateDir = templateDir = "dart-nextgen";
         defaultTypeMapping = new HashMap<>(typeMapping);
@@ -97,7 +101,6 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         setLibrary(HTTP_LIBRARY);
         setDefault(USE_OPTIONAL, "true");
         setDefault(PATCH_ONLY, "true");
-        addSwitch(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE_DESC, false);
         addSwitch(ONE_OF_UNKNOWN_DEFAULT_CASE,
                 "Read a oneOf value no member has as an unknown member that holds the JSON", false);
         addSwitch(USE_EXTENSION_TYPES, "Generate an extension type for each named string, number and boolean", false);

@@ -328,6 +328,11 @@ public final class DartModel {
         return compared().stream().map(DartField::getText).collect(Collectors.joining(", "));
     }
 
+    public String getLimitsName() {
+        String limitsName = name + "Limits";
+        return ReservedNames.isClass(limitsName) ? limitsName + "_" : limitsName;
+    }
+
     public boolean isLimited() {
         return limits != null && !limits.isEmpty();
     }

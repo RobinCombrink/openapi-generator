@@ -140,6 +140,7 @@ public final class DartOperation {
     }
 
     private final String id;
+    private final String key;
     private final List<String> tags;
     private final List<Method> methods;
     private final Outcome failures;

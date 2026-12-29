@@ -12,8 +12,10 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("rawtypes")
@@ -31,6 +33,7 @@ final class Separation {
         Operations.all(openAPI).forEach(this::takeSharedParameters);
         Components components = openAPI.getComponents();
         components.getSchemas().replaceAll((key, schema) -> (Schema) SchemaCopy.deep(schema));
+        components.getSchemas().forEach((key, schema) -> dropPartsLeadingTo(key, schema));
         if (components.getParameters() != null) {
             components.getParameters().replaceAll((key, parameter) -> copyOf(parameter));
         }
@@ -42,6 +45,40 @@ final class Separation {
         }
         Operations.all(openAPI).forEach(entry -> separate(entry.getOperation()));
         Received.all(openAPI).forEach(message -> separate(message.getOperation()));
+        numberRepeatedOperations();
+    }
+
+    private void dropPartsLeadingTo(String key, Schema<?> schema) {
+        if (schema.getAllOf() != null) {
+            schema.getAllOf().removeIf(part -> leadsTo(key, part, new HashSet<>()));
+        }
+    }
+
+    private boolean leadsTo(String key, Schema<?> part, Set<String> seen) {
+        String target = Schemas.keyOf(part);
+        if (key.equals(target)) {
+            return true;
+        }
+        if (target != null && !seen.add(target)) {
+            return false;
+        }
+        Schema<?> schema = target == null ? part : openAPI.getComponents().getSchemas().get(target);
+        return schema != null && Schemas.parts(schema).stream().anyMatch(inner -> leadsTo(key, inner, seen));
+    }
+
+    private void numberRepeatedOperations() {
+        Set<String> used = new HashSet<>();
+        for (Operations.Entry entry : Operations.all(openAPI)) {
+            String id = entry.getOperation().getOperationId();
+            if (id == null) {
+                continue;
+            }
+            String unique = id;
+            for (int number = 0; !used.add(unique); number++) {
+                unique = id + "_" + number;
+            }
+            entry.getOperation().setOperationId(unique);
+        }
     }
 
     private void takeSharedParameters(Operations.Entry entry) {

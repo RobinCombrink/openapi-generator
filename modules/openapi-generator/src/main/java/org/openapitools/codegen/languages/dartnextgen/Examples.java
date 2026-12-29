@@ -25,6 +25,19 @@ final class Examples {
         return type.example(this::named);
     }
 
+    String withAValue(DartType type) {
+        String example = of(type);
+        DartModel model = modelsByName.get(type.getSource());
+        boolean isEmpty = model != null && (model.getName() + "()").equals(example);
+        return isEmpty
+                ? model.getAsked().stream()
+                .map(field -> within(of(field.getType().getNonNull()), value -> model.getName() + "(" + field.getName() + ": " + value + ")"))
+                .filter(value -> value != null)
+                .findFirst()
+                .orElse(null)
+                : example;
+    }
+
     void describeAll() {
         for (DartModel model : models) {
             isCertain = true;

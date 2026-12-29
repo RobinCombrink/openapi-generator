@@ -125,6 +125,7 @@ final class OperationBuilder {
         }
         return DartOperation.builder()
                 .id(id)
+                .key(operation.getOperationId())
                 .tags(operation.getTags() == null || operation.getTags().isEmpty() ? List.of("default") : operation.getTags())
                 .methods(methods)
                 .failures(failed.isEmpty() ? null : outcomeOf(names.className(id + "_exception"), failed))
@@ -303,7 +304,7 @@ final class OperationBuilder {
             MediaTypes.Format format = MediaTypes.formatOf(variant.mediaType, variant.schema, schemas);
             DartType type = sentType(format, variant, location);
             boolean isRequired = Boolean.TRUE.equals(body.getRequired());
-            String present = sent(format, variant, type, isRequired ? name : "sent");
+            String present = sent(format, variant, isRequired ? type : type.getNonNull(), isRequired ? name : "sent");
             if (isRequired) {
                 positional.add(type.getSource() + " " + name);
                 method.body(present);
@@ -318,13 +319,17 @@ final class OperationBuilder {
         method.positional(positional).named(named);
     }
 
+    private static boolean isInPath(Argument argument) {
+        return argument.place.equals("path") && argument.key != null;
+    }
+
     private String exampleOf(List<Argument> arguments) {
         List<String> values = new ArrayList<>();
         for (Argument argument : arguments) {
             if (!argument.required) {
                 continue;
             }
-            String value = examples.of(argument.type);
+            String value = isInPath(argument) ? examples.withAValue(argument.type) : examples.of(argument.type);
             if (value == null) {
                 return null;
             }

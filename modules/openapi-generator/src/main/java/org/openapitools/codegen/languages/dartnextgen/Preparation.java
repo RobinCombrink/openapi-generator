@@ -197,7 +197,7 @@ final class Preparation {
     }
 
     private Schema<?> mergeParts(Schema<?> schema) {
-        if (Schemas.parts(schema).isEmpty()) {
+        if (Schemas.parts(schema).isEmpty() || isContradictory(schema)) {
             return schema;
         }
         Schema merged = SchemaCopy.of(schema);
@@ -214,6 +214,24 @@ final class Preparation {
             merged.setAllOf(null);
         }
         return merged;
+    }
+
+    private static boolean isContradictory(Schema<?> schema) {
+        Set<String> common = null;
+        for (Schema<?> part : Schemas.parts(schema)) {
+            Set<String> types = new LinkedHashSet<>(Schemas.types(part));
+            if (part.get$ref() != null || types.isEmpty()) {
+                continue;
+            }
+            if (types.contains("number")) {
+                types.add("integer");
+            }
+            if (common == null) {
+                common = types;
+            }
+            common.retainAll(types);
+        }
+        return common != null && common.isEmpty();
     }
 
     private void mergePart(Schema<?> part, Schema merged, Map<String, Schema> own) {

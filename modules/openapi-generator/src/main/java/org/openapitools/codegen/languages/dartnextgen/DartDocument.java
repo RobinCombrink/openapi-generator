@@ -138,7 +138,7 @@ public final class DartDocument {
                 claimModel(registry, model.getUnknownMember(), key + "_unknown", false);
             }
             if (isFree && model.isLimited()) {
-                registry.claim(model.getName() + "Limits", "the limits of " + key, "--model-name-mappings " + key + "=OtherName");
+                registry.claim(model.getLimitsName(), "the limits of " + key, "--model-name-mappings " + key + "=OtherName");
             }
         });
         apis.forEach(api -> {
@@ -154,15 +154,19 @@ public final class DartDocument {
                 outcomes.add(operation.getFailures());
             }
             outcomes.forEach(outcome -> {
-                registry.claim(outcome.getOutcomeName(), "an answer of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName");
+                registry.claim(outcome.getOutcomeName(), "an answer of " + operation.getId(), mappingOf(operation));
                 outcome.getAnswers().forEach(answer ->
-                        registry.claim(answer.getName(), "status " + answer.getStatus() + " of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName"));
+                        registry.claim(answer.getName(), "status " + answer.getStatus() + " of " + operation.getId(), mappingOf(operation)));
             });
             if (operation.isLimited()) {
-                registry.claim(operation.getLimitsName(), "the limits of " + operation.getId(), "--operation-id-name-mappings " + operation.getId() + "=otherName");
+                registry.claim(operation.getLimitsName(), "the limits of " + operation.getId(), mappingOf(operation));
             }
         });
         registry.refuseClashes();
+    }
+
+    private static String mappingOf(DartOperation operation) {
+        return "--operation-id-name-mappings " + operation.getKey() + "=otherName";
     }
 
     private boolean claimModel(NameRegistry registry, String name, String key, boolean isNumbered) {
@@ -222,7 +226,7 @@ public final class DartDocument {
         grouped.forEach(operation -> operation.getMethods().forEach(method -> registry.claim(
                 method.getName(),
                 method.getShownMethod() + " " + method.getShownPath(),
-                "--operation-id-name-mappings " + operation.getId() + "=otherName")));
+                mappingOf(operation))));
         registry.refuseClashes();
         DartApi api = new ApiBuilder(credentials).build(name, fileName, ModelBuilder.paragraphs(
                 java.util.Collections.singletonList(description)), grouped, homes);

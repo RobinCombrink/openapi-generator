@@ -176,6 +176,9 @@ final class ModelBuilder {
         if (schema.get$ref() != null) {
             return "the document lacks `" + schema.get$ref() + "`";
         }
+        if (!Schemas.choices(schema).isEmpty()) {
+            return "it gives fields to a choice that is not always an object";
+        }
         return Schemas.parts(schema).isEmpty()
                 ? "the document gives a type that does not exist"
                 : "its `allOf` combines schemas no Dart class can";
@@ -650,7 +653,7 @@ final class ModelBuilder {
                 .map(DartField::getName)
                 .collect(Collectors.toSet());
         List<DartField> copied = fields.stream()
-                .filter(field -> field != kindField && (!field.isFixed() || copiedAbove.contains(field.getName())))
+                .filter(field -> field != kindField && !isKindBelow(key, field) && (!field.isFixed() || copiedAbove.contains(field.getName())))
                 .collect(Collectors.toList());
         List<DartModel.Entry> constants = tagsOf(key).entrySet().stream()
                 .filter(tag -> kindField == null || !tag.getKey().equals(kindField.getKey()))
@@ -686,11 +689,18 @@ final class ModelBuilder {
     }
 
     private List<DartField> copiedFieldsOf(String key) {
-        String root = rootOf(key);
-        String kind = root == null ? null : names.fieldName(component(root).getDiscriminator().getPropertyName());
         return plainFieldsOf(key).stream()
-                .filter(field -> !field.isFixed() && !field.getName().equals(kind))
+                .filter(field -> !field.isFixed() && !field.getName().equals(kindNameOf(key)) && !isKindBelow(key, field))
                 .collect(Collectors.toList());
+    }
+
+    private String kindNameOf(String key) {
+        String root = rootOf(key);
+        return root == null ? null : names.fieldName(component(root).getDiscriminator().getPropertyName());
+    }
+
+    private boolean isKindBelow(String key, DartField field) {
+        return subtypesOf(key).stream().anyMatch(below -> field.getName().equals(kindNameOf(below)));
     }
 
     private List<DartModel.Entry> limitsOf(String key, List<DartField> fields) {

@@ -181,8 +181,10 @@ final class Schemas {
     }
 
     List<Schema<?>> members(Schema<?> schema) {
+        Set<String> named = new LinkedHashSet<>();
         List<Schema<?>> choices = choices(schema).stream()
                 .filter(member -> !isNullType(member))
+                .filter(member -> member.get$ref() == null || named.add(member.get$ref()))
                 .collect(Collectors.toList());
         if (!choices.isEmpty()) {
             return choices;
@@ -369,6 +371,9 @@ final class Schemas {
         if (resolved.stream().anyMatch(member -> kind(member) == Kind.ANY || kind(member) == Kind.RAW)) {
             return Kind.ANY;
         }
+        if (hasProperties(schema) && !resolved.stream().allMatch(this::takesFields)) {
+            return Kind.RAW;
+        }
         if (!isAnyOf) {
             return Kind.UNION;
         }
@@ -379,6 +384,11 @@ final class Schemas {
             return Kind.NUMBER;
         }
         return new Selection(this, schema).isOverlapping() ? Kind.VIEWS : Kind.UNION;
+    }
+
+    private boolean takesFields(Schema<?> member) {
+        Kind kind = kind(member);
+        return kind.isObjectClass() || kind == Kind.MAP || kind == Kind.UNION || kind == Kind.VIEWS;
     }
 
     List<Object> listedValues(Schema<?> schema) {

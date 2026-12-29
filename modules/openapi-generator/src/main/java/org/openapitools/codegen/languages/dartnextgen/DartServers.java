@@ -167,7 +167,7 @@ public final class DartServers {
             String value = variable.getValue().getName() + (variable.getValue().getEnumName() == null ? "" : ".value");
             source = source.replace("{" + variable.getKey() + "}", "${" + value + "}");
         }
-        return source;
+        return source.replaceAll("\\$\\{(\\w+)}(?!\\w)", "\\$$1");
     }
 
     public boolean isListed() {

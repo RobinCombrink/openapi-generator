@@ -119,13 +119,17 @@ final class Selection {
     }
 
     private boolean readDeclaredValues(String property) {
+        List<Object> listed = objects.stream()
+                .flatMap(member -> fixedValues(member, property, 0).stream())
+                .collect(Collectors.toList());
+        boolean isEachListedOnce = new LinkedHashSet<>(listed).size() == listed.size();
         for (Schema<?> member : objects) {
             String key = Schemas.keyOf(member);
             List<Object> mapped = Schemas.mapping(union).entrySet().stream()
                     .filter(entry -> Schemas.keyOf(entry.getValue()).equals(key))
                     .map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            if (mapped.isEmpty()) {
+            if (mapped.isEmpty() && (isEachListedOnce || tagNameOf(member) == null)) {
                 mapped = new ArrayList<>(fixedValues(member, property, 0));
             }
             if (mapped.isEmpty() && tagNameOf(member) != null) {
