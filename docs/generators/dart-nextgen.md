@@ -239,7 +239,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |allOf|✓|OAS2,OAS3
 |anyOf|✓|OAS3
 |oneOf|✓|OAS3
-|not|✓|OAS3
+|not|✗|OAS3
 
 ### Security Feature
 | Name | Supported | Defined By |

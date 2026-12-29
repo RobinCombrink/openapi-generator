@@ -85,7 +85,9 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
         modifyFeatureSet(features -> features
                 .includeGlobalFeatures(GlobalFeature.Callbacks, GlobalFeature.LinkObjects, GlobalFeature.ParameterStyling,
                         GlobalFeature.MultiServer, GlobalFeature.ParameterizedServer)
-                .includeSchemaSupportFeatures(EnumSet.allOf(SchemaSupportFeature.class).toArray(new SchemaSupportFeature[0]))
+                .includeSchemaSupportFeatures(SchemaSupportFeature.Simple, SchemaSupportFeature.Composite,
+                        SchemaSupportFeature.Polymorphism, SchemaSupportFeature.Union, SchemaSupportFeature.allOf,
+                        SchemaSupportFeature.anyOf, SchemaSupportFeature.oneOf)
                 .includeSecurityFeatures(EnumSet.allOf(SecurityFeature.class).toArray(new SecurityFeature[0]))
                 .includeParameterFeatures(ParameterFeature.Cookie));
         generatorMetadata = GeneratorMetadata.newBuilder(generatorMetadata).stability(Stability.BETA).build();
