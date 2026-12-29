@@ -209,19 +209,19 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     public void preprocessOpenAPI(OpenAPI openAPI) {
         super.preprocessOpenAPI(openAPI);
         DartDocument.prepare(openAPI, treatsAnyOfAsOneOf);
-        document = new DartDocument(openAPI, this, DartOptions.builder()
-                .enumUnknownDefaultCaseName(Boolean.TRUE.equals(enumUnknownDefaultCase) ? enumUnknownDefaultCaseName : null)
-                .oneOfUnknownDefaultCase(hasUnknownMembers)
-                .useExtensionTypes(usesExtensionTypes)
-                .useOptional(usesOptional)
-                .patchOnly(usesOptionalInPatchOnly)
-                .useEnumExtension(useEnumExtension)
-                .sortParamsByRequiredFlag(Boolean.TRUE.equals(sortParamsByRequiredFlag))
-                .sortModelPropertiesByRequiredFlag(Boolean.TRUE.equals(sortModelPropertiesByRequiredFlag))
-                .ensureUniqueParams(Boolean.TRUE.equals(ensureUniqueParams))
-                .prependFormOrBodyParameters(Boolean.TRUE.equals(prependFormOrBodyParameters))
-                .disallowAdditionalPropertiesIfNotPresent(refusesUnstatedProperties)
-                .build(), usedImports);
+        DartOptions options = new DartOptions();
+        options.setEnumUnknownDefaultCaseName(Boolean.TRUE.equals(enumUnknownDefaultCase) ? enumUnknownDefaultCaseName : null);
+        options.setOneOfUnknownDefaultCase(hasUnknownMembers);
+        options.setUseExtensionTypes(usesExtensionTypes);
+        options.setUseOptional(usesOptional);
+        options.setPatchOnly(usesOptionalInPatchOnly);
+        options.setUseEnumExtension(useEnumExtension);
+        options.setSortParamsByRequiredFlag(Boolean.TRUE.equals(sortParamsByRequiredFlag));
+        options.setSortModelPropertiesByRequiredFlag(Boolean.TRUE.equals(sortModelPropertiesByRequiredFlag));
+        options.setEnsureUniqueParams(Boolean.TRUE.equals(ensureUniqueParams));
+        options.setPrependFormOrBodyParameters(Boolean.TRUE.equals(prependFormOrBodyParameters));
+        options.setDisallowAdditionalPropertiesIfNotPresent(refusesUnstatedProperties);
+        document = new DartDocument(openAPI, this, options, usedImports);
         additionalProperties.put(DOCUMENT, document);
         openAPI.setWebhooks(null);
         openAPI.getComponents().setSecuritySchemes(null);

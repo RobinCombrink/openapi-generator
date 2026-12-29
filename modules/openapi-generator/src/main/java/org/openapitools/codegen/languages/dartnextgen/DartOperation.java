@@ -1,14 +1,14 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
-import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-@Builder
+@Setter
 public final class DartOperation {
 
     @Getter
@@ -36,47 +36,53 @@ public final class DartOperation {
     }
 
     @Getter
-    @Builder
+    @Setter
     public static final class Outcome {
-        private final String outcomeName;
-        private final DartType sharedBody;
-        private final List<Answer> answers;
+        private String outcomeName;
+        private DartType sharedBody;
+        private List<Answer> answers;
     }
 
     @Getter
-    @Builder(toBuilder = true)
-    public static final class Method {
-        public static final class MethodBuilder {
-        }
+    @Setter
+    public static final class Method implements Cloneable {
+        private String name;
+        private List<String> doc;
+        private boolean deprecated;
+        private String returnType;
+        private boolean download;
+        private String answerType;
+        private List<String> positional;
+        private List<String> named;
+        private String httpMethod;
+        private String path;
+        private String server;
+        private List<String> query;
+        private List<String> headers;
+        private List<String> cookies;
+        private String accept;
+        private String body;
+        private boolean answeredInJson;
+        private List<Decoder> successes;
+        private List<Decoder> failures;
+        private List<String> credentials;
+        private String scopes;
+        private boolean overriding;
+        private String example;
+        private List<Row> rows;
+        private List<Row> answers;
+        private String shownPath;
+        private String summary;
+        private List<String> pageDoc;
 
-        private final String name;
-        private final List<String> doc;
-        private final boolean deprecated;
-        private final String returnType;
-        private final boolean download;
-        private final String answerType;
-        private final List<String> positional;
-        private final List<String> named;
-        private final String httpMethod;
-        private final String path;
-        private final String server;
-        private final List<String> query;
-        private final List<String> headers;
-        private final List<String> cookies;
-        private final String accept;
-        private final String body;
-        private final boolean answeredInJson;
-        private final List<Decoder> successes;
-        private final List<Decoder> failures;
-        private final List<String> credentials;
-        private final String scopes;
-        private final boolean overriding;
-        private final String example;
-        private final List<Row> rows;
-        private final List<Row> answers;
-        private final String shownPath;
-        private final String summary;
-        private final List<String> pageDoc;
+        @Override
+        public Method clone() {
+            try {
+                return (Method) super.clone();
+            } catch (CloneNotSupportedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
 
         public boolean isAnsweredOtherwise() {
             return !answeredInJson && !download;
@@ -141,15 +147,15 @@ public final class DartOperation {
         }
     }
 
-    private final String id;
-    private final String key;
-    private final List<String> tags;
-    private final List<Method> methods;
-    private final Outcome failures;
-    private final List<Outcome> successes;
-    private final Requirement requirement;
-    private final String limitsName;
-    private final List<DartModel.Entry> limits;
+    private String id;
+    private String key;
+    private List<String> tags;
+    private List<Method> methods;
+    private Outcome failures;
+    private List<Outcome> successes;
+    private Requirement requirement;
+    private String limitsName;
+    private List<DartModel.Entry> limits;
 
     public boolean isLimited() {
         return !limits.isEmpty();

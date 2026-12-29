@@ -12,9 +12,9 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
@@ -131,16 +131,16 @@ final class OperationBuilder {
         }
     }
 
-    @Builder
+    @Setter
     private static final class Argument {
-        private final String name;
-        private final String declaration;
-        private final Place place;
-        private final boolean required;
-        private final String key;
-        private final String expression;
-        private final List<String> doc;
-        private final DartType type;
+        private String name;
+        private String declaration;
+        private Place place;
+        private boolean required;
+        private String key;
+        private String expression;
+        private List<String> doc;
+        private DartType type;
 
         private boolean isPositional() {
             return place == Place.PATH || place == Place.BODY && required;
@@ -185,45 +185,45 @@ final class OperationBuilder {
             if (answer.outcome != null) {
                 outcomes.add(answer.outcome);
             }
-            DartOperation.Method.MethodBuilder method = DartOperation.Method.builder()
-                    .name(name)
-                    .example(exampleOf(all))
-                    .rows(rowsOf(all))
-                    .answers(answerRows(responses, id))
-                    .positional(positional(all))
-                    .named(named(all))
-                    .body(sent == null ? null : sent.expression)
-                    .download(answer.isStreamed)
-                    .answeredInJson(answer.isJson && !failsInBytes)
-                    .answerType(answer.type.getSource())
-                    .returnType(answer.returnType())
-                    .successes(answer.decoders)
-                    .failures(failures.stream().map(Failure::decoded).collect(Collectors.toList()));
+            DartOperation.Method method = new DartOperation.Method();
+            method.setName(name);
+            method.setExample(exampleOf(all));
+            method.setRows(rowsOf(all));
+            method.setAnswers(answerRows(responses, id));
+            method.setPositional(positional(all));
+            method.setNamed(named(all));
+            method.setBody(sent == null ? null : sent.expression);
+            method.setDownload(answer.isStreamed);
+            method.setAnsweredInJson(answer.isJson && !failsInBytes);
+            method.setAnswerType(answer.type.getSource());
+            method.setReturnType(answer.returnType());
+            method.setSuccesses(answer.decoders);
+            method.setFailures(failures.stream().map(Failure::decoded).collect(Collectors.toList()));
             describeRequest(method, arguments, entry, chosen, responses);
             describe(method, entry, arguments, responses, answer.notes, sent == null ? describedAs(body) : sent.doc);
-            methods.add(method.build());
+            methods.add(method);
         }
         List<DartOperation.Answer> failed = failures.stream().map(failure -> failure.answer).collect(Collectors.toList());
-        return DartOperation.builder()
-                .id(id)
-                .key(operation.getOperationId())
-                .tags(operation.getTags() == null || operation.getTags().isEmpty() ? List.of("default") : operation.getTags())
-                .methods(methods)
-                .failures(failed.isEmpty() ? null : outcomeOf(names.className(id + "_exception"), failed))
-                .successes(outcomes)
-                .requirement(credentials.requirementOf(operation.getSecurity() == null ? openAPI.getSecurity() : operation.getSecurity()))
-                .limitsName(names.className(id + "_limits"))
-                .limits(parameterLimits)
-                .build();
+        DartOperation built = new DartOperation();
+        built.setId(id);
+        built.setKey(operation.getOperationId());
+        built.setTags(operation.getTags() == null || operation.getTags().isEmpty() ? List.of("default") : operation.getTags());
+        built.setMethods(methods);
+        built.setFailures(failed.isEmpty() ? null : outcomeOf(names.className(id + "_exception"), failed));
+        built.setSuccesses(outcomes);
+        built.setRequirement(credentials.requirementOf(operation.getSecurity() == null ? openAPI.getSecurity() : operation.getSecurity()));
+        built.setLimitsName(names.className(id + "_limits"));
+        built.setLimits(parameterLimits);
+        return built;
     }
 
     private static DartOperation.Outcome outcomeOf(String name, List<DartOperation.Answer> answers) {
         Set<DartType> bodies = answers.stream().map(DartOperation.Answer::getBody).collect(Collectors.toCollection(LinkedHashSet::new));
-        return DartOperation.Outcome.builder()
-                .outcomeName(name)
-                .answers(answers)
-                .sharedBody(bodies.size() == 1 ? bodies.iterator().next() : null)
-                .build();
+        DartOperation.Outcome outcome = new DartOperation.Outcome();
+        outcome.setOutcomeName(name);
+        outcome.setAnswers(answers);
+        outcome.setSharedBody(bodies.size() == 1 ? bodies.iterator().next() : null);
+        return outcome;
     }
 
     private static Map<String, Variant> variantsOf(Content content, Map<String, String> formNames) {
@@ -393,17 +393,17 @@ final class OperationBuilder {
             notes.addAll(unsent);
         }
         boolean isRequired = Boolean.TRUE.equals(body.getRequired());
-        return Argument.builder()
-                .name(name)
-                .place(Place.BODY)
-                .required(isRequired)
-                .declaration((isRequired ? type : DartType.nullable(type)).getSource() + " " + name)
-                .expression(isRequired
-                        ? sent(format, variant, type, name)
-                        : "switch (" + name + ") { null => null, final sent => " + sent(format, variant, type.getNonNull(), "sent") + " }")
-                .type(type)
-                .doc(given(notes))
-                .build();
+        Argument argument = new Argument();
+        argument.setName(name);
+        argument.setPlace(Place.BODY);
+        argument.setRequired(isRequired);
+        argument.setDeclaration((isRequired ? type : DartType.nullable(type)).getSource() + " " + name);
+        argument.setExpression(isRequired
+                ? sent(format, variant, type, name)
+                : "switch (" + name + ") { null => null, final sent => " + sent(format, variant, type.getNonNull(), "sent") + " }");
+        argument.setType(type);
+        argument.setDoc(given(notes));
+        return argument;
     }
 
     private List<Argument> withBody(List<Argument> arguments, Argument body) {
@@ -593,7 +593,7 @@ final class OperationBuilder {
                 + (Boolean.TRUE.equals(allowReserved) ? ", allowReserved: true" : "");
     }
 
-    private void describeRequest(DartOperation.Method.MethodBuilder method, List<Argument> arguments, Operations.Entry entry,
+    private void describeRequest(DartOperation.Method method, List<Argument> arguments, Operations.Entry entry,
                                  Map<String, Variant> chosen, Map<String, ApiResponse> responses) {
         Map<String, String> pathValues = arguments.stream().filter(argument -> argument.place == Place.PATH)
                 .collect(Collectors.toMap(argument -> argument.key, argument -> argument.expression));
@@ -605,15 +605,15 @@ final class OperationBuilder {
             }
         });
         Server own = serverOf(entry);
-        method.shownPath(entry.getPath())
-                .summary(entry.getOperation().getSummary() == null ? "" : inTable(entry.getOperation().getSummary()))
-                .httpMethod(DartSource.literal(entry.getMethod()))
-                .path(pathSource(entry.getPath(), pathValues))
-                .server(own == null ? null : DartSource.literal(DartServers.filled(own)))
-                .query(expressions(arguments, Place.QUERY))
-                .headers(expressions(arguments, Place.HEADER))
-                .cookies(expressions(arguments, Place.COOKIE))
-                .accept(accepted.isEmpty() ? null : DartSource.literal(String.join(", ", accepted)));
+        method.setShownPath(entry.getPath());
+        method.setSummary(entry.getOperation().getSummary() == null ? "" : inTable(entry.getOperation().getSummary()));
+        method.setHttpMethod(DartSource.literal(entry.getMethod()));
+        method.setPath(pathSource(entry.getPath(), pathValues));
+        method.setServer(own == null ? null : DartSource.literal(DartServers.filled(own)));
+        method.setQuery(expressions(arguments, Place.QUERY));
+        method.setHeaders(expressions(arguments, Place.HEADER));
+        method.setCookies(expressions(arguments, Place.COOKIE));
+        method.setAccept(accepted.isEmpty() ? null : DartSource.literal(String.join(", ", accepted)));
     }
 
     private Server serverOf(Operations.Entry entry) {
@@ -731,16 +731,16 @@ final class OperationBuilder {
         boolean isRequired = Boolean.TRUE.equals(parameter.getRequired()) || place == Place.PATH;
         DartType declared = isRequired ? type : DartType.nullable(type);
         String deprecated = Boolean.TRUE.equals(parameter.getDeprecated()) ? DartField.DEPRECATED + " " : "";
-        return Argument.builder()
-                .name(name)
-                .key(parameter.getName())
-                .place(place)
-                .required(isRequired)
-                .declaration(deprecated + (isRequired && place != Place.PATH ? "required " : "") + declared.getSource() + " " + name)
-                .expression(written(parameter, place, reason == null ? style : place.defaultStyle, declared.encode(name), isJson && reason == null, reason != null))
-                .type(type)
-                .doc(given(notes))
-                .build();
+        Argument argument = new Argument();
+        argument.setName(name);
+        argument.setKey(parameter.getName());
+        argument.setPlace(place);
+        argument.setRequired(isRequired);
+        argument.setDeclaration(deprecated + (isRequired && place != Place.PATH ? "required " : "") + declared.getSource() + " " + name);
+        argument.setExpression(written(parameter, place, reason == null ? style : place.defaultStyle, declared.encode(name), isJson && reason == null, reason != null));
+        argument.setType(type);
+        argument.setDoc(given(notes));
+        return argument;
     }
 
     private static String contentReason(Parameter parameter) {
@@ -807,7 +807,7 @@ final class OperationBuilder {
         return inner.stream().filter(part -> schemas.resolvedKind(part) != Schemas.Kind.ANY).anyMatch(this::isStructured);
     }
 
-    private void describe(DartOperation.Method.MethodBuilder method, Operations.Entry entry, List<Argument> arguments,
+    private void describe(DartOperation.Method method, Operations.Entry entry, List<Argument> arguments,
                           Map<String, ApiResponse> responses, List<String> notes, List<String> bodyNotes) {
         Operation operation = entry.getOperation();
         List<String> all = new ArrayList<>();
@@ -836,7 +836,9 @@ final class OperationBuilder {
             addAll(page, DartSource.paragraphs(last));
             addAll(page, links);
         }
-        method.doc(lines).pageDoc(pageDoc).deprecated(Boolean.TRUE.equals(operation.getDeprecated()));
+        method.setDoc(lines);
+        method.setPageDoc(pageDoc);
+        method.setDeprecated(Boolean.TRUE.equals(operation.getDeprecated()));
     }
 
     private static void addAll(List<String> lines, Collection<String> added) {

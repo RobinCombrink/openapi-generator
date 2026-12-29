@@ -2,8 +2,8 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -20,21 +20,18 @@ import java.util.stream.Collectors;
 public final class DartCredentials {
 
     @Getter
-    @Builder
+    @Setter
     public static final class Scheme {
-        public static final class SchemeBuilder {
-        }
-
-        private final String key;
-        private final String name;
-        private final List<String> doc;
-        private final boolean token;
-        private final boolean basic;
-        private final boolean scoped;
-        private final boolean signed;
-        private final boolean external;
-        private final String placement;
-        private final Set<String> alternatives;
+        private String key;
+        private String name;
+        private List<String> doc;
+        private boolean token;
+        private boolean basic;
+        private boolean scoped;
+        private boolean signed;
+        private boolean external;
+        private String placement;
+        private Set<String> alternatives;
 
         public String getImplemented() {
             return String.join(", ", alternatives.isEmpty()
@@ -60,11 +57,11 @@ public final class DartCredentials {
     }
 
     @Getter
-    @Builder
+    @Setter
     public static final class Pair {
-        private final String name;
-        private final List<DartApi.Held> members;
-        private final Set<String> alternatives;
+        private String name;
+        private List<DartApi.Held> members;
+        private Set<String> alternatives;
 
         public String getImplemented() {
             return alternatives.isEmpty() ? "ApiCredential" : String.join(", ", alternatives);
@@ -152,14 +149,18 @@ public final class DartCredentials {
                 .flatMap(slot -> slot.getAlternatives().stream())
                 .filter(together -> together.size() > 1)
                 .distinct()
-                .map(together -> Pair.builder()
-                        .name(typeOf(together))
-                        .members(together.stream()
-                                .map(scheme -> new DartApi.Held(className.apply(scheme), StringUtils.uncapitalize(className.apply(scheme))))
-                                .collect(Collectors.toList()))
-                        .alternatives(alternativesWith(together))
-                        .build())
+                .map(this::pairOf)
                 .collect(Collectors.toList());
+    }
+
+    private Pair pairOf(List<String> together) {
+        Pair pair = new Pair();
+        pair.setName(typeOf(together));
+        pair.setMembers(together.stream()
+                .map(scheme -> new DartApi.Held(className.apply(scheme), StringUtils.uncapitalize(className.apply(scheme))))
+                .collect(Collectors.toList()));
+        pair.setAlternatives(alternativesWith(together));
+        return pair;
     }
 
     public List<Scheme> getSchemes() {
@@ -181,10 +182,15 @@ public final class DartCredentials {
     private Scheme schemeOf(String key, SecurityScheme scheme) {
         List<String> notes = new ArrayList<>();
         notes.add(scheme.getDescription());
-        Scheme.SchemeBuilder built = Scheme.builder().key(key).name(className.apply(key)).alternatives(alternativesWith(List.of(key)));
+        Scheme built = new Scheme();
+        built.setKey(key);
+        built.setName(className.apply(key));
+        built.setAlternatives(alternativesWith(List.of(key)));
         if (scheme.getType() == null) {
             notes.add(RawParts.noteOf(LEFT_TO_THE_CLIENT, NO_KIND));
-            return built.external(true).doc(DartSource.paragraphs(notes)).build();
+            built.setExternal(true);
+            built.setDoc(DartSource.paragraphs(notes));
+            return built;
         }
         switch (scheme.getType()) {
             case APIKEY:
@@ -195,29 +201,32 @@ public final class DartCredentials {
                 break;
             case OAUTH2:
             case OPENIDCONNECT:
-                built.scoped(true).placement(bearer());
+                built.setScoped(true);
+                built.setPlacement(bearer());
                 break;
             default:
                 notes.add("Only the HTTP client can present a certificate.");
-                built.external(true);
+                built.setExternal(true);
         }
-        return built.doc(DartSource.paragraphs(notes)).build();
+        built.setDoc(DartSource.paragraphs(notes));
+        return built;
     }
 
     private static String bearer() {
         return "places.headers['authorization'] = 'Bearer $credential';";
     }
 
-    private static void addHttp(SecurityScheme scheme, Scheme.SchemeBuilder built, List<String> notes) {
+    private static void addHttp(SecurityScheme scheme, Scheme built, List<String> notes) {
         String kind = String.valueOf(scheme.getScheme()).toLowerCase(Locale.ROOT);
         if (kind.equals("bearer")) {
-            built.token(true).placement(bearer());
+            built.setToken(true);
+            built.setPlacement(bearer());
         } else if (kind.equals("basic")) {
-            built.basic(true);
+            built.setBasic(true);
         } else {
             notes.add("The app writes the signer, which is given the finished request and adds headers to it.");
             notes.add(redirectNote());
-            built.signed(true);
+            built.setSigned(true);
         }
     }
 
@@ -226,19 +235,19 @@ public final class DartCredentials {
                 + "Turn off following redirects to prevent that.";
     }
 
-    private static void addKey(SecurityScheme scheme, Scheme.SchemeBuilder built, List<String> notes) {
-        built.token(true);
+    private static void addKey(SecurityScheme scheme, Scheme built, List<String> notes) {
+        built.setToken(true);
         switch (scheme.getIn()) {
             case QUERY:
-                built.placement("places.query.add(" + interpolated(encoded(scheme.getName()) + "=", "${Uri.encodeComponent(credential)}") + ");");
+                built.setPlacement("places.query.add(" + interpolated(encoded(scheme.getName()) + "=", "${Uri.encodeComponent(credential)}") + ");");
                 break;
             case COOKIE:
                 notes.add("A browser ignores a cookie set by code.");
-                built.placement("places.cookies.add(" + interpolated(scheme.getName() + "=", "$credential") + ");");
+                built.setPlacement("places.cookies.add(" + interpolated(scheme.getName() + "=", "$credential") + ");");
                 break;
             default:
                 notes.add(redirectNote());
-                built.placement("places.headers[" + DartSource.literal(scheme.getName().toLowerCase(Locale.ROOT)) + "] = credential;");
+                built.setPlacement("places.headers[" + DartSource.literal(scheme.getName().toLowerCase(Locale.ROOT)) + "] = credential;");
         }
     }
 

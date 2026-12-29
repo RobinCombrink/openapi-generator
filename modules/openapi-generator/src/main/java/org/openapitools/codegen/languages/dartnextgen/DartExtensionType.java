@@ -1,13 +1,13 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public final class DartExtensionType extends DartModel {
 
-    private final DartType valueType;
+    private DartType valueType;
 
     @Override
     public boolean isExtensionType() {

@@ -40,12 +40,7 @@ final class ApiBuilder {
         List<DartApi.ApiClass> classes = new ArrayList<>();
         String anonymous = hasPrivate && !open.isEmpty() ? "Anonymous" + name : null;
         if (anonymous != null) {
-            classes.add(DartApi.ApiClass.builder()
-                    .name(anonymous)
-                    .doc(doc)
-                    .credentials(List.of())
-                    .methods(methodsOf(open, List.of(), List.of(), false))
-                    .build());
+            classes.add(apiClassOf(anonymous, null, doc, List.of(), methodsOf(open, List.of(), List.of(), false)));
         }
         List<DartOperation> full = anonymous == null ? operations : operations.stream()
                 .filter(operation -> !operation.getRequirement().isAnonymous()).collect(Collectors.toList());
@@ -57,18 +52,29 @@ final class ApiBuilder {
             boolean isOverriding = anonymous != null && !operation.getRequirement().isPrivate();
             methods.addAll(methodsOf(List.of(operation), required, optional, isOverriding));
         }
-        classes.add(DartApi.ApiClass.builder().name(name).parent(anonymous).doc(doc).credentials(held).methods(methods).build());
+        classes.add(apiClassOf(name, anonymous, doc, held, methods));
 
         Set<String> imports = new LinkedHashSet<>();
         operations.stream().map(homes::get).filter(home -> !home.equals(fileName)).forEach(imports::add);
-        return DartApi.builder()
-                .name(name)
-                .fileName(fileName)
-                .classes(classes)
-                .operations(operations)
-                .owned(operations.stream().filter(operation -> homes.get(operation).equals(fileName)).collect(Collectors.toList()))
-                .imports(new ArrayList<>(imports))
-                .build();
+        DartApi api = new DartApi();
+        api.setName(name);
+        api.setFileName(fileName);
+        api.setClasses(classes);
+        api.setOperations(operations);
+        api.setOwned(operations.stream().filter(operation -> homes.get(operation).equals(fileName)).collect(Collectors.toList()));
+        api.setImports(new ArrayList<>(imports));
+        return api;
+    }
+
+    private static DartApi.ApiClass apiClassOf(String name, String parent, List<String> doc, List<DartApi.Held> held,
+                                               List<DartOperation.Method> methods) {
+        DartApi.ApiClass apiClass = new DartApi.ApiClass();
+        apiClass.setName(name);
+        apiClass.setParent(parent);
+        apiClass.setDoc(doc);
+        apiClass.setCredentials(held);
+        apiClass.setMethods(methods);
+        return apiClass;
     }
 
     private DartApi.Held heldFor(Requirement.Slot slot, boolean isOptional) {
@@ -94,8 +100,13 @@ final class ApiBuilder {
                     .map(entry -> DartSource.literal(entry.getKey()) + ": ["
                             + entry.getValue().stream().map(DartSource::literal).collect(Collectors.joining(", ")) + "]")
                     .collect(Collectors.joining(", ", "const {", "}"));
-            operation.getMethods().forEach(method -> methods.add(method.toBuilder()
-                    .credentials(sent).scopes(scopeSource).overriding(isOverriding).build()));
+            for (DartOperation.Method method : operation.getMethods()) {
+                DartOperation.Method placed = method.clone();
+                placed.setCredentials(sent);
+                placed.setScopes(scopeSource);
+                placed.setOverriding(isOverriding);
+                methods.add(placed);
+            }
         }
         return methods;
     }

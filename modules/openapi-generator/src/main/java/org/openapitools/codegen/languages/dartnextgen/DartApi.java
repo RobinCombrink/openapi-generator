@@ -1,15 +1,15 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
-import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@Builder
+@Setter
 public final class DartApi {
 
     @Getter
@@ -30,13 +30,13 @@ public final class DartApi {
     }
 
     @Getter
-    @Builder
+    @Setter
     public static final class ApiClass {
-        private final String name;
-        private final String parent;
-        private final List<String> doc;
-        private final List<Held> credentials;
-        private final List<DartOperation.Method> methods;
+        private String name;
+        private String parent;
+        private List<String> doc;
+        private List<Held> credentials;
+        private List<DartOperation.Method> methods;
 
         public String getExampleArguments() {
             return credentials.stream()
@@ -57,12 +57,12 @@ public final class DartApi {
         }
     }
 
-    private final String name;
-    private final String fileName;
-    private final List<ApiClass> classes;
-    private final List<DartOperation> operations;
-    private final List<DartOperation> owned;
-    private final List<String> imports;
+    private String name;
+    private String fileName;
+    private List<ApiClass> classes;
+    private List<DartOperation> operations;
+    private List<DartOperation> owned;
+    private List<String> imports;
 
     public DartOperation.Method getFirstMethod() {
         return getMethods().stream().filter(DartOperation.Method::isExampled).findFirst().orElse(null);

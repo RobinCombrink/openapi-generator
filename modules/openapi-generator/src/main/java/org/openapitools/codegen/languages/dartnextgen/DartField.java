@@ -1,28 +1,37 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Getter
-@Builder(toBuilder = true, access = AccessLevel.PACKAGE)
-public final class DartField {
+@Setter
+public final class DartField implements Cloneable {
 
     static final String DEPRECATED = "@Deprecated('The API marks this as deprecated.')";
 
-    private final String name;
-    private final String key;
-    private final DartType type;
+    private String name;
+    private String key;
+    private DartType type;
     @Getter(AccessLevel.NONE)
-    private final Presence presence;
-    private final boolean deprecated;
-    private final List<String> doc;
-    private final boolean inherited;
-    private final boolean overriding;
-    private final boolean widenedCopy;
+    private Presence presence;
+    private boolean deprecated;
+    private List<String> doc;
+    private boolean inherited;
+    private boolean overriding;
+    private boolean widenedCopy;
+
+    @Override
+    public DartField clone() {
+        try {
+            return (DartField) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     public boolean isRequired() {
         return presence.isRequired();

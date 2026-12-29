@@ -2,16 +2,13 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public abstract class DartModel {
-
-    public abstract static class DartModelBuilder<C extends DartModel, B extends DartModelBuilder<C, B>> {
-    }
 
     @Getter
     @RequiredArgsConstructor
@@ -33,32 +30,17 @@ public abstract class DartModel {
         }
     }
 
-    private final String key;
-    private final String name;
-    private final String fileName;
-    private final List<String> doc;
-    private final boolean deprecated;
-    private final boolean numbered;
-    private final List<Entry> limits;
+    private String key;
+    private String name;
+    private String fileName;
+    private List<String> doc;
+    private boolean deprecated;
+    private boolean numbered;
+    private List<Entry> limits;
 
-    private final String example;
-    private final boolean exampleCertain;
-    private final boolean holdingFiles;
-
-    DartModel(DartModelBuilder<?, ?> builder) {
-        this.key = builder.key;
-        this.name = builder.name;
-        this.fileName = builder.fileName;
-        this.doc = builder.doc;
-        this.deprecated = builder.deprecated;
-        this.numbered = builder.numbered;
-        this.limits = builder.limits;
-        this.example = builder.example;
-        this.exampleCertain = builder.exampleCertain;
-        this.holdingFiles = builder.holdingFiles;
-    }
-
-    abstract DartModelBuilder<?, ?> toBuilder();
+    private String example;
+    private boolean exampleCertain;
+    private boolean holdingFiles;
 
     abstract String exampleFrom(Examples examples);
 

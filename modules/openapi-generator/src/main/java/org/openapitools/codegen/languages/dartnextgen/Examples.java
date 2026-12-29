@@ -40,11 +40,12 @@ final class Examples {
                 .orElse(null);
     }
 
-    DartModel withExample(DartModel model) {
+    void addExample(DartModel model) {
         isCertain = true;
         isHoldingFiles = false;
-        String example = named(model.getName());
-        return model.toBuilder().example(example).exampleCertain(isCertain).holdingFiles(isHoldingFiles).build();
+        model.setExample(named(model.getName()));
+        model.setExampleCertain(isCertain);
+        model.setHoldingFiles(isHoldingFiles);
     }
 
     void doubt() {

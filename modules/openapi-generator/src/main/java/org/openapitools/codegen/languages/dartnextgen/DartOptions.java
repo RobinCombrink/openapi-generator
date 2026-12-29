@@ -1,20 +1,20 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
-import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
-@Builder
+@Setter
 public final class DartOptions {
-    private final String enumUnknownDefaultCaseName;
-    private final boolean oneOfUnknownDefaultCase;
-    private final boolean useExtensionTypes;
-    private final boolean useOptional;
-    private final boolean patchOnly;
-    private final boolean useEnumExtension;
-    private final boolean sortParamsByRequiredFlag;
-    private final boolean sortModelPropertiesByRequiredFlag;
-    private final boolean ensureUniqueParams;
-    private final boolean prependFormOrBodyParameters;
-    private final boolean disallowAdditionalPropertiesIfNotPresent;
+    private String enumUnknownDefaultCaseName;
+    private boolean oneOfUnknownDefaultCase;
+    private boolean useExtensionTypes;
+    private boolean useOptional;
+    private boolean patchOnly;
+    private boolean useEnumExtension;
+    private boolean sortParamsByRequiredFlag;
+    private boolean sortModelPropertiesByRequiredFlag;
+    private boolean ensureUniqueParams;
+    private boolean prependFormOrBodyParameters;
+    private boolean disallowAdditionalPropertiesIfNotPresent;
 }

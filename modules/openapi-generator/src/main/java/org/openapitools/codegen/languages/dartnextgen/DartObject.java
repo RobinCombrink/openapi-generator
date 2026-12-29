@@ -1,37 +1,34 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public final class DartObject extends DartClass {
 
-    public abstract static class DartObjectBuilder<C extends DartObject, B extends DartObjectBuilder<C, B>> extends DartClassBuilder<C, B> {
-    }
+    private List<Entry> constants;
+    private List<Entry> kinds;
+    private DartField kindField;
+    private String ownKind;
+    private boolean publicConstructor;
+    private boolean privateConstructor;
+    private boolean superPrivate;
+    private boolean closed;
+    private String wrappedIn;
+    private String aloneAround;
+    private boolean extended;
+    private boolean overridingCopy;
+    private List<DartField> copied;
 
-    private final List<Entry> constants;
-    private final List<Entry> kinds;
-    private final DartField kindField;
-    private final String ownKind;
-    private final boolean publicConstructor;
-    private final boolean privateConstructor;
-    private final boolean superPrivate;
-    private final boolean closed;
-    private final String wrappedIn;
-    private final String aloneAround;
-    private final boolean extended;
-    private final boolean overridingCopy;
-    private final List<DartField> copied;
-
-    private final String requestName;
-    private final List<String> requestParameters;
-    private final List<String> requestArguments;
-    private final boolean overridingRequest;
+    private String requestName;
+    private List<String> requestParameters;
+    private List<String> requestArguments;
+    private boolean overridingRequest;
 
     @Override
     public boolean isObject() {

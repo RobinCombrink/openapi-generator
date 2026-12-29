@@ -2,8 +2,8 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.servers.ServerVariable;
-import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URI;
@@ -22,13 +22,13 @@ import java.util.stream.Collectors;
 public final class DartServers {
 
     @Getter
-    @Builder
+    @Setter
     public static final class Variable {
-        private final String name;
-        private final String enumName;
-        private final List<DartModel.Entry> values;
-        private final String defaultValue;
-        private final List<String> doc;
+        private String name;
+        private String enumName;
+        private List<DartModel.Entry> values;
+        private String defaultValue;
+        private List<String> doc;
 
         public String getParameter() {
             return (enumName == null ? "String" : enumName) + " " + name + " = " + defaultValue;
@@ -36,13 +36,13 @@ public final class DartServers {
     }
 
     @Getter
-    @Builder
+    @Setter
     public static final class Address {
-        private final String name;
-        private final String literal;
-        private final List<String> doc;
-        private final List<Variable> variables;
-        private final String template;
+        private String name;
+        private String literal;
+        private List<String> doc;
+        private List<Variable> variables;
+        private String template;
 
         public boolean isVariable() {
             return !variables.isEmpty();
@@ -134,13 +134,13 @@ public final class DartServers {
         if (server.getVariables() != null) {
             server.getVariables().forEach((key, variable) -> variables.put(key, variableOf(name, key, variable)));
         }
-        return Address.builder()
-                .name(name)
-                .literal(DartSource.literal(filled(server)))
-                .doc(DartSource.docLines(server.getDescription()))
-                .variables(new ArrayList<>(variables.values()))
-                .template(templateOf(server.getUrl(), variables))
-                .build();
+        Address address = new Address();
+        address.setName(name);
+        address.setLiteral(DartSource.literal(filled(server)));
+        address.setDoc(DartSource.docLines(server.getDescription()));
+        address.setVariables(new ArrayList<>(variables.values()));
+        address.setTemplate(templateOf(server.getUrl(), variables));
+        return address;
     }
 
     private String nameOf(Server server) {
@@ -182,12 +182,12 @@ public final class DartServers {
     private Variable variableOf(String server, String key, ServerVariable variable) {
         String name = names.fieldName(key);
         String assumed = assumedValueOf(variable);
+        Variable built = new Variable();
+        built.setName(name);
         if (variable.getEnum() == null || variable.getEnum().isEmpty()) {
-            return Variable.builder()
-                    .name(name)
-                    .values(List.of())
-                    .defaultValue(DartSource.literal(assumed))
-                    .build();
+            built.setValues(List.of());
+            built.setDefaultValue(DartSource.literal(assumed));
+            return built;
         }
         if (!variable.getEnum().contains(assumed)) {
             unlistedDefaults.add("The default `" + assumed + "` of the server variable `" + key
@@ -205,13 +205,11 @@ public final class DartServers {
             values.add(new DartModel.Entry(valueName, DartSource.literal(value)));
         }
         registry.refuseClashes();
-        return Variable.builder()
-                .name(name)
-                .enumName(enumName)
-                .values(values)
-                .defaultValue(enumName + "." + names.enumValueName(assumed, true))
-                .doc(DartSource.docLines(variable.getDescription()))
-                .build();
+        built.setEnumName(enumName);
+        built.setValues(values);
+        built.setDefaultValue(enumName + "." + names.enumValueName(assumed, true));
+        built.setDoc(DartSource.docLines(variable.getDescription()));
+        return built;
     }
 
     private static String templateOf(String url, Map<String, Variable> variables) {

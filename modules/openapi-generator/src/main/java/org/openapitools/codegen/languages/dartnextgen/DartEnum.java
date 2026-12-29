@@ -1,18 +1,18 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public final class DartEnum extends DartModel {
 
-    private final DartType valueType;
-    private final List<Entry> values;
-    private final Entry unknownValue;
-    private final String expected;
+    private DartType valueType;
+    private List<Entry> values;
+    private Entry unknownValue;
+    private String expected;
 
     @Override
     public boolean isEnumeration() {

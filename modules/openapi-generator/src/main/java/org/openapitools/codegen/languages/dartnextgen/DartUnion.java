@@ -1,27 +1,26 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public final class DartUnion extends DartClass {
 
     @Getter
-    @Builder
+    @Setter
     public static final class Wrapper {
-        private final String name;
-        private final DartType type;
-        private final String literal;
-        private final boolean numbered;
-        private final String key;
+        private String name;
+        private DartType type;
+        private String literal;
+        private boolean numbered;
+        private String key;
 
         String exampleFrom(Examples examples) {
             return literal == null
@@ -71,18 +70,18 @@ public final class DartUnion extends DartClass {
         }
     }
 
-    private final List<Case> cases;
-    private final String expected;
-    private final List<Wrapper> wrappers;
-    private final List<String> memberClasses;
-    private final List<DartField> common;
-    private final String unknownMember;
-    private final boolean constructed;
-    private final boolean writtenAsObject;
-    private final boolean superPrivate;
+    private List<Case> cases;
+    private String expected;
+    private List<Wrapper> wrappers;
+    private List<String> memberClasses;
+    private List<DartField> common;
+    private String unknownMember;
+    private boolean constructed;
+    private boolean writtenAsObject;
+    private boolean superPrivate;
 
-    private final String requestName;
-    private final boolean overridingRequest;
+    private String requestName;
+    private boolean overridingRequest;
 
     @Override
     public boolean isUnion() {

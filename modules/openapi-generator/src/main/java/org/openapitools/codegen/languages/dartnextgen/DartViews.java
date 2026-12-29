@@ -1,14 +1,14 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public final class DartViews extends DartClass {
 
     @Getter
@@ -31,7 +31,7 @@ public final class DartViews extends DartClass {
         }
     }
 
-    private final List<DartField> memberViews;
+    private List<DartField> memberViews;
 
     @Override
     public boolean isViews() {

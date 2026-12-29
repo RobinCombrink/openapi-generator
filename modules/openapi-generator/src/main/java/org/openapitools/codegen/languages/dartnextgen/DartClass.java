@@ -1,31 +1,20 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
 import lombok.Getter;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@SuperBuilder(toBuilder = true)
+@Setter
 public abstract class DartClass extends DartModel {
 
-    public abstract static class DartClassBuilder<C extends DartClass, B extends DartClassBuilder<C, B>> extends DartModelBuilder<C, B> {
-    }
-
-    private final String superclass;
-    private final List<String> interfaces;
-    private final List<DartField> fields;
-    private final boolean overridingJson;
-
-    DartClass(DartClassBuilder<?, ?> builder) {
-        super(builder);
-        this.superclass = builder.superclass;
-        this.interfaces = builder.interfaces;
-        this.fields = builder.fields;
-        this.overridingJson = builder.overridingJson;
-    }
+    private String superclass;
+    private List<String> interfaces;
+    private List<DartField> fields;
+    private boolean overridingJson;
 
     public String getDeclaration() {
         String parent = superclass == null ? "" : " extends " + superclass;

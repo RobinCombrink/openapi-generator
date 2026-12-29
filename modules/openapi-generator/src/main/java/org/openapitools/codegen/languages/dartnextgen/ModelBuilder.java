@@ -97,20 +97,20 @@ final class ModelBuilder {
         }
     }
 
-    private <C extends DartModel, B extends DartModel.DartModelBuilder<C, B>> B start(String key, DartModel.DartModelBuilder<C, B> model) {
+    private <M extends DartModel> M start(String key, M model) {
         Schema<?> schema = component(key);
         List<String> notes = new ArrayList<>();
         notes.add(schema.getDescription());
         notes.addAll(Notes.of(schema));
         notes.addAll(Notes.given(schema));
-        return model
-                .key(key)
-                .name(names.modelName(key))
-                .fileName(names.modelFileName(key))
-                .doc(DartSource.paragraphs(notes))
-                .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
-                .numbered(Boolean.TRUE.equals(Schemas.extension(schema, Schemas.NUMBERED)))
-                .limits(List.of());
+        model.setKey(key);
+        model.setName(names.modelName(key));
+        model.setFileName(names.modelFileName(key));
+        model.setDoc(DartSource.paragraphs(notes));
+        model.setDeprecated(Boolean.TRUE.equals(schema.getDeprecated()));
+        model.setNumbered(Boolean.TRUE.equals(Schemas.extension(schema, Schemas.NUMBERED)));
+        model.setLimits(List.of());
+        return model;
     }
 
     private boolean isExtensionType(String key) {
@@ -123,9 +123,9 @@ final class ModelBuilder {
     }
 
     private DartExtensionType buildExtensionType(String key) {
-        return start(key, DartExtensionType.builder())
-                .valueType(scalarOf(component(key), key, false))
-                .build();
+        DartExtensionType model = start(key, new DartExtensionType());
+        model.setValueType(scalarOf(component(key), key, false));
+        return model;
     }
 
     DartType typeOf(Schema<?> schema, String location) {
@@ -317,15 +317,15 @@ final class ModelBuilder {
             values.add(new DartModel.Entry(name, literal, doc));
         }
         registry.refuseClashes();
-        DartEnum.DartEnumBuilder<?, ?> model = start(key, DartEnum.builder())
-                .valueType(isText ? DartType.STRING : isWhole(listed) ? DartType.INT : DartType.NUM)
-                .expected(listed.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", "")))
-                .values(values);
+        DartEnum model = start(key, new DartEnum());
+        model.setValueType(isText ? DartType.STRING : isWhole(listed) ? DartType.INT : DartType.NUM);
+        model.setExpected(listed.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", "")));
+        model.setValues(values);
         if (options.getEnumUnknownDefaultCaseName() != null) {
             String unknown = isText ? options.getEnumUnknownDefaultCaseName() : "11184809";
-            model.unknownValue(new DartModel.Entry(names.enumValueName(unknown, isText), isText ? DartSource.literal(unknown) : unknown));
+            model.setUnknownValue(new DartModel.Entry(names.enumValueName(unknown, isText), isText ? DartSource.literal(unknown) : unknown));
         }
-        return model.build();
+        return model;
     }
 
     private List<Map<String, String>> describedValues(Schema<?> schema) {
@@ -408,7 +408,11 @@ final class ModelBuilder {
         Map<String, DartField> fields = new LinkedHashMap<>();
         String parent = parentOf(key);
         if (parent != null) {
-            plainFieldsOf(parent).forEach(field -> fields.put(field.getName(), field.toBuilder().inherited(true).build()));
+            for (DartField field : plainFieldsOf(parent)) {
+                DartField inherited = field.clone();
+                inherited.setInherited(true);
+                fields.put(inherited.getName(), inherited);
+            }
         }
         String root = kindOf(key) == Schemas.Kind.UNION ? null : rootOf(key);
         String kind = root == null ? null : component(root).getDiscriminator().getPropertyName();
@@ -439,25 +443,26 @@ final class ModelBuilder {
     private DartField keeperOf(String key) {
         Schema<?> schema = component(key);
         DartType value = additionalType(schema, key + ".additionalProperties");
-        return value == null
-                ? null
-                : DartField.builder()
-                .name("additionalProperties")
-                .type(DartType.mapOf(value))
-                .presence(Presence.keepingOthers(value.getDecoder()))
-                .doc(List.of("/// The properties the document does not name."))
-                .build();
+        if (value == null) {
+            return null;
+        }
+        DartField keeper = new DartField();
+        keeper.setName("additionalProperties");
+        keeper.setType(DartType.mapOf(value));
+        keeper.setPresence(Presence.keepingOthers(value.getDecoder()));
+        keeper.setDoc(List.of("/// The properties the document does not name."));
+        return keeper;
     }
 
     private DartField kindField(String property, Schema<?> declared) {
-        return DartField.builder()
-                .name(names.fieldName(property))
-                .key(property)
-                .type(DartType.STRING)
-                .presence(Presence.required())
-                .doc(DartSource.paragraphs(java.util.Arrays.asList(
-                        declared == null ? null : declared.getDescription(), "What the server calls this kind.")))
-                .build();
+        DartField field = new DartField();
+        field.setName(names.fieldName(property));
+        field.setKey(property);
+        field.setType(DartType.STRING);
+        field.setPresence(Presence.required());
+        field.setDoc(DartSource.paragraphs(java.util.Arrays.asList(
+                declared == null ? null : declared.getDescription(), "What the server calls this kind.")));
+        return field;
     }
 
     private Map<String, Object> tagsOf(String key) {
@@ -492,14 +497,14 @@ final class ModelBuilder {
             notes.add("The server assumes `" + textOfDefault(stated) + "` where this is left out.");
         }
         boolean allowsNull = isNullable || !isRequired && defaultValue == null;
-        return DartField.builder()
-                .name(names.fieldName(property))
-                .key(property)
-                .type(allowsNull ? DartType.nullable(type) : type)
-                .presence(isRequired ? alwaysPresent(type, fixed) : presentAtTimes(defaultValue, isNullable, isOptional))
-                .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
-                .doc(DartSource.paragraphs(notes))
-                .build();
+        DartField field = new DartField();
+        field.setName(names.fieldName(property));
+        field.setKey(property);
+        field.setType(allowsNull ? DartType.nullable(type) : type);
+        field.setPresence(isRequired ? alwaysPresent(type, fixed) : presentAtTimes(defaultValue, isNullable, isOptional));
+        field.setDeprecated(Boolean.TRUE.equals(schema.getDeprecated()));
+        field.setDoc(DartSource.paragraphs(notes));
+        return field;
     }
 
     private DartType fixedTypeOf(Schema<?> schema, String location) {
@@ -678,10 +683,10 @@ final class ModelBuilder {
                     .flatMap(other -> visibleFieldsOf(other).stream())
                     .filter(other -> other.getName().equals(field.getName()))
                     .collect(Collectors.toList());
-            fields.add(field.toBuilder()
-                    .overriding(!above.isEmpty() && !field.isInherited())
-                    .widenedCopy(!field.getType().isNullable() && above.stream().anyMatch(other -> !other.isOptional() && other.getType().isNullable()))
-                    .build());
+            DartField placed = field.clone();
+            placed.setOverriding(!above.isEmpty() && !field.isInherited());
+            placed.setWidenedCopy(!field.getType().isNullable() && above.stream().anyMatch(other -> !other.isOptional() && other.getType().isNullable()));
+            fields.add(placed);
         }
         if (options.isSortModelPropertiesByRequiredFlag()) {
             fields.sort(Comparator.comparing(field -> !field.isRequired()));
@@ -718,8 +723,15 @@ final class ModelBuilder {
                         && other.getName().equals(field.getName())
                         && Objects.equals(other.getKey(), field.getKey())
                         && other.getType().equals(field.getType()))))
-                .map(field -> field.toBuilder().inherited(false).presence(Presence.required()).build())
+                .map(ModelBuilder::sharedFieldOf)
                 .collect(Collectors.toList());
+    }
+
+    private static DartField sharedFieldOf(DartField field) {
+        DartField shared = field.clone();
+        shared.setInherited(false);
+        shared.setPresence(Presence.required());
+        return shared;
     }
 
     private DartObject buildObject(String key) {
@@ -746,27 +758,27 @@ final class ModelBuilder {
         DartType kept = additionalType(schema, key + ".additionalProperties");
         boolean refusesOthers = options.isDisallowAdditionalPropertiesIfNotPresent() && unstatedLimits.refuseOthers(key);
         String wrappedIn = literalOf(Schemas.extension(schema, Schemas.WRAPPED_IN));
-        DartObject.DartObjectBuilder<?, ?> model = start(key, DartObject.builder())
-                .superclass(parent == null ? null : names.modelName(parent))
-                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
-                .fields(fields)
-                .copied(copied)
-                .overridingCopy(!copiedAbove.isEmpty())
-                .overridingJson(!supertypes.isEmpty())
-                .constants(constants)
-                .kindField(kindField)
-                .ownKind(ownKind == null ? null : DartSource.literal(ownKind))
-                .kinds(isInFamily ? kindsBelow(key, root) : List.of())
-                .publicConstructor(!isInFamily || ownKind != null)
-                .privateConstructor(isInFamily || fields.stream().anyMatch(DartField::isFixed))
-                .superPrivate(isInFamily && parent != null)
-                .closed(kept == null && (refusesOthers || Schemas.isFalse(schema.getAdditionalProperties())))
-                .aloneAround(options.isDisallowAdditionalPropertiesIfNotPresent() ? wrappedIn : null)
-                .wrappedIn(wrappedIn)
-                .extended(!subtypesOf(key).isEmpty())
-                .limits(limitsOf(key, fields));
+        DartObject model = start(key, new DartObject());
+        model.setSuperclass(parent == null ? null : names.modelName(parent));
+        model.setInterfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()));
+        model.setFields(fields);
+        model.setCopied(copied);
+        model.setOverridingCopy(!copiedAbove.isEmpty());
+        model.setOverridingJson(!supertypes.isEmpty());
+        model.setConstants(constants);
+        model.setKindField(kindField);
+        model.setOwnKind(ownKind == null ? null : DartSource.literal(ownKind));
+        model.setKinds(isInFamily ? kindsBelow(key, root) : List.of());
+        model.setPublicConstructor(!isInFamily || ownKind != null);
+        model.setPrivateConstructor(isInFamily || fields.stream().anyMatch(DartField::isFixed));
+        model.setSuperPrivate(isInFamily && parent != null);
+        model.setClosed(kept == null && (refusesOthers || Schemas.isFalse(schema.getAdditionalProperties())));
+        model.setAloneAround(options.isDisallowAdditionalPropertiesIfNotPresent() ? wrappedIn : null);
+        model.setWrappedIn(wrappedIn);
+        model.setExtended(!subtypesOf(key).isEmpty());
+        model.setLimits(limitsOf(key, fields));
         addConversion(key, fields, model);
-        return model.build();
+        return model;
     }
 
     private static String literalOf(String text) {
@@ -933,7 +945,7 @@ final class ModelBuilder {
         return requestNames;
     }
 
-    private void addConversion(String key, List<DartField> fields, DartObject.DartObjectBuilder<?, ?> model) {
+    private void addConversion(String key, List<DartField> fields, DartObject model) {
         if (!isConvertible(key)) {
             return;
         }
@@ -953,10 +965,10 @@ final class ModelBuilder {
                 arguments.add(field.getArgument());
             }
         }
-        model.requestName(names.modelName(request) + (isPrivate ? "._" : ""))
-                .requestParameters(missingIn(key).stream().map(DartField::getParameter).collect(Collectors.toList()))
-                .requestArguments(arguments)
-                .overridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
+        model.setRequestName(names.modelName(request) + (isPrivate ? "._" : ""));
+        model.setRequestParameters(missingIn(key).stream().map(DartField::getParameter).collect(Collectors.toList()));
+        model.setRequestArguments(arguments);
+        model.setOverridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
     }
 
     private static String converted(DartField own, DartField sent, Map<String, String> requestNames) {
@@ -988,26 +1000,26 @@ final class ModelBuilder {
         List<DartUnion.Case> cases = membersByType.entrySet().stream()
                 .map(entry -> caseOf(name, entry.getKey(), entry.getValue(), selection))
                 .collect(Collectors.toList());
-        DartUnion.DartUnionBuilder<?, ?> model = start(key, DartUnion.builder())
-                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
-                .superclass(parentOf(key) == null ? null : names.modelName(parentOf(key)))
-                .fields(fieldsOf(key))
-                .common(commonFieldsOf(key))
-                .cases(cases)
-                .wrappers(wrappers)
-                .unknownMember(unknown)
-                .constructed(isExtended(key))
-                .superPrivate(parentOf(key) != null && rootOf(key) != null)
-                .memberClasses(selection.getMembers().stream().map(this::memberName).collect(Collectors.toList()))
-                .expected(membersByType.keySet().stream().map(ModelBuilder::wordFor).collect(Collectors.joining(" or ")))
-                .overridingJson(!supertypesOf(key).isEmpty())
-                .writtenAsObject(supertypesOf(key).stream().anyMatch(other -> kindOf(other).isObjectClass()))
-                .limits(limitsOf(key, plainFieldsOf(key)));
+        DartUnion model = start(key, new DartUnion());
+        model.setInterfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()));
+        model.setSuperclass(parentOf(key) == null ? null : names.modelName(parentOf(key)));
+        model.setFields(fieldsOf(key));
+        model.setCommon(commonFieldsOf(key));
+        model.setCases(cases);
+        model.setWrappers(wrappers);
+        model.setUnknownMember(unknown);
+        model.setConstructed(isExtended(key));
+        model.setSuperPrivate(parentOf(key) != null && rootOf(key) != null);
+        model.setMemberClasses(selection.getMembers().stream().map(this::memberName).collect(Collectors.toList()));
+        model.setExpected(membersByType.keySet().stream().map(ModelBuilder::wordFor).collect(Collectors.joining(" or ")));
+        model.setOverridingJson(!supertypesOf(key).isEmpty());
+        model.setWrittenAsObject(supertypesOf(key).stream().anyMatch(other -> kindOf(other).isObjectClass()));
+        model.setLimits(limitsOf(key, plainFieldsOf(key)));
         if (isConvertible(key)) {
-            model.requestName(names.modelName(requestKeyOf(key)))
-                    .overridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
+            model.setRequestName(names.modelName(requestKeyOf(key)));
+            model.setOverridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
         }
-        return model.build();
+        return model;
     }
 
     private boolean isExtended(String key) {
@@ -1021,13 +1033,13 @@ final class ModelBuilder {
 
     private DartUnion.Wrapper wrapperOf(Schema<?> member, String key) {
         boolean isFixed = Schemas.keyOf(member) == null && schemas.fixedValue(member) != null;
-        return DartUnion.Wrapper.builder()
-                .name(names.modelName(Schemas.extension(member, Schemas.WRAPPER)))
-                .key(Schemas.extension(member, Schemas.WRAPPER))
-                .type(isFixed ? scalarOf(member, key, false) : nonNullTypeOf(member, key, false))
-                .literal(isFixed ? DartSource.jsonLiteral(schemas.fixedValue(member)) : null)
-                .numbered(Boolean.TRUE.equals(Schemas.extension(member, Schemas.NUMBERED)))
-                .build();
+        DartUnion.Wrapper wrapper = new DartUnion.Wrapper();
+        wrapper.setName(names.modelName(Schemas.extension(member, Schemas.WRAPPER)));
+        wrapper.setKey(Schemas.extension(member, Schemas.WRAPPER));
+        wrapper.setType(isFixed ? scalarOf(member, key, false) : nonNullTypeOf(member, key, false));
+        wrapper.setLiteral(isFixed ? DartSource.jsonLiteral(schemas.fixedValue(member)) : null);
+        wrapper.setNumbered(Boolean.TRUE.equals(Schemas.extension(member, Schemas.NUMBERED)));
+        return wrapper;
     }
 
     private String memberName(Schema<?> member) {
@@ -1120,23 +1132,23 @@ final class ModelBuilder {
             String view = names.fieldName(isPrefixed ? memberName.substring(union.length()) : memberName);
             view = Set.of("json", "reader").contains(view) ? view + "_" : view;
             registry.claim(view, "schema " + memberKey + " in " + key, "--model-name-mappings " + memberKey + "=OtherName");
-            views.add(DartField.builder()
-                    .name(view)
-                    .key(view)
-                    .type(DartType.nullable(nonNullTypeOf(member, key, false)))
-                    .presence(Presence.omittable(false))
-                    .doc(List.of())
-                    .build());
+            DartField viewField = new DartField();
+            viewField.setName(view);
+            viewField.setKey(view);
+            viewField.setType(DartType.nullable(nonNullTypeOf(member, key, false)));
+            viewField.setPresence(Presence.omittable(false));
+            viewField.setDoc(List.of());
+            views.add(viewField);
         }
         registry.refuseClashes();
         Set<String> supertypes = supertypesOf(key);
-        return start(key, DartViews.builder())
-                .superclass(parentOf(key) == null ? null : names.modelName(parentOf(key)))
-                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
-                .fields(fields)
-                .memberViews(views)
-                .overridingJson(!supertypes.isEmpty())
-                .limits(limitsOf(key, fields))
-                .build();
+        DartViews model = start(key, new DartViews());
+        model.setSuperclass(parentOf(key) == null ? null : names.modelName(parentOf(key)));
+        model.setInterfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()));
+        model.setFields(fields);
+        model.setMemberViews(views);
+        model.setOverridingJson(!supertypes.isEmpty());
+        model.setLimits(limitsOf(key, fields));
+        return model;
     }
 }
