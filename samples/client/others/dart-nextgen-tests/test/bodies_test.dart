@@ -228,6 +228,37 @@ void main() {
       expect(names, ['é', 'é']);
     });
 
+    test('in JSON is read where it is empty', () async {
+      // given
+      final api = await answering(json(200, ''));
+
+      // when
+      final motto = await api.getMotto();
+
+      // then
+      expect(motto, '');
+    });
+
+    test('in JSON is handed over as it arrived by a failure', () async {
+      // given
+      final api = await answering(json(500, 'down'));
+
+      // when
+      final call = api.getMotto();
+
+      // then
+      await expectLater(
+        call,
+        throwsA(
+          isA<text_bodies.UndocumentedStatusException>().having(
+            (failure) => failure.body.text,
+            'text',
+            '"down"',
+          ),
+        ),
+      );
+    });
+
     test('is sent in UTF-8', () async {
       // given
       final api = await answering(empty());

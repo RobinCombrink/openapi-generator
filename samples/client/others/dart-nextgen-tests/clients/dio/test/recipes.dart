@@ -18,7 +18,7 @@ final class RetryOnce extends Interceptor {
     }
     options.extra['isRetried'] = true;
     try {
-      handler.resolve(await _dio.fetch<Object?>(options));
+      handler.resolve(await _dio.fetch<dynamic>(options));
     } on DioException catch (again) {
       handler.next(again);
     }
@@ -65,7 +65,7 @@ final class RefreshOnce extends Interceptor {
     try {
       await _session.refresh();
       options.headers['authorization'] = 'Bearer ${_session.token}';
-      handler.resolve(await _dio.fetch<Object?>(options));
+      handler.resolve(await _dio.fetch<dynamic>(options));
     } on DioException catch (again) {
       handler.next(again);
     }
