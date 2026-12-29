@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
@@ -320,29 +322,58 @@ final class Preparation {
         if (merged.getTypes() == null && merged.getType() == null) {
             merged.setTypes(part.getTypes());
             merged.setType(part.getType());
-            merged.setFormat(merged.getFormat() == null ? part.getFormat() : merged.getFormat());
-            merged.setItems(merged.getItems() == null ? part.getItems() : merged.getItems());
-        }
-        if (merged.getEnum() == null) {
-            merged.setEnum((List) part.getEnum());
-        }
-        if (merged.getConst() == null) {
-            merged.setConst(part.getConst());
         }
         if (Boolean.TRUE.equals(part.getNullable())) {
             merged.setNullable(true);
         }
-        merged.setPattern(merged.getPattern() == null ? part.getPattern() : merged.getPattern());
-        merged.setMinLength(merged.getMinLength() == null ? part.getMinLength() : merged.getMinLength());
-        merged.setMaxLength(merged.getMaxLength() == null ? part.getMaxLength() : merged.getMaxLength());
-        merged.setMinimum(merged.getMinimum() == null ? part.getMinimum() : merged.getMinimum());
-        merged.setMaximum(merged.getMaximum() == null ? part.getMaximum() : merged.getMaximum());
-        merged.setDependentRequired(merged.getDependentRequired() == null ? part.getDependentRequired() : merged.getDependentRequired());
-        merged.setDependentSchemas(merged.getDependentSchemas() == null ? part.getDependentSchemas() : merged.getDependentSchemas());
-        merged.setNot(merged.getNot() == null ? part.getNot() : merged.getNot());
-        merged.setIf(merged.getIf() == null ? part.getIf() : merged.getIf());
-        merged.setThen(merged.getThen() == null ? part.getThen() : merged.getThen());
-        merged.setElse(merged.getElse() == null ? part.getElse() : merged.getElse());
+        if (merged.getMinimum() == null) {
+            merged.setMinimum(part.getMinimum());
+            merged.setExclusiveMinimum(part.getExclusiveMinimum());
+        }
+        if (merged.getMaximum() == null) {
+            merged.setMaximum(part.getMaximum());
+            merged.setExclusiveMaximum(part.getExclusiveMaximum());
+        }
+        Schema given = part;
+        take(merged, given, Schema::getFormat, Schema::setFormat);
+        take(merged, given, Schema::getEnum, Schema::setEnum);
+        take(merged, given, Schema::getConst, Schema::setConst);
+        take(merged, given, Schema::getDefault, Schema::setDefault);
+        take(merged, given, Schema::getPattern, Schema::setPattern);
+        take(merged, given, Schema::getMinLength, Schema::setMinLength);
+        take(merged, given, Schema::getMaxLength, Schema::setMaxLength);
+        take(merged, given, Schema::getExclusiveMinimumValue, Schema::setExclusiveMinimumValue);
+        take(merged, given, Schema::getExclusiveMaximumValue, Schema::setExclusiveMaximumValue);
+        take(merged, given, Schema::getMultipleOf, Schema::setMultipleOf);
+        take(merged, given, Schema::getItems, Schema::setItems);
+        take(merged, given, Schema::getPrefixItems, Schema::setPrefixItems);
+        take(merged, given, Schema::getMinItems, Schema::setMinItems);
+        take(merged, given, Schema::getMaxItems, Schema::setMaxItems);
+        take(merged, given, Schema::getUniqueItems, Schema::setUniqueItems);
+        take(merged, given, Schema::getContains, Schema::setContains);
+        take(merged, given, Schema::getMinContains, Schema::setMinContains);
+        take(merged, given, Schema::getMaxContains, Schema::setMaxContains);
+        take(merged, given, Schema::getUnevaluatedItems, Schema::setUnevaluatedItems);
+        take(merged, given, Schema::getMinProperties, Schema::setMinProperties);
+        take(merged, given, Schema::getMaxProperties, Schema::setMaxProperties);
+        take(merged, given, Schema::getPropertyNames, Schema::setPropertyNames);
+        take(merged, given, Schema::getPatternProperties, Schema::setPatternProperties);
+        take(merged, given, Schema::getUnevaluatedProperties, Schema::setUnevaluatedProperties);
+        take(merged, given, Schema::getContentEncoding, Schema::setContentEncoding);
+        take(merged, given, Schema::getContentMediaType, Schema::setContentMediaType);
+        take(merged, given, Schema::getContentSchema, Schema::setContentSchema);
+        take(merged, given, Schema::getDependentRequired, Schema::setDependentRequired);
+        take(merged, given, Schema::getDependentSchemas, Schema::setDependentSchemas);
+        take(merged, given, Schema::getNot, Schema::setNot);
+        take(merged, given, Schema::getIf, Schema::setIf);
+        take(merged, given, Schema::getThen, Schema::setThen);
+        take(merged, given, Schema::getElse, Schema::setElse);
+    }
+
+    private static <T> void take(Schema merged, Schema part, Function<Schema, T> read, BiConsumer<Schema, T> write) {
+        if (read.apply(merged) == null) {
+            write.accept(merged, read.apply(part));
+        }
     }
 
     private Schema<?> unwrapOnlyChoice(Schema<?> schema) {

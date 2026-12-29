@@ -39,4 +39,24 @@ public class DartNextgenAllOfTest {
             assertThat(model.getFields()).extracting(field -> field.getType().getSource()).containsExactly("int?");
         }
     }
+
+    @Test
+    public void keepsWhatEachPartSaysOfOneValue() {
+        // given
+        String bed = "Bed: {type: object, properties: {"
+                + "seal: {allOf: [{type: string}, {contentEncoding: base64}]}, "
+                + "day: {allOf: [{type: string}, {format: date}]}, "
+                + "rows: {allOf: [{type: integer}, {exclusiveMinimum: 0, multipleOf: 5}, {default: 10}]}, "
+                + "tags: {allOf: [{type: array}, {items: {type: string}, maxItems: 3, uniqueItems: true}]}}}";
+
+        // when
+        DartModel model = bedOf(bed);
+
+        // then
+        assertThat(model.getFields()).extracting(field -> field.getType().getSource())
+                .containsExactly("Uint8List?", "DateTime?", "int", "Set<String>?");
+        assertThat(model.getFields()).extracting(DartField::getDefaultValue).containsExactly(null, null, "10", null);
+        assertThat(model.getLimits()).extracting(DartModel.Entry::getValue)
+                .containsExactly("NumberLimits(exclusiveMinimum: 0, multipleOf: 5)", "ItemLimits(maxItems: 3)");
+    }
 }
