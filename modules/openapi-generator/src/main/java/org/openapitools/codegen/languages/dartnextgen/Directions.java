@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -101,11 +102,24 @@ final class Directions {
     }
 
     private boolean isReadOnly(Schema<?> property) {
-        return Boolean.TRUE.equals(property.getReadOnly()) || Boolean.TRUE.equals(schemas.target(property).getReadOnly());
+        return isMarked(property, Schema::getReadOnly, new HashSet<>());
     }
 
     private boolean isWriteOnly(Schema<?> property) {
-        return Boolean.TRUE.equals(property.getWriteOnly()) || Boolean.TRUE.equals(schemas.target(property).getWriteOnly());
+        return isMarked(property, Schema::getWriteOnly, new HashSet<>());
+    }
+
+    private boolean isMarked(Schema<?> property, Function<Schema<?>, Boolean> mark, Set<String> seen) {
+        if (Boolean.TRUE.equals(mark.apply(property))) {
+            return true;
+        }
+        String key = Schemas.keyOf(property);
+        if (key != null && !seen.add(key)) {
+            return false;
+        }
+        Schema<?> target = schemas.target(property);
+        return Boolean.TRUE.equals(mark.apply(target))
+                || Schemas.parts(target).stream().anyMatch(part -> isMarked(part, mark, seen));
     }
 
     private String freeRequestKey(String key) {

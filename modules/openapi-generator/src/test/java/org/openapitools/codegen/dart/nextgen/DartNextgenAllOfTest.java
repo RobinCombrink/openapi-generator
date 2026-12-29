@@ -69,6 +69,56 @@ public class DartNextgenAllOfTest {
     }
 
     @Test
+    public void marksAFieldDeprecatedWhereOnePartIs() {
+        // given
+        String bed = "Bed: {type: object, properties: {"
+                + "row: {allOf: [{type: integer, deprecated: true}, {description: The row}]}, "
+                + "shed: {allOf: [{$ref: '#/components/schemas/Oak'}, {deprecated: true}]}, "
+                + "note: {allOf: [{type: string}, {description: A note}]}}}";
+
+        // when
+        DartObject model = bedOf(bed, OAK);
+
+        // then
+        assertThat(model.getFields()).extracting(DartField::isDeprecated).containsExactly(true, true, false);
+    }
+
+    @Test
+    public void separatesWhatOnePartSaysIsOnlySentOrOnlyReceived() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    post:",
+                "      operationId: addBed",
+                "      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}",
+                "      responses: {'200': {description: The bed, content: {application/json: {schema: {$ref: '#/components/schemas/Bed'}}}}}",
+                "components:",
+                "  schemas:",
+                "    " + OAK,
+                "    Serial: {type: string, readOnly: true}",
+                "    Bed:",
+                "      type: object",
+                "      required: [id, code, tree, serial, row]",
+                "      properties:",
+                "        id: {allOf: [{type: string, readOnly: true}, {description: The id}]}",
+                "        code: {allOf: [{type: string}, {writeOnly: true}]}",
+                "        tree: {allOf: [{$ref: '#/components/schemas/Oak'}, {readOnly: true}]}",
+                "        serial: {allOf: [{$ref: '#/components/schemas/Serial'}, {description: The serial}]}",
+                "        row: {allOf: [{type: integer}, {description: The row}]}",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.object("Bed").getFields()).extracting(DartField::getName).containsExactly("id", "tree", "serial", "row");
+        assertThat(generated.object("BedRequest").getFields()).extracting(DartField::getName).containsExactly("code", "row");
+    }
+
+    @Test
     public void readsAnythingWherePartsGiveTheirPatternsDifferentTypes() {
         // given
         String bed = "Bed: {type: object, properties: {labels: {allOf: ["

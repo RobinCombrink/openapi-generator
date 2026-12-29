@@ -360,6 +360,15 @@ final class Preparation {
         if (Boolean.TRUE.equals(part.getNullable())) {
             merged.setNullable(true);
         }
+        if (Boolean.TRUE.equals(part.getDeprecated())) {
+            merged.setDeprecated(true);
+        }
+        if (Boolean.TRUE.equals(part.getReadOnly())) {
+            merged.setReadOnly(true);
+        }
+        if (Boolean.TRUE.equals(part.getWriteOnly())) {
+            merged.setWriteOnly(true);
+        }
         if (merged.getMinimum() == null) {
             merged.setMinimum(part.getMinimum());
             merged.setExclusiveMinimum(part.getExclusiveMinimum());
