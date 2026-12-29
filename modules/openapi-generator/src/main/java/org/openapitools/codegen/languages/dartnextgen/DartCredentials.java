@@ -68,6 +68,9 @@ public final class DartCredentials {
         }
     }
 
+    private static final String LEFT_TO_THE_CLIENT = "left to the HTTP client";
+    private static final String NO_KIND = "the document gives it no kind the specification defines";
+
     private final Map<String, SecurityScheme> declared = new LinkedHashMap<>();
     private final UnaryOperator<String> className;
     private final RawParts rawParts;
@@ -77,13 +80,19 @@ public final class DartCredentials {
         this.className = className;
         this.rawParts = rawParts;
         if (openAPI.getComponents() != null && openAPI.getComponents().getSecuritySchemes() != null) {
-            declared.putAll(openAPI.getComponents().getSecuritySchemes());
+            openAPI.getComponents().getSecuritySchemes().forEach(this::declare);
+        }
+    }
+
+    private void declare(String key, SecurityScheme scheme) {
+        if (declared.putIfAbsent(key, scheme) == null && scheme.getType() == null) {
+            rawParts.add("security scheme " + key, LEFT_TO_THE_CLIENT, NO_KIND);
         }
     }
 
     Requirement requirementOf(List<io.swagger.v3.oas.models.security.SecurityRequirement> security) {
         if (security != null) {
-            security.forEach(alternative -> alternative.keySet().forEach(scheme -> declared.putIfAbsent(scheme, new SecurityScheme())));
+            security.forEach(alternative -> alternative.keySet().forEach(scheme -> declare(scheme, new SecurityScheme())));
         }
         Requirement requirement = Requirement.of(security, new ArrayList<>(declared.keySet()));
         slots.addAll(requirement.getRequired());
@@ -106,7 +115,7 @@ public final class DartCredentials {
     }
 
     private String exampleOf(String key) {
-        Scheme scheme = schemeOf(key, declared.get(key), new RawParts());
+        Scheme scheme = schemeOf(key, declared.get(key));
         String name = scheme.getName();
         if (scheme.isExternal()) {
             return name + ".addedByHttpClient()";
@@ -151,7 +160,7 @@ public final class DartCredentials {
     }
 
     public List<Scheme> getSchemes() {
-        return declared.entrySet().stream().map(entry -> schemeOf(entry.getKey(), entry.getValue(), rawParts)).collect(Collectors.toList());
+        return declared.entrySet().stream().map(entry -> schemeOf(entry.getKey(), entry.getValue())).collect(Collectors.toList());
     }
 
     public boolean hasSchemes() {
@@ -166,12 +175,12 @@ public final class DartCredentials {
         return getSchemes().stream().anyMatch(Scheme::isSigned);
     }
 
-    private Scheme schemeOf(String key, SecurityScheme scheme, RawParts rawParts) {
+    private Scheme schemeOf(String key, SecurityScheme scheme) {
         List<String> notes = new ArrayList<>();
         notes.add(scheme.getDescription());
         Scheme.SchemeBuilder built = Scheme.builder().key(key).name(className.apply(key)).alternatives(alternativesWith(List.of(key)));
         if (scheme.getType() == null) {
-            notes.add(rawParts.add("security scheme " + key, "left to the HTTP client", "the document gives it no kind the specification defines"));
+            notes.add(RawParts.noteOf(LEFT_TO_THE_CLIENT, NO_KIND));
             return built.external(true).doc(DartSource.paragraphs(notes)).build();
         }
         switch (scheme.getType()) {

@@ -11,6 +11,10 @@ public final class RawParts {
 
     String add(String location, String form, String reason) {
         parts.add(location + " is " + form + ": " + reason);
+        return noteOf(form, reason);
+    }
+
+    static String noteOf(String form, String reason) {
         return "This is " + form + ", since " + reason + ".";
     }
 
