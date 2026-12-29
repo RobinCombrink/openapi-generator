@@ -3,18 +3,18 @@ package org.openapitools.codegen.languages.dartnextgen;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.responses.ApiResponse;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class DartHeaders {
 
@@ -27,54 +27,45 @@ public final class DartHeaders {
         private final List<String> doc;
     }
 
+    @RequiredArgsConstructor
     private static final class Found {
         private final String name;
-        private final Set<Schemas.Kind> kinds = new LinkedHashSet<>();
-        private String description;
-
-        private Found(String name) {
-            this.name = name;
-        }
+        private final Schemas.Kind kind;
+        private final String description;
     }
 
-    private final Map<String, Found> headers = new LinkedHashMap<>();
+    private final Map<String, List<Found>> headers;
     private final Schemas schemas;
-    private final OpenAPI openAPI;
 
     DartHeaders(OpenAPI openAPI) {
         this.schemas = new Schemas(openAPI);
-        this.openAPI = openAPI;
-        Operations.all(openAPI).stream()
+        this.headers = Operations.all(openAPI).stream()
                 .filter(entry -> entry.getOperation().getResponses() != null)
                 .flatMap(entry -> entry.getOperation().getResponses().values().stream())
                 .map(response -> ModelUtils.getReferencedApiResponse(openAPI, response))
-                .forEach(this::collect);
+                .filter(response -> response.getHeaders() != null)
+                .flatMap(response -> response.getHeaders().entrySet().stream())
+                .map(entry -> foundIn(entry.getKey(), ModelUtils.getReferencedHeader(openAPI, entry.getValue())))
+                .collect(Collectors.groupingBy(found -> found.name.toLowerCase(Locale.ROOT), LinkedHashMap::new, Collectors.toList()));
     }
 
-    private void collect(ApiResponse response) {
-        if (response.getHeaders() == null) {
-            return;
-        }
-        response.getHeaders().forEach((name, shared) -> {
-            Header header = ModelUtils.getReferencedHeader(openAPI, shared);
-            Found found = headers.computeIfAbsent(name.toLowerCase(Locale.ROOT), any -> new Found(name));
-            Schema<?> schema = header.getSchema();
-            found.kinds.add(schema == null ? Schemas.Kind.STRING : schemas.resolvedKind(schema));
-            found.description = found.description == null ? header.getDescription() : found.description;
-        });
+    private Found foundIn(String name, Header header) {
+        Schema<?> schema = header.getSchema();
+        return new Found(name, schema == null ? Schemas.Kind.STRING : schemas.resolvedKind(schema), header.getDescription());
     }
 
     List<DocumentedHeader> getters(DartNames names) {
         NameRegistry registry = NameRegistry.ofMembers();
         List<DocumentedHeader> getters = new ArrayList<>();
         headers.forEach((key, found) -> {
-            String name = names.headerName(found.name);
-            registry.claim(name, "header " + found.name, "--name-mappings " + found.name + "=otherName");
+            String header = found.get(0).name;
+            String name = names.headerName(header);
+            registry.claim(name, "header " + header, "--name-mappings " + header + "=otherName");
             String text = "_all[" + DartSource.literal(key) + "]";
-            DartType type = typeOf(found.kinds);
+            DartType type = typeOf(found.stream().map(one -> one.kind).collect(Collectors.toSet()));
             List<String> notes = new ArrayList<>();
-            notes.add("The header `" + found.name + "`.");
-            notes.add(found.description);
+            notes.add("The header `" + header + "`.");
+            found.stream().map(one -> one.description).filter(Objects::nonNull).findFirst().ifPresent(notes::add);
             getters.add(new DocumentedHeader(name, type.getSource(), readerOf(type, text), DartSource.paragraphs(notes)));
         });
         registry.refuseClashes();
