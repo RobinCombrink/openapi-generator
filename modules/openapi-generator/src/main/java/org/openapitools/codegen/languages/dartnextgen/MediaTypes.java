@@ -6,8 +6,12 @@ import io.swagger.v3.oas.models.media.Schema;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 final class MediaTypes {
+
+    private static final Pattern IN_UTF_8 = Pattern.compile("(?i);\\s*charset=\"?utf-8\"?\\s*(;|$)");
+    private static final Pattern CHARSET = Pattern.compile("(?i);\\s*charset=(\"[^\"]*\"|[^;]*)");
 
     enum Format {
         JSON, TEXT, FORM, MULTIPART, BYTES, XML, EVENTS, OTHER_MULTIPART
@@ -75,6 +79,11 @@ final class MediaTypes {
         String media = schema.getContentMediaType();
         return media != null && schema.getContentEncoding() == null
                 && !isJson(media) && !media.startsWith("text/") && !media.endsWith("xml");
+    }
+
+    static String inUtf8(String mediaType) {
+        boolean isLabelled = IN_UTF_8.matcher(mediaType).find();
+        return isLabelled ? mediaType : CHARSET.matcher(mediaType).replaceAll("") + "; charset=utf-8";
     }
 
     static boolean isRange(String mediaType) {

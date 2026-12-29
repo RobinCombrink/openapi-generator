@@ -429,7 +429,7 @@ final class OperationBuilder {
             case TEXT:
             case XML:
                 String text = MediaTypes.isRange(variant.mediaType) ? "text/plain" : variant.mediaType;
-                return "TextBody(" + value + ", " + DartSource.literal(text.contains("charset") ? text : text + "; charset=utf-8") + ")";
+                return "TextBody(" + value + ", " + DartSource.literal(MediaTypes.inUtf8(text)) + ")";
             default:
                 return "FileBody(" + value + (MediaTypes.isRange(variant.mediaType) ? "" : ", contentType: " + mediaType) + ")";
         }

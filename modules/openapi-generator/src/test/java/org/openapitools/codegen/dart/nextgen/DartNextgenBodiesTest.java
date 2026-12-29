@@ -63,6 +63,22 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void labelsATextWithTheEncodingItIsSentIn() {
+        // given
+        String schema = ": {schema: {type: string}}";
+
+        // when
+        String latin = saving("text/plain; charset=iso-8859-1; format=flowed" + schema).getFiles().get(BEDS_API);
+        String unlabelled = saving("text/csv" + schema).getFiles().get(BEDS_API);
+        String labelled = saving("text/plain;charset=UTF-8" + schema).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(latin).contains("TextBody(body, 'text/plain; format=flowed; charset=utf-8')");
+        assertThat(unlabelled).contains("TextBody(body, 'text/csv; charset=utf-8')");
+        assertThat(labelled).contains("TextBody(body, 'text/plain;charset=UTF-8')");
+    }
+
+    @Test
     public void givesOneClassToAWebhookRepeatedForEachMediaType() {
         // given
         String schema = "{schema: {type: object, properties: {row: {type: integer}}}}";
