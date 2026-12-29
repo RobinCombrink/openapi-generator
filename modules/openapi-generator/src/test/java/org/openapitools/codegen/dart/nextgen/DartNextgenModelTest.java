@@ -124,19 +124,40 @@ public class DartNextgenModelTest {
     }
 
     @Test
-    public void givesOneSchemaOrNullTheSchemasOwnType() {
+    public void givesAOneOfOneSchemaAndNullTheSchemasOwnType() {
         // given
-        GeneratedPackage oneOf = GeneratedPackage.of("one-of");
-        GeneratedPackage anyOf = GeneratedPackage.of("any-of");
+        GeneratedPackage generated = GeneratedPackage.of("one-of");
 
         // when
-        Map<String, String> holder = fieldsOf(oneOf.model("Holder"));
-        Map<String, String> member = fieldsOf(anyOf.model("Member"));
+        Map<String, String> holder = fieldsOf(generated.model("Holder"));
 
         // then
         assertThat(holder).containsEntry("mail", "Mail?");
-        assertThat(oneOf.getDocument().getModels()).extracting(DartModel::getName).noneMatch(name -> name.contains("HolderMail"));
-        assertThat(member).containsEntry("mailbox", "Mailbox?").containsEntry("plan", "String?");
+        assertThat(generated.getDocument().getModels()).extracting(DartModel::getName).noneMatch(name -> name.contains("HolderMail"));
+    }
+
+    @Test
+    public void givesAnAnyOfOneSchemaAndNullTheSchemasOwnType() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("any-of");
+
+        // when
+        Map<String, String> member = fieldsOf(generated.model("Member"));
+
+        // then
+        assertThat(member).containsEntry("mailbox", "Mailbox?");
+    }
+
+    @Test
+    public void givesListedValuesBesideAnyTextThePlainTextType() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("any-of");
+
+        // when
+        Map<String, String> member = fieldsOf(generated.model("Member"));
+
+        // then
+        assertThat(member).containsEntry("plan", "String?");
     }
 
     @Test
@@ -150,8 +171,30 @@ public class DartNextgenModelTest {
         // then
         assertThat(contact.isViews()).isTrue();
         assertThat(contact.getMemberViews()).extracting(DartField::getName).containsExactly("mailbox", "line");
-        assertThat(generated.model("Tagged").isUnion()).isTrue();
-        assertThat(generated.model("TextOrContact").isUnion()).isTrue();
+    }
+
+    @Test
+    public void makesAnAnyOfWithADiscriminatorAUnion() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("any-of");
+
+        // when
+        DartModel tagged = generated.model("Tagged");
+
+        // then
+        assertThat(tagged.isUnion()).isTrue();
+    }
+
+    @Test
+    public void makesAnAnyOfTextAndObjectsAUnion() {
+        // given
+        GeneratedPackage generated = GeneratedPackage.of("any-of");
+
+        // when
+        DartModel textOrContact = generated.model("TextOrContact");
+
+        // then
+        assertThat(textOrContact.isUnion()).isTrue();
     }
 
     @Test

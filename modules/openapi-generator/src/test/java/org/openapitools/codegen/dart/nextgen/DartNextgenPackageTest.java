@@ -106,14 +106,21 @@ public class DartNextgenPackageTest {
     }
 
     @Test
-    public void differsBetweenItsClientsOnlyWhereTheClientIsUsed() {
+    public void differsBetweenItsClientsOnlyWhereTheClientIsUsed() throws IOException {
         // given
-        List<String> features = List.of("operations", "failures", "security", "multipart", "binary", "text");
+        List<String> features;
+        try (Stream<Path> documents = Files.list(Path.of("src/test/resources/3_1/dart-nextgen"))) {
+            features = documents.map(document -> document.getFileName().toString().replace(".yaml", ""))
+                    .filter(feature -> !feature.equals("missing-schema"))
+                    .collect(Collectors.toList());
+        }
+        assertThat(features).contains("operations", "security");
 
         for (String feature : features) {
             // when
-            Map<String, String> http = GeneratedPackage.of(feature).getFiles();
-            Map<String, String> dio = GeneratedPackage.of(feature, configurator -> configurator.setLibrary("dio")).getFiles();
+            Map<String, String> http = withoutValidation(feature).getFiles();
+            Map<String, String> dio = GeneratedPackage.of(feature,
+                    configurator -> configurator.setValidateSpec(false).setLibrary("dio")).getFiles();
             List<String> different = http.keySet().stream()
                     .filter(path -> !http.get(path).equals(dio.get(path)))
                     .collect(Collectors.toList());
@@ -188,18 +195,16 @@ public class DartNextgenPackageTest {
     @Test
     public void importsNothingOnlyOnePlatformHas() {
         // given
-        Map<String, String> files = GeneratedPackage.of("multipart").getFiles();
+        GeneratedPackage generated = GeneratedPackage.of("multipart");
 
         // when
-        List<String> bound = files.entrySet().stream()
+        Map<String, String> library = generated.getFiles().entrySet().stream()
                 .filter(file -> file.getKey().startsWith("lib/"))
-                .filter(file -> file.getValue().contains("dart:io") || file.getValue().contains("dart:js")
-                        || file.getValue().contains("dart:html"))
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toList());
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         // then
-        assertThat(bound).isEmpty();
+        assertThat(library).containsKeys("lib/src/runtime/api_client.dart", "lib/src/runtime/upload_file.dart");
+        assertThat(library).allSatisfy((path, source) -> assertThat(source).doesNotContain("dart:io", "dart:js", "dart:html"));
     }
 
     @Test
@@ -214,7 +219,7 @@ public class DartNextgenPackageTest {
                 .collect(Collectors.joining());
 
         // then
-        assertThat(everything).doesNotContain("orderPaid(");
+        assertThat(everything).contains("subscribe(").doesNotContain("orderPaid(");
         assertThat(generated.getFiles()).containsKey("lib/src/model/order_paid.dart");
     }
 
@@ -245,6 +250,32 @@ public class DartNextgenPackageTest {
         // then
         assertThat(api).contains("Leads to [RowsApi.listRows].")
                 .contains("Leads to `https://example.com/guide.yaml#/paths/~1guide/get`.");
+    }
+
+    @Test
+    public void writesThePubspecItsOptionsDescribe() {
+        // given
+        Map<String, Object> options = Map.of(
+                "pubName", "garden",
+                "pubVersion", "1.2.3",
+                "pubDescription", "A client of the garden",
+                "pubHomepage", "https://example.com",
+                "pubRepository", "https://example.com/garden.git",
+                "pubPublishTo", "none");
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.setAdditionalProperties(options), HEAD, "paths: {}");
+
+        // then
+        Map<String, Object> pubspec = new org.yaml.snakeyaml.Yaml().load(generated.getFiles().get("pubspec.yaml"));
+        assertThat(pubspec).containsEntry("name", "garden")
+                .containsEntry("version", "1.2.3")
+                .containsEntry("description", "A client of the garden")
+                .containsEntry("homepage", "https://example.com")
+                .containsEntry("repository", "https://example.com/garden.git")
+                .containsEntry("publish_to", "none");
+        assertThat(generated.getFiles()).containsKey("lib/garden.dart");
     }
 
     @Test
