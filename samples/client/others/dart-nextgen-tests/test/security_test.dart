@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clients/clients.dart';
@@ -89,6 +90,86 @@ void main() {
       [for (final request in server.requests) request.headers['authorization']],
       ['Bearer u', 'Basic ${base64.encode(utf8.encode('ada:secret'))}'],
     );
+  });
+
+  test('Credentials that belong together are all sent', () async {
+    // given
+    final api = PairedApi(
+      client,
+      AppKeyAndQueryKeyAndSession(
+        AppKey(() => 'k'),
+        QueryKey(() => 'q'),
+        Session(() => 's'),
+      ),
+    );
+
+    // when
+    await api.getPaired();
+
+    // then
+    expect(
+      (
+        server.only.headers['x-app-key'],
+        server.only.target,
+        server.only.headers['cookie'],
+      ),
+      ('k', '/paired?key=q', 'session=s'),
+    );
+  });
+
+  test('Credentials that belong together are read at once', () async {
+    // given
+    final asked = <String>[];
+    final answer = Completer<String>();
+    Future<String> read(String name) {
+      asked.add(name);
+      return answer.future;
+    }
+
+    final api = PairedApi(
+      client,
+      AppKeyAndQueryKeyAndSession(
+        AppKey(() => read('key')),
+        QueryKey(() => read('query')),
+        Session(() => read('session')),
+      ),
+    );
+
+    // when
+    final call = api.getPaired();
+    await pumpEventQueue();
+    final askedBeforeAnAnswer = [...asked];
+    answer.complete('t');
+    await call;
+
+    // then
+    expect(askedBeforeAnAnswer, ['key', 'query', 'session']);
+  });
+
+  test('The credentials of one request are read at once', () async {
+    // given
+    final asked = <String>[];
+    final answer = Completer<String>();
+    Future<String> read(String name) {
+      asked.add(name);
+      return answer.future;
+    }
+
+    final api = EitherApi(
+      client,
+      AdminToken(() => read('admin')),
+      UserToken(() => read('user')),
+    );
+
+    // when
+    final call = api.getEither();
+    await pumpEventQueue();
+    final askedBeforeAnAnswer = [...asked];
+    answer.complete('t');
+    await call;
+
+    // then
+    expect(askedBeforeAnAnswer, ['admin', 'user']);
   });
 
   test(

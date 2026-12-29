@@ -5,6 +5,7 @@ paths:
   /keyed: {get: {tags: [keyed], operationId: getKeyed, security: [{appKey: []}], responses: {'204': {description: Done}}}}
   /admin: {get: {tags: [admin], operationId: getAdmin, security: [{adminToken: []}], responses: {'204': {description: Done}}}}
   /either: {get: {tags: [either], operationId: getEither, security: [{adminToken: [], basicAuth: []}, {adminToken: [], userToken: []}], responses: {'204': {description: Done}}}}
+  /paired: {get: {tags: [paired], operationId: getPaired, security: [{appKey: [], queryKey: [], session: []}, {userToken: []}], responses: {'204': {description: Done}}}}
   /login: {post: {tags: [user], operationId: login, security: [{}], responses: {'204': {description: Done}}}}
   /logout: {post: {tags: [user], operationId: logout, responses: {'204': {description: Done}}}}
   /feed: {get: {tags: [user], operationId: getFeed, security: [{}, {userToken: []}], responses: {'204': {description: Done}}}}
