@@ -50,6 +50,29 @@ public class DartNextgenStatedValuesTest {
     }
 
     @Test
+    public void saysTheDefaultOfAParameterThatListsItsValues() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: listBeds",
+                "      parameters:",
+                "        - {name: soil, in: query, schema: {type: string, enum: [clay, sand], default: sand}}",
+                "      responses: {'204': {description: Done}}",
+        };
+
+        // when
+        String api = GeneratedPackage.from(document).getFiles().get("lib/src/api/beds_api.dart");
+
+        // then
+        assertThat(api).containsOnlyOnce("/// [soil]: The server assumes `sand` where this is left out.");
+    }
+
+    @Test
     public void keepsTheSecondsOfATimeThatHasNone() {
         // given
         String[] document = documentOf("3.0.3", "Moment: {type: string, format: date-time, enum: ['2024-01-15T10:00:00Z']}");

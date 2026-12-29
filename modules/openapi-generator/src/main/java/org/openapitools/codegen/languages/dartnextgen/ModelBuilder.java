@@ -486,7 +486,7 @@ final class ModelBuilder {
         }
         boolean isPatched = !options.isPatchOnly() || Boolean.TRUE.equals(Schemas.extension(owner, Schemas.PATCHED));
         boolean isOptional = !isRequired && isNullable && options.isUseOptional() && isPatched && !isInFileForm;
-        Object stated = schema.getDefault() == null ? schemas.resolved(schema).getDefault() : schema.getDefault();
+        Object stated = schemas.assumedValue(schema);
         String defaultValue = isRequired || isNullable || stated == null ? null : defaultOf(schema, type, stated);
         if (stated != null && defaultValue == null) {
             notes.add("The server assumes `" + textOfDefault(stated) + "` where this is left out.");

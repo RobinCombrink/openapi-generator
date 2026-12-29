@@ -230,6 +230,10 @@ final class Schemas {
         return kept;
     }
 
+    Object assumedValue(Schema<?> schema) {
+        return schema.getDefault() == null ? resolved(schema).getDefault() : schema.getDefault();
+    }
+
     List<Schema<?>> members(Schema<?> schema) {
         Set<String> named = new LinkedHashSet<>();
         List<Schema<?>> choices = choices(schema).stream()

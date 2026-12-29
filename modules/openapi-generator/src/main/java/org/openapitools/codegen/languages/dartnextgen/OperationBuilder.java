@@ -719,8 +719,8 @@ final class OperationBuilder {
         } else {
             notes.add(rawNote("This", schema, location));
         }
-        if (schema != null && schemas.resolved(schema).getDefault() != null) {
-            notes.add("The server assumes `" + DartSource.textOf(schemas.resolved(schema).getDefault()) + "` where this is left out.");
+        if (schema != null && schemas.assumedValue(schema) != null) {
+            notes.add("The server assumes `" + DartSource.textOf(schemas.assumedValue(schema)) + "` where this is left out.");
         }
         if (place == Place.QUERY && Boolean.TRUE.equals(parameter.getAllowReserved())) {
             notes.add("`&` and `#` in it change the address unless the app escapes them.");
