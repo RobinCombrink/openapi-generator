@@ -21,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -234,7 +235,7 @@ final class OperationBuilder {
             method.download(isStreamed)
                     .answerType(only.getSource())
                     .returnType(isStreamed ? "ApiDownload" : "ApiCall<" + only.getSource() + ">")
-                    .successes(List.of(new DartOperation.Decoder("'2XX'", present.get(0).decoder)));
+                    .successes(decodersOf(bodies));
             return;
         }
         if (types.size() == 1 && empty == 1 && !only.isNullable()) {
@@ -242,9 +243,7 @@ final class OperationBuilder {
             notes.add("Gives `null` where the answer is `" + emptyStatus + "`.");
             method.answerType(only.getSource() + "?")
                     .returnType("ApiCall<" + only.getSource() + "?>")
-                    .successes(List.of(
-                            new DartOperation.Decoder(statusLiteral(emptyStatus), "(_) => null"),
-                            new DartOperation.Decoder("'2XX'", present.get(0).decoder)));
+                    .successes(decodersOf(bodies));
             return;
         }
         String base = names.className(name + "_success");
@@ -260,6 +259,19 @@ final class OperationBuilder {
         });
         outcomes.add(outcomeOf(base, answers));
         method.answerType(base).returnType("ApiCall<" + base + ">").successes(decoders);
+    }
+
+    private static List<DartOperation.Decoder> decodersOf(Map<String, ReadBody> bodies) {
+        String anySuccess = statusLiteral("2XX");
+        Map<String, String> decoders = new LinkedHashMap<>();
+        bodies.forEach((status, body) -> decoders.put(statusLiteral(status), body == null ? "(_) => null" : body.decoder));
+        bodies.values().stream().filter(Objects::nonNull).findFirst()
+                .ifPresent(body -> decoders.putIfAbsent(anySuccess, body.decoder));
+        String other = decoders.get(anySuccess);
+        return decoders.entrySet().stream()
+                .filter(decoder -> decoder.getKey().equals(anySuccess) || !decoder.getValue().equals(other))
+                .map(decoder -> new DartOperation.Decoder(decoder.getKey(), decoder.getValue()))
+                .collect(Collectors.toList());
     }
 
     private static String statusLiteral(String status) {

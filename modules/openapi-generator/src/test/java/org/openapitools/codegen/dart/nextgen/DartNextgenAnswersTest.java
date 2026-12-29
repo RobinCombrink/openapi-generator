@@ -1,0 +1,51 @@
+package org.openapitools.codegen.dart.nextgen;
+
+import org.testng.annotations.Test;
+
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class DartNextgenAnswersTest {
+
+    private static String beds(String... responses) {
+        return GeneratedPackage.from(Stream.concat(Stream.of(
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths:",
+                "  /beds:",
+                "    get:",
+                "      tags: [beds]",
+                "      operationId: getBed",
+                "      responses:"
+        ), Stream.of(responses).map(line -> "        " + line)).toArray(String[]::new)).getFiles().get("lib/src/api/beds_api.dart");
+    }
+
+    @Test
+    public void readsEachStatusInItsOwnMediaTypeWhereBothGiveText() {
+        // given
+        String asJson = "'200': {description: One, content: {application/json: {schema: {type: string}}}}";
+        String asText = "'201': {description: New, content: {text/plain: {schema: {type: string}}}}";
+
+        // when
+        String api = beds(asJson, asText);
+
+        // then
+        assertThat(api).contains("ApiCall<String> getBed(")
+                .containsSubsequence("'201': textBody,", "'2XX': jsonBody(decodeString),");
+    }
+
+    @Test
+    public void readsTheDocumentedStatusWhereAnyOtherSuccessIsEmpty() {
+        // given
+        String one = "'200': {description: One, content: {application/json: {schema: {type: string}}}}";
+        String other = "'2XX': {description: Nothing}";
+
+        // when
+        String api = beds(one, other);
+
+        // then
+        assertThat(api).contains("ApiCall<String?> getBed(")
+                .containsSubsequence("'200': jsonBody(decodeString),", "'2XX': (_) => null,");
+    }
+}
