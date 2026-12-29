@@ -36,4 +36,21 @@ public class DartNextgenExtensionTypesTest {
         // then
         assertThat(source).contains("deepEquality.equals(other.print, print)").contains("deepEquality.hash(print)");
     }
+
+    @Test
+    public void readsADefaultIntoTheValueAnExtensionTypeHolds() {
+        // given
+        String day = "Day: {type: string, format: date}";
+        String rows = "Rows: {type: integer}";
+        String bed = "Bed: {type: object, properties: {"
+                + "day: {allOf: [{$ref: '#/components/schemas/Day'}], default: '2024-01-30'}, "
+                + "rows: {allOf: [{$ref: '#/components/schemas/Rows'}], default: 3}}}";
+
+        // when
+        List<String> defaults = withExtensionTypes(day, rows, bed).model("Bed").getFields().stream()
+                .map(DartField::getDefaultValue).collect(Collectors.toList());
+
+        // then
+        assertThat(defaults).containsExactly("Day.fromJson('2024-01-30')", "const Rows(3)");
+    }
 }

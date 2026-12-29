@@ -1,5 +1,6 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import org.openapitools.codegen.languages.dartnextgen.DartField;
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
 import org.testng.annotations.Test;
 
@@ -81,5 +82,21 @@ public class DartNextgenStatedValuesTest {
         // then
         assertThat(seed.getValueType().getSource()).isEqualTo("num");
         assertThat(seed.getValues()).extracting(DartModel.Entry::getValue).containsExactly("18446744073709551615.0");
+    }
+
+    @Test
+    public void saysTheDefaultOfATypeOnlyTheAppKnows() {
+        // given
+        String[] document = documentOf("3.1.0",
+                "Bed: {type: object, properties: {price: {type: number, default: 2}, isDry: {type: boolean, default: true}}}");
+
+        // when
+        DartModel bed = GeneratedPackage.from(configurator -> configurator
+                .addTypeMapping("number", "Money").addTypeMapping("boolean", "Flag"), document).model("Bed");
+
+        // then
+        assertThat(bed.getFields()).extracting(DartField::getDefaultValue).containsOnlyNulls();
+        assertThat(bed.getFields()).extracting(field -> String.join(" ", field.getDoc())).containsExactly(
+                "/// The server assumes `2` where this is left out.", "/// The server assumes `true` where this is left out.");
     }
 }

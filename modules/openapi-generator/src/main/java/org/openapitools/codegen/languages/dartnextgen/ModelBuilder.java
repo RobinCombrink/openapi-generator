@@ -534,16 +534,10 @@ final class ModelBuilder {
                         .findFirst()
                         .orElse(null);
             case BOOLEAN:
-                return text.equals("true") || text.equals("false") ? named(schema, text) : null;
             case INTEGER:
-                return text.matches("-?\\d+") ? named(schema, text) : null;
             case NUMBER:
-                return text.matches("-?\\d+(\\.\\d+)?") ? named(schema, type.equals(DartType.DOUBLE) && !text.contains(".") ? text + ".0" : text) : null;
             case STRING:
-                if (type.equals(DartType.STRING) || nameFor(schema) != null) {
-                    return named(schema, DartSource.literal(text));
-                }
-                return isDate(type, text) ? type.getDecoder() + "(" + DartSource.literal(text) + ")" : null;
+                return scalarDefault(schema, type, text);
             case LIST:
                 return stated instanceof Collection || stated instanceof com.fasterxml.jackson.databind.node.ArrayNode
                         ? decodedDefault(resolved.getItems(), type, stated)
@@ -551,6 +545,35 @@ final class ModelBuilder {
             default:
                 return null;
         }
+    }
+
+    private String scalarDefault(Schema<?> schema, DartType type, String text) {
+        DartType held = heldBy(schema);
+        String literal = literalOf(held == null ? type : held, text);
+        if (literal != null) {
+            return held == null ? literal : "const " + type.getSource() + "(" + literal + ")";
+        }
+        return isDate(held == null ? type : held, text) ? type.getDecoder() + "(" + DartSource.literal(text) + ")" : null;
+    }
+
+    private static String literalOf(DartType type, String text) {
+        if (type.equals(DartType.STRING)) {
+            return DartSource.literal(text);
+        }
+        if (type.equals(DartType.BOOL)) {
+            return text.equals("true") || text.equals("false") ? text : null;
+        }
+        boolean isNumber = type.equals(DartType.INT) || type.equals(DartType.NUM) || type.equals(DartType.DOUBLE);
+        if (!isNumber || !text.matches("-?\\d+(\\.\\d+)?")) {
+            return null;
+        }
+        if (type.equals(DartType.INT)) {
+            return DartSource.isInt(new java.math.BigDecimal(text)) ? DartSource.number(new java.math.BigDecimal(text)) : null;
+        }
+        if (text.contains(".")) {
+            return text;
+        }
+        return type.equals(DartType.DOUBLE) ? text + ".0" : DartSource.number(new java.math.BigDecimal(text));
     }
 
     private static boolean isDate(DartType type, String text) {
@@ -566,11 +589,6 @@ final class ModelBuilder {
         boolean areScalars = item != null && schemas.classKey(item) == null
                 && Set.of(Schemas.Kind.STRING, Schemas.Kind.INTEGER, Schemas.Kind.NUMBER, Schemas.Kind.BOOLEAN).contains(schemas.resolvedKind(item));
         return areScalars ? type.getDecoder() + "(const " + literal + ")" : null;
-    }
-
-    private String named(Schema<?> schema, String literal) {
-        String name = nameFor(schema);
-        return name == null ? literal : "const " + name + "(" + literal + ")";
     }
 
     private List<String> interfacesOf(String key) {
