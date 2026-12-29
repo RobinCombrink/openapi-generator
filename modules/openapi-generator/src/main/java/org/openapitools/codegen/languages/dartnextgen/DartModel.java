@@ -274,6 +274,10 @@ public final class DartModel {
         return fields.stream().filter(DartField::isFixed).collect(Collectors.toList());
     }
 
+    public boolean isConstant() {
+        return fields.stream().noneMatch(DartField::isFixedAtRunTime);
+    }
+
     public List<DartField> getDeclared() {
         return fields.stream().filter(DartField::isDeclared).collect(Collectors.toList());
     }

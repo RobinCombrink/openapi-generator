@@ -1,6 +1,6 @@
 final class {{name}}{{{declaration}}} {
 {{#publicConstructor}}
-  const {{name}}({{#hasAsked}}{
+  {{#constant}}const {{/constant}}{{name}}({{#hasAsked}}{
 {{#asked}}
     {{#privateConstructor}}{{{parameter}}}{{/privateConstructor}}{{^privateConstructor}}{{{formal}}}{{/privateConstructor}},
 {{/asked}}

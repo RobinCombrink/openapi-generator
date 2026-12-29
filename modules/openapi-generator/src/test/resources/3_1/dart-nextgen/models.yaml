@@ -47,6 +47,14 @@ components:
         beds: {type: array, items: {$ref: '#/components/schemas/Bed'}}
         bedsByName: {type: object, additionalProperties: {$ref: '#/components/schemas/Bed'}}
         anything: {}
+    Opening:
+      type: object
+      required: [garden, day, at, seal]
+      properties:
+        garden: {type: string}
+        day: {type: string, format: date, const: '2024-03-01'}
+        at: {type: string, format: date-time, const: '2024-03-01T08:00:00Z'}
+        seal: {type: string, format: byte, const: AQI=}
     PlantPatch:
       type: object
       properties:

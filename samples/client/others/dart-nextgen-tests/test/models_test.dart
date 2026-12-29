@@ -40,6 +40,19 @@ void main() {
     );
   });
 
+  test('A date, a time and bytes the document fixes are filled in', () {
+    // given
+    const garden = 'north';
+
+    // when
+    final opening = Opening(garden: garden);
+
+    // then
+    expect(opening.day, DateTime(2024, 3));
+    expect(opening.at, DateTime.utc(2024, 3, 1, 8));
+    expect(opening.seal, [1, 2]);
+  });
+
   test('A whole number too large for an integer is refused', () {
     // given
     final json = jsonDecode('{"row": 9223372036854775808}');

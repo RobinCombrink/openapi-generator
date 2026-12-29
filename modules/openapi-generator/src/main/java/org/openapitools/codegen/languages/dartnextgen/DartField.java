@@ -97,7 +97,11 @@ public final class DartField {
     }
 
     public String getFixedArgument() {
-        return name + ": " + fixedValue;
+        return name + ": " + (isFixedAtRunTime() ? type.getDecoder() + "(" + fixedValue + ")" : fixedValue);
+    }
+
+    boolean isFixedAtRunTime() {
+        return isFixed() && !type.isWrittenAsItIs();
     }
 
     public String getKeptArgument() {

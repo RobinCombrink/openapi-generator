@@ -85,6 +85,45 @@ public class DartNextgenStatedValuesTest {
     }
 
     @Test
+    public void decodesAFixedValueIntoTheTypeOfItsField() {
+        // given
+        String[] document = documentOf("3.1.0",
+                "Opening: {type: object, required: [day, at, seal, shed, rows], properties: {"
+                        + "day: {type: string, format: date, const: '2024-03-01'}, "
+                        + "at: {type: string, format: date-time, const: '2024-03-01T08:00:00Z'}, "
+                        + "seal: {type: string, format: byte, const: 'AQI='}, "
+                        + "shed: {type: string, format: uuid, const: 'north'}, rows: {type: number, const: 2}}}");
+
+        // when
+        DartModel opening = GeneratedPackage.from(
+                configurator -> configurator.addTypeMapping("uuid", "ShedId"), document).model("Opening");
+
+        // then
+        assertThat(opening.getFixed()).extracting(DartField::getFixedArgument).containsExactly(
+                "day: decodeDate('2024-03-01')", "at: decodeDateTime('2024-03-01T08:00:00Z')",
+                "seal: decodeBytes('AQI=')", "shed: ShedId.fromJson('north')", "rows: 2");
+    }
+
+    @Test
+    public void leavesConstOutOnlyWhereAFixedValueIsDecoded() {
+        // given
+        String[] document = documentOf("3.1.0",
+                "Named: {type: object, required: [kind], properties: {kind: {type: string, const: rose}}}",
+                "Opened: {type: object, required: [day], properties: {day: {type: string, format: date, const: '2024-03-01'}}}",
+                "Shed: {type: object, required: [kind, built], discriminator: {propertyName: kind}, "
+                        + "properties: {kind: {type: string}, built: {type: string, format: date, const: '2024-03-01'}}}",
+                "Barn: {allOf: [{$ref: '#/components/schemas/Shed'}, {type: object, properties: {size: {type: integer}}}]}");
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.model("Named").isConstant()).isTrue();
+        assertThat(generated.model("Opened").isConstant()).isFalse();
+        assertThat(generated.model("Barn").isConstant()).isFalse();
+    }
+
+    @Test
     public void saysTheDefaultOfATypeOnlyTheAppKnows() {
         // given
         String[] document = documentOf("3.1.0",
