@@ -95,6 +95,24 @@ public class DartNextgenServersTest {
     }
 
     @Test
+    public void assumesTheFirstListedValueOfAServerVariableWithoutADefault() {
+        // given
+        String server = "{url: 'https://{region}.example.com', variables: {region: {enum: [eu, us]}}}";
+
+        // when
+        DartServers.Address address = GeneratedPackage.from(configurator -> configurator.setValidateSpec(false),
+                "openapi: 3.0.4",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "servers: [" + server + "]").getDocument().getServers().getAddresses().get(0);
+
+        // then
+        assertThat(address.getLiteral()).isEqualTo("'https://eu.example.com'");
+        assertThat(address.getVariables().get(0).getDefaultValue()).isEqualTo("ServerRegion.eu");
+        assertThat(address.getVariables().get(0).getValues()).extracting(DartModel.Entry::getName).containsExactly("eu", "us");
+    }
+
+    @Test
     public void refusesValuesOfAServerVariableThatGiveOneName() {
         // given
         String server = "{url: 'https://{region}.example.com', variables: {region: {default: us-east, enum: [us_east, eu]}}}";

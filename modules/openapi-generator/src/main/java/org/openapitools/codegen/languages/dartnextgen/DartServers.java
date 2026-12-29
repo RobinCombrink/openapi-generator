@@ -97,7 +97,7 @@ public final class DartServers {
         String url = server.getUrl();
         if (server.getVariables() != null) {
             for (Map.Entry<String, ServerVariable> variable : server.getVariables().entrySet()) {
-                url = url.replace("{" + variable.getKey() + "}", String.valueOf(variable.getValue().getDefault()));
+                url = url.replace("{" + variable.getKey() + "}", assumedValueOf(variable.getValue()));
             }
         }
         return url;
@@ -119,8 +119,13 @@ public final class DartServers {
 
     private static Set<String> valuesOf(ServerVariable variable) {
         Set<String> values = new LinkedHashSet<>(variable.getEnum() == null ? List.of() : variable.getEnum());
-        values.add(String.valueOf(variable.getDefault()));
+        values.add(assumedValueOf(variable));
         return values;
+    }
+
+    private static String assumedValueOf(ServerVariable variable) {
+        boolean isListedOnly = variable.getDefault() == null && variable.getEnum() != null && !variable.getEnum().isEmpty();
+        return isListedOnly ? variable.getEnum().get(0) : String.valueOf(variable.getDefault());
     }
 
     private Address addressOf(Server server, String name) {
@@ -165,7 +170,7 @@ public final class DartServers {
 
     private Variable variableOf(String server, String key, ServerVariable variable) {
         String name = names.fieldName(key);
-        String assumed = String.valueOf(variable.getDefault());
+        String assumed = assumedValueOf(variable);
         if (variable.getEnum() == null || variable.getEnum().isEmpty()) {
             return Variable.builder()
                     .name(name)
