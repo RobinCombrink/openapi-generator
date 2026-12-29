@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.ModelUtils.hasProperties;
@@ -495,9 +496,22 @@ final class Schemas {
     }
 
     static void declare(Map<String, Schema<?>> properties, String name, Schema<?> schema) {
-        if (!properties.containsKey(name) || !saysNothing(schema)) {
-            properties.put(name, schema);
-        }
+        boolean isRestated = properties.containsKey(name) && saysNothing(schema);
+        properties.put(name, isRestated ? annotated(properties.get(name), schema) : schema);
+    }
+
+    private static Schema<?> annotated(Schema<?> known, Schema restated) {
+        Schema annotated = SchemaCopy.of(known);
+        annotated.setDescription(restated.getDescription() == null ? known.getDescription() : restated.getDescription());
+        annotated.setDefault(restated.getDefault() == null ? known.getDefault() : restated.getDefault());
+        annotated.setDeprecated(either(known, restated, Schema::getDeprecated));
+        annotated.setReadOnly(either(known, restated, Schema::getReadOnly));
+        annotated.setWriteOnly(either(known, restated, Schema::getWriteOnly));
+        return annotated;
+    }
+
+    static Boolean either(Schema<?> one, Schema<?> other, Function<Schema<?>, Boolean> mark) {
+        return Boolean.TRUE.equals(mark.apply(one)) || Boolean.TRUE.equals(mark.apply(other)) ? true : null;
     }
 
     static Map<String, Schema<?>> ownProperties(Schema<?> schema) {

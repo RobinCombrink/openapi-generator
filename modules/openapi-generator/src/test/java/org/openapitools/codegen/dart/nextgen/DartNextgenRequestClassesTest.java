@@ -72,6 +72,24 @@ public class DartNextgenRequestClassesTest {
     }
 
     @Test
+    public void separatesWhatALaterPartOnlyMarks() {
+        // given
+        String user = "User: {allOf: [{type: object, required: [password, id], properties: "
+                + "{password: {type: string}, id: {type: integer}, name: {type: string}}}, "
+                + "{type: object, properties: {password: {writeOnly: true}, id: {readOnly: true}, name: {deprecated: true, default: Rose}}}]}";
+
+        // when
+        GeneratedPackage generated = savingAUser(user);
+
+        // then
+        assertThat(generated.object("User").getFields()).extracting(DartField::getName).containsExactly("id", "name");
+        assertThat(generated.object("User").getFields()).extracting(field -> field.getType().getSource()).containsExactly("int", "String");
+        assertThat(generated.object("User").getFields()).extracting(DartField::isDeprecated).containsExactly(false, true);
+        assertThat(generated.object("User").getFields()).extracting(DartField::getDefaultValue).containsExactly(null, "'Rose'");
+        assertThat(generated.object("UserRequest").getFields()).extracting(DartField::getName).containsExactly("password", "name");
+    }
+
+    @Test
     public void leavesTheNameOfARequestToTheSchemaThatHasIt() {
         // given
         String user = "User: " + SPLIT;
