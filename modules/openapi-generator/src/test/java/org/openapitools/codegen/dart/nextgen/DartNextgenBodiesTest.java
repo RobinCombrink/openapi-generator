@@ -151,6 +151,22 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void keepsTheTagOfAChildSentWithARawField() {
+        // given
+        String bed = "Bed: {type: object, required: [kind], discriminator: {propertyName: kind}, properties: {kind: {type: string}}}";
+        String raised = "Raised: {allOf: [{$ref: '#/components/schemas/Bed'}, "
+                + "{type: object, properties: {place: {type: object, properties: {row: {type: integer}}}}}]}";
+        String form = "multipart/form-data: {schema: {$ref: '#/components/schemas/Raised'}, encoding: {place: {contentType: application/xml}}}";
+
+        // when
+        GeneratedPackage generated = savingInAForm(form, bed, raised);
+
+        // then
+        assertThat(generated.getFiles().get("lib/src/model/save_bed_request.dart")).contains("kind: 'Raised'");
+        assertThat(generated.getFiles().get("lib/src/model/bed.dart")).doesNotContain("saveBed_request");
+    }
+
+    @Test
     public void sendsAFileOnlyAsMultipartWhereAnotherFieldIsRaw() {
         // given
         String bed = "Bed: {type: object, properties: {photo: {type: string, format: binary}, "

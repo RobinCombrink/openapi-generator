@@ -781,8 +781,7 @@ final class Preparation {
             combined.setAllOf(parts);
             Schemas.extend(combined, Schemas.EXTENDS, key);
             if (memberKey != null) {
-                String tagName = Schemas.extension(schemas.target(member), Schemas.TAG_NAME);
-                Schemas.extend(combined, Schemas.TAG_NAME, tagName == null ? memberKey : tagName);
+                Schemas.extend(combined, Schemas.TAG_NAME, tagNameOf(memberKey));
             }
             Schema<?> reference = hoist(combined, memberName.key, memberName.given);
             if (memberKey != null) {
@@ -802,6 +801,11 @@ final class Preparation {
             union.setNullable(true);
         }
         setMembers(union, members);
+    }
+
+    private String tagNameOf(String key) {
+        String tagName = Schemas.extension(schemas.target(Schemas.referTo(key)), Schemas.TAG_NAME);
+        return tagName == null ? key : tagName;
     }
 
     private void prepareSharedParts() {
@@ -889,9 +893,14 @@ final class Preparation {
             if (raw.isEmpty()) {
                 return;
             }
-            Schema own = SchemaCopy.of(schemas.target(form.getSchema()));
+            Schema<?> shared = schemas.target(form.getSchema());
+            String key = schemas.classKey(form.getSchema());
+            Schema own = SchemaCopy.of(shared);
             if (own.getExtensions() != null) {
                 own.getExtensions().keySet().removeIf(mark -> ((String) mark).startsWith("x-dart-") && !mark.equals(Schemas.NOTES));
+            }
+            if (key != null) {
+                Schemas.extend(own, Schemas.TAG_NAME, tagNameOf(key));
             }
             Map<String, Schema> properties = own.getProperties() == null ? new LinkedHashMap<>() : own.getProperties();
             properties.putAll(raw);
