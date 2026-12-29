@@ -50,7 +50,8 @@ final class Schemas {
     static final String HOISTED = "x-dart-hoisted";
     static final String NUMBERED = "x-dart-numbered";
     static final String RAW_FORM = "x-dart-raw-form";
-    static final String RAW_REASON = "x-dart-raw-reason";
+    static final String RAW_MEDIA_TYPE = "x-dart-raw-media-type";
+    static final String RAW_FORMAT = "x-dart-raw-format";
 
     private static final String PREFIX = "#/components/schemas/";
 

@@ -946,8 +946,9 @@ final class Preparation {
         raw.setTypes(new LinkedHashSet<>(Set.of("string")));
         raw.setFormat(isFile ? "binary" : null);
         useAs(field, resolved, raw);
-        Schemas.extend(raw, Schemas.RAW_FORM, isFile ? "an `UploadFile` sent as given" : "a `String` sent as given");
-        Schemas.extend(raw, Schemas.RAW_REASON, MediaTypes.unwritten(mediaType, format));
+        Schemas.extend(raw, Schemas.RAW_FORM, isFile ? RawPart.Form.UPLOAD_FILE_SENT_AS_GIVEN : RawPart.Form.STRING_SENT_AS_GIVEN);
+        Schemas.extend(raw, Schemas.RAW_MEDIA_TYPE, mediaType);
+        Schemas.extend(raw, Schemas.RAW_FORMAT, format);
         return raw;
     }
 

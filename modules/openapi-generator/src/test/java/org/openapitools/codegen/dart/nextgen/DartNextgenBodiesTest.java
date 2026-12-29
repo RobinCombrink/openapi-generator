@@ -2,11 +2,14 @@ package org.openapitools.codegen.dart.nextgen;
 
 import org.openapitools.codegen.languages.dartnextgen.DartModel;
 import org.openapitools.codegen.languages.dartnextgen.DartObject;
+import org.openapitools.codegen.languages.dartnextgen.RawPart;
 import org.testng.annotations.Test;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 public class DartNextgenBodiesTest {
 
@@ -134,12 +137,15 @@ public class DartNextgenBodiesTest {
         // then
         assertThat(typesOf(generated.object("Bed"))).containsExactly("Place?", "Place?", "List<Place>?", "Place?");
         assertThat(typesOf(generated.object("SaveBedRequestAsMultipart"))).containsExactly("String?", "UploadFile?", "List<String>?", "Place?");
-        assertThat(generated.getDocument().getRawParts()).containsExactlyInAnyOrder(
-                "saveBed_request_as_multipart.place is a `String` sent as given: classes are not written as XML",
-                "saveBed_request_as_multipart.sheet is an `UploadFile` sent as given: `application/yaml` is not written",
-                "saveBed_request_as_multipart.rows is a `String` sent as given: classes are not written as `text/plain`");
-        assertThat(generated.getFiles().get("lib/src/model/save_bed_request_as_multipart.dart"))
-                .contains("/// This is a `String` sent as given, since classes are not written as XML.");
+        assertThat(generated.getDocument().getRawParts())
+                .extracting(RawPart::getLocation, RawPart::getForm, RawPart::getReason, RawPart::getDetails)
+                .containsExactlyInAnyOrder(
+                        tuple("saveBed_request_as_multipart.place", RawPart.Form.STRING_SENT_AS_GIVEN,
+                                RawPart.Reason.CLASSES_NOT_WRITTEN_AS_XML, List.of()),
+                        tuple("saveBed_request_as_multipart.sheet", RawPart.Form.UPLOAD_FILE_SENT_AS_GIVEN,
+                                RawPart.Reason.MEDIA_TYPE_NOT_WRITTEN, List.of("application/yaml")),
+                        tuple("saveBed_request_as_multipart.rows", RawPart.Form.STRING_SENT_AS_GIVEN,
+                                RawPart.Reason.CLASSES_NOT_WRITTEN_AS_TEXT, List.of("text/plain")));
     }
 
     private static GeneratedPackage savingInAForm(String content, String... schemas) {
@@ -274,6 +280,10 @@ public class DartNextgenBodiesTest {
         GeneratedPackage generated = GeneratedPackage.from(document);
 
         // then
-        assertThat(generated.getDocument().getRawParts()).singleElement().asString().startsWith("getBed ");
+        assertThat(generated.getDocument().getRawParts()).singleElement().satisfies(part -> {
+            assertThat(part.getLocation()).startsWith("getBed ");
+            assertThat(part.getForm()).isEqualTo(RawPart.Form.JSON_AS_IT_STANDS);
+            assertThat(part.getReason()).isEqualTo(RawPart.Reason.UNKNOWN_TYPE);
+        });
     }
 }

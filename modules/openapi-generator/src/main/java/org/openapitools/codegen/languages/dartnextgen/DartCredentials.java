@@ -68,9 +68,6 @@ public final class DartCredentials {
         }
     }
 
-    private static final String LEFT_TO_THE_CLIENT = "left to the HTTP client";
-    private static final String NO_KIND = "the document gives it no kind the specification defines";
-
     private final Map<String, SecurityScheme> declared = new LinkedHashMap<>();
     private final UnaryOperator<String> className;
     private final RawParts rawParts;
@@ -86,8 +83,12 @@ public final class DartCredentials {
 
     private void declare(String key, SecurityScheme scheme) {
         if (declared.putIfAbsent(key, scheme) == null && scheme.getType() == null) {
-            rawParts.add("security scheme " + key, LEFT_TO_THE_CLIENT, NO_KIND);
+            rawParts.add(kindlessPartOf(key));
         }
+    }
+
+    private static RawPart kindlessPartOf(String key) {
+        return new RawPart("security scheme " + key, RawPart.Form.LEFT_TO_THE_HTTP_CLIENT, RawPart.Reason.NO_SECURITY_SCHEME_KIND);
     }
 
     Requirement requirementOf(List<io.swagger.v3.oas.models.security.SecurityRequirement> security) {
@@ -187,7 +188,7 @@ public final class DartCredentials {
         built.setName(className.apply(key));
         built.setAlternatives(alternativesWith(List.of(key)));
         if (scheme.getType() == null) {
-            notes.add(RawParts.noteOf(LEFT_TO_THE_CLIENT, NO_KIND));
+            notes.add(kindlessPartOf(key).getNote());
             built.setExternal(true);
             built.setDoc(DartSource.paragraphs(notes));
             return built;

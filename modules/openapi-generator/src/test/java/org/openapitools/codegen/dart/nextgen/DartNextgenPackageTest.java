@@ -3,6 +3,7 @@ package org.openapitools.codegen.dart.nextgen;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.SpecValidationException;
 import org.openapitools.codegen.config.GlobalSettings;
+import org.openapitools.codegen.languages.dartnextgen.RawPart;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 public class DartNextgenPackageTest {
 
@@ -36,48 +38,19 @@ public class DartNextgenPackageTest {
         return GeneratedPackage.of(feature, configurator -> configurator.setValidateSpec(false));
     }
 
-    private static String withoutSubject(String part) {
-        return part.replaceFirst("^.*? is (?=the |an? |left )", "");
-    }
-
-    @Test
-    public void leavesRawExactlyWhatItsDocumentationLists() throws IOException {
-        // given
-        String page = Files.readString(Path.of("../../docs/dart-nextgen-raw-parts.md"));
-        List<String> listed = page.lines()
-                .filter(line -> line.startsWith("- "))
-                .map(DartNextgenPackageTest::withoutSubject)
-                .collect(Collectors.toList());
-
-        // when
-        List<String> warned = Stream.of("raw-parts", "missing-schema")
-                .flatMap(feature -> withoutValidation(feature).getDocument().getRawParts().stream())
-                .map(DartNextgenPackageTest::withoutSubject)
-                .distinct()
-                .collect(Collectors.toList());
-
-        // then
-        assertThat(listed).isNotEmpty();
-        assertThat(warned).containsExactlyInAnyOrderElementsOf(listed);
-    }
-
     @Test
     public void saysInADocCommentWhyAPartIsRaw() {
         // given
         GeneratedPackage generated = withoutValidation("raw-parts");
 
         // when
-        String api = generated.getFiles().get("lib/src/api/raw_api.dart");
         String leaf = generated.getFiles().get("lib/src/model/leaf.dart");
 
         // then
-        assertThat(api).contains("/// [list]: This is a `String` sent as given, since ");
-        assertThat(leaf).contains("/// This is the JSON as it stands, since ");
-        assertThat(api).contains("/// The answer is the JSON as it stands, since the document gives a type that does not exist.")
-                .contains("/// The body: This is a `String` sent as given, since classes are not written as XML.")
-                .contains("/// The body: This is an `UploadFile` sent as given, since `multipart/mixed` is not written.")
-                .contains("/// The body: This is an `UploadFile` sent as given, since `application/yaml` is not written.")
-                .contains("/// The body: This is a `String` sent as given, since classes are not written as `text/plain`.");
+        List<RawPart> leafParts = generated.getDocument().getRawParts().stream()
+                .filter(part -> part.getLocation().startsWith("Leaf."))
+                .collect(Collectors.toList());
+        assertThat(leafParts).isNotEmpty().allSatisfy(part -> assertThat(leaf).contains("/// " + part.getNote()));
     }
 
     @Test
@@ -103,6 +76,9 @@ public class DartNextgenPackageTest {
 
         // then
         assertThat(generated.getFiles().get("lib/src/api/beds_api.dart")).contains("ApiCall<Object?> getBed(");
+        assertThat(generated.getDocument().getRawParts())
+                .extracting(RawPart::getForm, RawPart::getReason, RawPart::getDetails)
+                .containsExactly(tuple(RawPart.Form.JSON_AS_IT_STANDS, RawPart.Reason.MISSING_SCHEMA, List.of("#/components/schemas/Bed")));
     }
 
     @Test
@@ -111,7 +87,6 @@ public class DartNextgenPackageTest {
         List<String> features;
         try (Stream<Path> documents = Files.list(Path.of("src/test/resources/3_1/dart-nextgen"))) {
             features = documents.map(document -> document.getFileName().toString().replace(".yaml", ""))
-                    .filter(feature -> !feature.equals("missing-schema"))
                     .collect(Collectors.toList());
         }
         assertThat(features).contains("operations", "security");

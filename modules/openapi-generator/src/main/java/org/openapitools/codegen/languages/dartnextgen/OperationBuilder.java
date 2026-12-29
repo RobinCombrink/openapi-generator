@@ -274,20 +274,20 @@ final class OperationBuilder {
             case TEXT:
                 return new ReadBody(DartType.STRING, "textBody", false, false,
                         MediaTypes.isWithoutClass(variant.mediaType, variant.schema, schemas)
-                                ? rawParts.add(location, "the text as it arrives",
-                                "classes are not read from `" + MediaTypes.bare(variant.mediaType) + "`")
+                                ? rawParts.add(new RawPart(location, RawPart.Form.TEXT_AS_IT_ARRIVES,
+                                RawPart.Reason.CLASSES_NOT_READ_FROM_TEXT, List.of(MediaTypes.bare(variant.mediaType))))
                                 : null);
             case XML:
                 return new ReadBody(DartType.STRING, "textBody", false, false,
-                        rawParts.add(location, "the XML as text", "classes are not read from XML"));
+                        rawParts.add(new RawPart(location, RawPart.Form.XML_AS_TEXT, RawPart.Reason.CLASSES_NOT_READ_FROM_XML)));
             case BYTES:
                 return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true, null);
             case EVENTS:
-                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true,
-                        rawParts.add(location, "the bytes as they arrive", "the document cannot say what each item of `" + variant.mediaType + "` is"));
+                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true, rawParts.add(new RawPart(location,
+                        RawPart.Form.BYTES_AS_THEY_ARRIVE, RawPart.Reason.UNDESCRIBED_EVENTS, List.of(variant.mediaType))));
             default:
-                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true,
-                        rawParts.add(location, "the bytes as they arrive", "`" + variant.mediaType + "` is not read"));
+                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true, rawParts.add(new RawPart(location,
+                        RawPart.Form.BYTES_AS_THEY_ARRIVE, RawPart.Reason.MEDIA_TYPE_NOT_READ, List.of(variant.mediaType))));
         }
     }
 
@@ -374,7 +374,7 @@ final class OperationBuilder {
 
     private String rawNote(String subject, Schema<?> schema, String location) {
         boolean isRaw = schema != null && models.typeOf(schema, location).equals(DartType.JSON) && schemas.resolvedKind(schema) == Schemas.Kind.RAW;
-        return isRaw ? subject + " is the JSON as it stands, since " + ModelBuilder.reasonOf(schemas.resolved(schema)) + "." : null;
+        return isRaw ? ModelBuilder.rawPartOf(location, schemas.resolved(schema)).noteAbout(subject) : null;
     }
 
     private static List<String> describedAs(RequestBody body) {
@@ -482,16 +482,16 @@ final class OperationBuilder {
                 return type.equals(DartType.JSON) ? DartType.mapOf(DartType.JSON) : type;
             case TEXT:
                 if (MediaTypes.isWithoutClass(variant.mediaType, variant.schema, schemas)) {
-                    notes.add(rawParts.add(location, "a `String` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
+                    notes.add(rawParts.add(MediaTypes.unwritten(location, RawPart.Form.STRING_SENT_AS_GIVEN, variant.mediaType, format)));
                 }
                 return DartType.STRING;
             case XML:
-                notes.add(rawParts.add(location, "a `String` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
+                notes.add(rawParts.add(MediaTypes.unwritten(location, RawPart.Form.STRING_SENT_AS_GIVEN, variant.mediaType, format)));
                 return DartType.STRING;
             case BYTES:
                 return DartType.FILE;
             default:
-                notes.add(rawParts.add(location, "an `UploadFile` sent as given", MediaTypes.unwritten(variant.mediaType, format)));
+                notes.add(rawParts.add(MediaTypes.unwritten(location, RawPart.Form.UPLOAD_FILE_SENT_AS_GIVEN, variant.mediaType, format)));
                 return DartType.FILE;
         }
     }
@@ -711,10 +711,10 @@ final class OperationBuilder {
         notes.add(parameter.getDescription());
         boolean isJson = parameter.getContent() != null && !parameter.getContent().isEmpty();
         Schema<?> schema = isJson ? parameter.getContent().values().iterator().next().getSchema() : parameter.getSchema();
-        String reason = isJson ? contentReason(parameter) : rawReason(schema, place, style, parameter.getExplode());
+        RawPart raw = isJson ? contentPartOf(location, parameter) : rawPartOf(location, schema, place, style, parameter.getExplode());
         DartType type = schema == null ? DartType.JSON : models.typeOf(schema, location);
-        if (reason != null) {
-            notes.add(rawParts.add(location, "a `String` sent as given", reason));
+        if (raw != null) {
+            notes.add(rawParts.add(raw));
             type = DartType.STRING;
         } else {
             notes.add(rawNote("This", schema, location));
@@ -737,15 +737,17 @@ final class OperationBuilder {
         argument.setPlace(place);
         argument.setRequired(isRequired);
         argument.setDeclaration(deprecated + (isRequired && place != Place.PATH ? "required " : "") + declared.getSource() + " " + name);
-        argument.setExpression(written(parameter, place, reason == null ? style : place.defaultStyle, declared.encode(name), isJson && reason == null, reason != null));
+        argument.setExpression(written(parameter, place, raw == null ? style : place.defaultStyle, declared.encode(name), isJson && raw == null, raw != null));
         argument.setType(type);
         argument.setDoc(given(notes));
         return argument;
     }
 
-    private static String contentReason(Parameter parameter) {
+    private static RawPart contentPartOf(String location, Parameter parameter) {
         String mediaType = parameter.getContent().keySet().iterator().next();
-        return MediaTypes.isJson(mediaType) ? null : "`" + mediaType + "` is not written in a parameter";
+        return MediaTypes.isJson(mediaType)
+                ? null
+                : new RawPart(location, RawPart.Form.STRING_SENT_AS_GIVEN, RawPart.Reason.MEDIA_TYPE_IN_A_PARAMETER, List.of(mediaType));
     }
 
     private static String written(Parameter parameter, Place place, String style, String value, boolean isJson, boolean isRaw) {
@@ -766,9 +768,10 @@ final class OperationBuilder {
         }
     }
 
-    private String rawReason(Schema<?> schema, Place place, String style, Boolean explode) {
+    private RawPart rawPartOf(String location, Schema<?> schema, Place place, String style, Boolean explode) {
+        RawPart.Form form = RawPart.Form.STRING_SENT_AS_GIVEN;
         if (!place.styles.contains(style)) {
-            return "the specification does not define the style `" + style + "` in the " + place.shown();
+            return new RawPart(location, form, RawPart.Reason.UNDEFINED_STYLE, List.of(style, place.shown()));
         }
         if (schema == null) {
             return null;
@@ -776,14 +779,14 @@ final class OperationBuilder {
         boolean isStructured = isStructured(schema);
         boolean isSeparated = style.equals("spaceDelimited") || style.equals("pipeDelimited");
         if (isSeparated && (!isStructured || Boolean.TRUE.equals(explode))) {
-            return "the specification does not define `" + style + "` for it";
+            return new RawPart(location, form, RawPart.Reason.UNDEFINED_DELIMITED_STYLE, List.of(style));
         }
         if (style.equals("deepObject") && !isStructured) {
-            return "the specification does not define `deepObject` for a single value";
+            return new RawPart(location, form, RawPart.Reason.DEEP_OBJECT_OF_A_SINGLE_VALUE);
         }
         boolean hasRoomForBrackets = place == Place.QUERY && (style.equals("deepObject") || style.equals("form") && !Boolean.FALSE.equals(explode));
         return !hasRoomForBrackets && isNested(schema)
-                ? "the specification does not define how a list or an object inside another is written here"
+                ? new RawPart(location, form, RawPart.Reason.NESTED_VALUE)
                 : null;
     }
 

@@ -156,23 +156,22 @@ final class ModelBuilder {
             case MAP:
                 return mapOf(resolved, location);
             case RAW:
-                rawParts.add(location, "the JSON as it stands", reasonOf(resolved));
+                rawParts.add(rawPartOf(location, resolved));
                 return DartType.JSON;
             default:
                 return scalarOf(resolved, location, isInFileForm);
         }
     }
 
-    static String reasonOf(Schema<?> schema) {
+    static RawPart rawPartOf(String location, Schema<?> schema) {
+        RawPart.Form form = RawPart.Form.JSON_AS_IT_STANDS;
         if (schema.get$dynamicRef() != null) {
-            return "`$dynamicRef` is not supported";
+            return new RawPart(location, form, RawPart.Reason.DYNAMIC_REFERENCE);
         }
         if (schema.get$ref() != null) {
-            return "the document lacks `" + schema.get$ref() + "`";
+            return new RawPart(location, form, RawPart.Reason.MISSING_SCHEMA, List.of(schema.get$ref()));
         }
-        return Schemas.parts(schema).isEmpty()
-                ? "the document gives a type that does not exist"
-                : "its `allOf` combines schemas no Dart class can";
+        return new RawPart(location, form, Schemas.parts(schema).isEmpty() ? RawPart.Reason.UNKNOWN_TYPE : RawPart.Reason.UNCOMBINABLE_ALL_OF);
     }
 
     private String nameFor(Schema<?> schema) {
@@ -483,11 +482,12 @@ final class ModelBuilder {
             type = fixedTypeOf(schemas.resolved(schema), location);
             notes.add("Always `" + DartSource.textOf(fixed) + "`.");
         }
-        notes.addAll(notesOf(schema, type));
+        notes.addAll(notesOf(schema, type, location));
         Schema<?> part = schema.getItems() == null ? schema : schema.getItems();
-        String reason = Schemas.extension(part, Schemas.RAW_REASON);
-        if (reason != null) {
-            notes.add(rawParts.add(location, Schemas.extension(part, Schemas.RAW_FORM), reason));
+        RawPart.Form form = Schemas.extension(part, Schemas.RAW_FORM);
+        if (form != null) {
+            notes.add(rawParts.add(MediaTypes.unwritten(location, form,
+                    Schemas.extension(part, Schemas.RAW_MEDIA_TYPE), Schemas.extension(part, Schemas.RAW_FORMAT))));
         }
         boolean isPatched = !options.isPatchOnly() || Boolean.TRUE.equals(Schemas.extension(owner, Schemas.PATCHED));
         boolean isOptional = !isRequired && isNullable && options.isUseOptional() && isPatched && !isInFileForm;
@@ -535,7 +535,7 @@ final class ModelBuilder {
                 : DartSource.jsonLiteral(value);
     }
 
-    private List<String> notesOf(Schema<?> schema, DartType type) {
+    private List<String> notesOf(Schema<?> schema, DartType type, String location) {
         List<String> notes = new ArrayList<>();
         Schema<?> resolved = schemas.resolved(schema);
         if (schemas.classKey(schema) == null) {
@@ -545,7 +545,7 @@ final class ModelBuilder {
             notes.add(LARGE_NUMBER_NOTE);
         }
         if (schemas.kind(resolved) == Schemas.Kind.RAW) {
-            notes.add("This is the JSON as it stands, since " + reasonOf(resolved) + ".");
+            notes.add(rawPartOf(location, resolved).getNote());
         }
         return notes;
     }

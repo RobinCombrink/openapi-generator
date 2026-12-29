@@ -20,6 +20,7 @@ import org.openapitools.codegen.languages.dartnextgen.DartNames;
 import org.openapitools.codegen.languages.dartnextgen.DartNextgenNormalizer;
 import org.openapitools.codegen.languages.dartnextgen.DartOperation;
 import org.openapitools.codegen.languages.dartnextgen.DartOptions;
+import org.openapitools.codegen.languages.dartnextgen.RawPart;
 import org.openapitools.codegen.languages.dartnextgen.ReservedNames;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
@@ -307,10 +308,10 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     @Override
     public void postProcess() {
         super.postProcess();
-        List<String> rawParts = document == null ? List.of() : document.getRawParts();
+        List<RawPart> rawParts = document == null ? List.of() : document.getRawParts();
         if (!rawParts.isEmpty()) {
             LOGGER.warn("The generator has no form for {} part(s) of the document, and left them raw:", rawParts.size());
-            rawParts.forEach(part -> LOGGER.warn("- {}", part));
+            rawParts.forEach(part -> LOGGER.warn("- {}", part.getWarning()));
         }
     }
 

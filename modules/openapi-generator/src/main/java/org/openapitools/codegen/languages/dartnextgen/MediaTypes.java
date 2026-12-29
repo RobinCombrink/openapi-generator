@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -111,14 +112,14 @@ final class MediaTypes {
                 && new Selection(schemas, schema).jsonTypes(schema).stream().anyMatch(type -> type.equals("object") || type.equals("array"));
     }
 
-    static String unwritten(String mediaType, Format format) {
+    static RawPart unwritten(String location, RawPart.Form form, String mediaType, Format format) {
         switch (format) {
             case XML:
-                return "classes are not written as XML";
+                return new RawPart(location, form, RawPart.Reason.CLASSES_NOT_WRITTEN_AS_XML);
             case TEXT:
-                return "classes are not written as `" + bare(mediaType) + "`";
+                return new RawPart(location, form, RawPart.Reason.CLASSES_NOT_WRITTEN_AS_TEXT, List.of(bare(mediaType)));
             default:
-                return "`" + mediaType + "` is not written";
+                return new RawPart(location, form, RawPart.Reason.MEDIA_TYPE_NOT_WRITTEN, List.of(mediaType));
         }
     }
 

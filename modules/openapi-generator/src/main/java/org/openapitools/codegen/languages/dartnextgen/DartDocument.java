@@ -211,7 +211,7 @@ public final class DartDocument {
         return !modelsByKey.isEmpty();
     }
 
-    public List<String> getRawParts() {
+    public List<RawPart> getRawParts() {
         return rawParts.getAll();
     }
 
