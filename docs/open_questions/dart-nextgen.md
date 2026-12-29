@@ -18,6 +18,14 @@ Every question about the generator here is settled, and the last entry waits for
 
 **Instead:** number the second name with a warning. Of the core's 378 test documents that parse as valid, 7 are refused for this.
 
+## What are servers whose names clash called?
+
+**Decided:** each is named from its address, by its host and then by its host and path. Where even those match, generation stops and names both.
+
+**Why:** an address stays the same when the document lists another server before it.
+
+**Instead:** number the second one, which gives an address another name when the document's order changes.
+
 ## What happens when an operation id is repeated?
 
 **Decided:** validation refuses such a document. With `--skip-validate-spec` the second one gets `_0`, as in the core's other generators.

@@ -7,11 +7,14 @@ import lombok.Getter;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Getter
@@ -45,6 +48,8 @@ public final class DartServers {
         }
     }
 
+    private static final Pattern HAS_WORD = Pattern.compile("[\\p{L}\\p{N}]");
+
     private final List<Address> addresses = new ArrayList<>();
     private final Set<String> documentAddresses = new LinkedHashSet<>();
     private final List<String> relative = new ArrayList<>();
@@ -55,16 +60,31 @@ public final class DartServers {
         if (servers == null) {
             return;
         }
-        Set<String> taken = new LinkedHashSet<>();
-        for (Server server : servers) {
-            if (!isAbsolute(server)) {
-                relative.add(server.getUrl());
-                continue;
-            }
-            Address address = addressOf(server, taken);
-            addresses.add(address);
-            documentAddresses.addAll(combinations(server));
+        servers.stream().filter(server -> !isAbsolute(server)).forEach(server -> relative.add(server.getUrl()));
+        List<Server> absolute = servers.stream().filter(DartServers::isAbsolute).collect(Collectors.toList());
+        List<String> serverNames = namesOf(absolute);
+        for (int index = 0; index < absolute.size(); index++) {
+            addresses.add(addressOf(absolute.get(index), serverNames.get(index)));
+            documentAddresses.addAll(combinations(absolute.get(index)));
         }
+    }
+
+    private List<String> namesOf(List<Server> servers) {
+        List<String> chosen = servers.stream().map(this::nameOf).collect(Collectors.toList());
+        for (Function<Server, String> longer : List.<Function<Server, String>>of(this::hostName, this::addressName)) {
+            List<String> earlier = List.copyOf(chosen);
+            for (int index = 0; index < chosen.size(); index++) {
+                if (Collections.frequency(earlier, earlier.get(index)) > 1) {
+                    chosen.set(index, longer.apply(servers.get(index)));
+                }
+            }
+        }
+        NameRegistry registry = NameRegistry.ofMembers();
+        for (int index = 0; index < chosen.size(); index++) {
+            registry.claim(chosen.get(index), "server " + servers.get(index).getUrl(), "a description of up to three words");
+        }
+        registry.refuseClashes();
+        return chosen;
     }
 
     static boolean isAbsolute(Server server) {
@@ -99,15 +119,10 @@ public final class DartServers {
         return urls;
     }
 
-    private Address addressOf(Server server, Set<String> taken) {
-        String name = nameOf(server);
-        for (int number = 2; !taken.add(name); number++) {
-            name = nameOf(server) + number;
-        }
-        String finalName = name;
+    private Address addressOf(Server server, String name) {
         Map<String, Variable> variables = new LinkedHashMap<>();
         if (server.getVariables() != null) {
-            server.getVariables().forEach((key, variable) -> variables.put(key, variableOf(finalName, key, variable)));
+            server.getVariables().forEach((key, variable) -> variables.put(key, variableOf(name, key, variable)));
         }
         return Address.builder()
                 .name(name)
@@ -120,12 +135,28 @@ public final class DartServers {
 
     private String nameOf(Server server) {
         String description = server.getDescription();
-        boolean isShort = description != null && !description.isBlank() && description.trim().split("\\s+").length <= 3;
+        boolean isShort = description != null && HAS_WORD.matcher(description).find() && description.trim().split("\\s+").length <= 3;
         if (isShort) {
-            return names.fieldName(description.trim().replaceAll("[^A-Za-z0-9]+", "_").replaceAll("_$", ""));
+            return nameOf(description);
         }
-        String host = URI.create(filled(server).replaceAll("[{} ]", "")).getHost();
-        return names.fieldName(String.valueOf(host).replaceAll("[^A-Za-z0-9]+", "_"));
+        return hostName(server);
+    }
+
+    private String hostName(Server server) {
+        URI address = addressOf(server);
+        return nameOf(String.valueOf(address.getHost() == null ? address.getAuthority() : address.getHost()));
+    }
+
+    private String addressName(Server server) {
+        return nameOf(hostName(server) + "_" + addressOf(server).getPath());
+    }
+
+    private static URI addressOf(Server server) {
+        return URI.create(filled(server).replaceAll("[{} ]", ""));
+    }
+
+    private String nameOf(String text) {
+        return names.fieldName(text.replaceAll("[^\\p{L}\\p{N}]+", "_").replaceAll("^_|_$", ""));
     }
 
     private Variable variableOf(String server, String key, ServerVariable variable) {
