@@ -156,7 +156,7 @@ public final class DartCredentials {
         Scheme.SchemeBuilder built = Scheme.builder().key(key).name(className.apply(key)).alternatives(alternativesWith(List.of(key)));
         if (scheme.getType() == null) {
             notes.add(rawParts.add("security scheme " + key, "left to the HTTP client", "the document gives it no kind the specification defines"));
-            return built.external(true).doc(ModelBuilder.paragraphs(notes)).build();
+            return built.external(true).doc(DartSource.paragraphs(notes)).build();
         }
         switch (scheme.getType()) {
             case APIKEY:
@@ -173,7 +173,7 @@ public final class DartCredentials {
                 notes.add("Only the HTTP client can present a certificate.");
                 built.external(true);
         }
-        return built.doc(ModelBuilder.paragraphs(notes)).build();
+        return built.doc(DartSource.paragraphs(notes)).build();
     }
 
     private static String bearer() {

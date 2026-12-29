@@ -75,7 +75,7 @@ public final class DartHeaders {
             List<String> notes = new ArrayList<>();
             notes.add("The header `" + found.name + "`.");
             notes.add(found.description);
-            getters.add(new DocumentedHeader(name, type.getSource(), readerOf(type, text), ModelBuilder.paragraphs(notes)));
+            getters.add(new DocumentedHeader(name, type.getSource(), readerOf(type, text), DartSource.paragraphs(notes)));
         });
         registry.refuseClashes();
         return getters;

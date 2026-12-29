@@ -24,6 +24,18 @@ final class MediaTypes {
         return mediaType.split(";")[0].trim().toLowerCase(Locale.ROOT);
     }
 
+    static String nameOf(String mediaType) {
+        String bare = bare(mediaType);
+        String subtype = bare.substring(bare.indexOf('/') + 1);
+        if (subtype.equals("x-www-form-urlencoded")) {
+            return "form";
+        }
+        if (subtype.equals("form-data")) {
+            return "multipart";
+        }
+        return subtype.equals("*") ? "any" : subtype.replaceAll("^x-", "").replaceAll("[^A-Za-z0-9]+", "_");
+    }
+
     static boolean isJson(String mediaType) {
         String bare = bare(mediaType);
         return bare.equals("application/json") || bare.endsWith("+json");

@@ -11,14 +11,12 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -189,7 +187,7 @@ final class Directions {
 
     private Set<String> referencesOf(String key, Schema<?> schema) {
         Set<String> found = new LinkedHashSet<>();
-        visit(schema, inner -> {
+        Schemas.visit(schema, inner -> {
             String target = Schemas.keyOf(inner);
             if (target != null) {
                 found.add(target);
@@ -209,44 +207,10 @@ final class Directions {
         return found;
     }
 
-    static void visit(Schema<?> schema, Consumer<Schema<?>> visitor) {
-        if (schema == null) {
-            return;
-        }
-        visitor.accept(schema);
-        children(schema).forEach(child -> visit(child, visitor));
-    }
-
-    private static List<Schema<?>> children(Schema schema) {
-        List<Schema<?>> children = new ArrayList<>();
-        addAll(children, schema.getAllOf());
-        addAll(children, schema.getOneOf());
-        addAll(children, schema.getAnyOf());
-        addAll(children, schema.getPrefixItems());
-        addAll(children, schema.getProperties() == null ? null : schema.getProperties().values());
-        addAll(children, schema.getPatternProperties() == null ? null : schema.getPatternProperties().values());
-        if (schema.getItems() != null) {
-            children.add(schema.getItems());
-        }
-        if (schema.getAdditionalProperties() instanceof Schema) {
-            children.add((Schema<?>) schema.getAdditionalProperties());
-        }
-        if (schema.getPropertyNames() != null) {
-            children.add(schema.getPropertyNames());
-        }
-        return children;
-    }
-
-    private static void addAll(List<Schema<?>> children, Collection<?> group) {
-        if (group != null) {
-            group.forEach(child -> children.add((Schema<?>) child));
-        }
-    }
-
     private Set<String> reached(List<Schema<?>> roots) {
         Set<String> reached = new LinkedHashSet<>();
         List<String> waiting = new ArrayList<>();
-        roots.forEach(root -> visit(root, inner -> {
+        roots.forEach(root -> Schemas.visit(root, inner -> {
             if (Schemas.keyOf(inner) != null) {
                 waiting.add(Schemas.keyOf(inner));
             }

@@ -111,16 +111,9 @@ final class ModelBuilder {
                 .key(key)
                 .name(names.modelName(key))
                 .fileName(names.modelFileName(key))
-                .doc(paragraphs(notes))
+                .doc(DartSource.paragraphs(notes))
                 .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
                 .numbered(Boolean.TRUE.equals(Schemas.extension(schema, Schemas.NUMBERED)));
-    }
-
-    static List<String> paragraphs(Collection<String> notes) {
-        return DartSource.docLines(notes.stream()
-                .filter(note -> note != null && !note.isBlank())
-                .map(String::strip)
-                .collect(Collectors.joining("\n\n")));
     }
 
     private boolean isExtensionType(String key) {
@@ -467,7 +460,7 @@ final class ModelBuilder {
                 .key(property)
                 .type(DartType.STRING)
                 .required(true)
-                .doc(paragraphs(java.util.Arrays.asList(
+                .doc(DartSource.paragraphs(java.util.Arrays.asList(
                         declared == null ? null : declared.getDescription(), "What the server calls this kind.")))
                 .build();
     }
@@ -514,7 +507,7 @@ final class ModelBuilder {
                 .defaultValue(defaultValue)
                 .fixedValue(fixed == null ? null : fixedLiteral(type, fixed))
                 .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
-                .doc(paragraphs(notes))
+                .doc(DartSource.paragraphs(notes))
                 .build();
     }
 
@@ -897,7 +890,7 @@ final class ModelBuilder {
 
     private boolean hasConvertibleParts(String key) {
         Set<String> parts = new LinkedHashSet<>();
-        schemas.properties(component(key)).values().forEach(property -> Directions.visit(property, inner -> {
+        schemas.properties(component(key)).values().forEach(property -> Schemas.visit(property, inner -> {
             String part = Schemas.keyOf(inner) == null ? null : schemas.classKey(inner);
             if (part != null && requestKeyOf(part) != null) {
                 parts.add(part);

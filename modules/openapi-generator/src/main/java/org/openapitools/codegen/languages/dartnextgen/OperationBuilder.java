@@ -194,8 +194,8 @@ final class OperationBuilder {
 
     private static String formName(String mediaType, Collection<String> taken) {
         String last = mediaType.contains("/vnd.") ? "x/" + mediaType.substring(mediaType.lastIndexOf('.') + 1) : mediaType;
-        String name = org.openapitools.codegen.utils.StringUtils.camelize(Preparation.nameOf(last));
-        return taken.contains(name) ? org.openapitools.codegen.utils.StringUtils.camelize(Preparation.nameOf(mediaType)) : name;
+        String name = org.openapitools.codegen.utils.StringUtils.camelize(MediaTypes.nameOf(last));
+        return taken.contains(name) ? org.openapitools.codegen.utils.StringUtils.camelize(MediaTypes.nameOf(mediaType)) : name;
     }
 
     private ReadBody read(Variant variant, String location) {
@@ -309,7 +309,7 @@ final class OperationBuilder {
                 notes.add(body.note);
             }
             DartOperation.Answer failure = new DartOperation.Answer(names.className(id + "_" + Statuses.nameOf(status)), status,
-                    body == null ? RECEIVED_BODY : body.type, ModelBuilder.paragraphs(notes));
+                    body == null ? RECEIVED_BODY : body.type, DartSource.paragraphs(notes));
             failures.add(failure);
             failureDecoders.put(failure, body == null ? "receivedBody" : body.decoder);
         });
@@ -770,7 +770,7 @@ final class OperationBuilder {
         all.add(operation.getSummary());
         all.add(java.util.Objects.equals(operation.getDescription(), operation.getSummary()) ? null : operation.getDescription());
         all.addAll(notes);
-        List<String> lines = new ArrayList<>(ModelBuilder.paragraphs(all));
+        List<String> lines = new ArrayList<>(DartSource.paragraphs(all));
         List<String> pageDoc = new ArrayList<>(lines);
         for (Argument argument : arguments) {
             if (!argument.doc.isEmpty()) {
@@ -789,7 +789,7 @@ final class OperationBuilder {
         last.addAll(callbackNotes(operation));
         List<String> links = linkNotes(responses);
         for (List<String> page : List.of(lines, pageDoc)) {
-            addAll(page, ModelBuilder.paragraphs(last));
+            addAll(page, DartSource.paragraphs(last));
             addAll(page, links);
         }
         method.doc(lines).pageDoc(pageDoc).deprecated(Boolean.TRUE.equals(operation.getDeprecated()));

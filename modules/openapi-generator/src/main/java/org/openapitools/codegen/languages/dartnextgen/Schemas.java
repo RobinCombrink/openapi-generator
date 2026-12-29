@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.ModelUtils.hasProperties;
@@ -133,6 +134,40 @@ final class Schemas {
             return "object";
         }
         return value instanceof Collection ? "array" : "string";
+    }
+
+    static void visit(Schema<?> schema, Consumer<Schema<?>> visitor) {
+        if (schema == null) {
+            return;
+        }
+        visitor.accept(schema);
+        children(schema).forEach(child -> visit(child, visitor));
+    }
+
+    private static List<Schema<?>> children(Schema schema) {
+        List<Schema<?>> children = new ArrayList<>();
+        addAll(children, schema.getAllOf());
+        addAll(children, schema.getOneOf());
+        addAll(children, schema.getAnyOf());
+        addAll(children, schema.getPrefixItems());
+        addAll(children, schema.getProperties() == null ? null : schema.getProperties().values());
+        addAll(children, schema.getPatternProperties() == null ? null : schema.getPatternProperties().values());
+        if (schema.getItems() != null) {
+            children.add(schema.getItems());
+        }
+        if (schema.getAdditionalProperties() instanceof Schema) {
+            children.add((Schema<?>) schema.getAdditionalProperties());
+        }
+        if (schema.getPropertyNames() != null) {
+            children.add(schema.getPropertyNames());
+        }
+        return children;
+    }
+
+    private static void addAll(List<Schema<?>> children, Collection<?> group) {
+        if (group != null) {
+            group.forEach(child -> children.add((Schema<?>) child));
+        }
     }
 
     static boolean isNullType(Schema<?> schema) {

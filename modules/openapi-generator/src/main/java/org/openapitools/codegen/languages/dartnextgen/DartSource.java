@@ -82,6 +82,13 @@ public final class DartSource {
                 .collect(Collectors.toList());
     }
 
+    static List<String> paragraphs(java.util.Collection<String> notes) {
+        return docLines(notes.stream()
+                .filter(note -> note != null && !note.isBlank())
+                .map(String::strip)
+                .collect(Collectors.joining("\n\n")));
+    }
+
     private static String escapeBrackets(String description) {
         return CODE_LINK_OR_BRACKET.matcher(description).replaceAll(match -> {
             String found = match.group();

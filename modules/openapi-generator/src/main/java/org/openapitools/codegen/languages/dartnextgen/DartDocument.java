@@ -100,7 +100,7 @@ public final class DartDocument {
             if (name != null) {
                 given.put(key, name);
             }
-            Directions.visit(component, inner -> {
+            Schemas.visit(component, inner -> {
                 String wrapper = Schemas.extension(inner, Schemas.WRAPPER);
                 String wrapperName = Schemas.extension(inner, Schemas.NAME);
                 if (wrapper != null && wrapperName != null) {
@@ -237,7 +237,7 @@ public final class DartDocument {
                 method.getShownMethod() + " " + method.getShownPath(),
                 mappingOf(operation))));
         registry.refuseClashes();
-        DartApi api = new ApiBuilder(credentials).build(name, fileName, ModelBuilder.paragraphs(
+        DartApi api = new ApiBuilder(credentials).build(name, fileName, DartSource.paragraphs(
                 java.util.Collections.singletonList(description)), grouped, homes);
         dartApis.add(api);
         return api;
@@ -260,7 +260,7 @@ public final class DartDocument {
             notes.add("The document gives no address.");
         }
         List<String> lines = new ArrayList<>(List.of("///"));
-        lines.addAll(ModelBuilder.paragraphs(notes));
+        lines.addAll(DartSource.paragraphs(notes));
         return lines;
     }
 

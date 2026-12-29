@@ -891,24 +891,12 @@ final class Preparation {
         Schema<?> replacement = hoist(original, key, name);
         content.forEach((offered, mediaType) -> {
             if (mediaType != null && mediaType.getSchema() != null) {
-                String form = "_as_" + nameOf(offered);
+                String form = "_as_" + MediaTypes.nameOf(offered);
                 mediaType.setSchema(sharing.contains(offered)
                         ? replacement
                         : hoist(mediaType.getSchema(), key + form, name == null ? null : name + form));
             }
         });
-    }
-
-    static String nameOf(String mediaType) {
-        String bare = MediaTypes.bare(mediaType);
-        String subtype = bare.substring(bare.indexOf('/') + 1);
-        if (subtype.equals("x-www-form-urlencoded")) {
-            return "form";
-        }
-        if (subtype.equals("form-data")) {
-            return "multipart";
-        }
-        return subtype.equals("*") ? "any" : subtype.replaceAll("^x-", "").replaceAll("[^A-Za-z0-9]+", "_");
     }
 
     private void prepareReceived() {
