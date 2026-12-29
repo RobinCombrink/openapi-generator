@@ -1,7 +1,7 @@
 # any_of
 
 A Dart client for version 1.0.0 of the API, written by
-[OpenAPI Generator](https://openapi-generator.tech) unset.
+[OpenAPI Generator](https://openapi-generator.tech) 7.30.0-SNAPSHOT.
 
 It needs Dart 3.8 or later and no build step.
 
@@ -123,6 +123,14 @@ UploadFile counted(UploadFile file, void Function(int sent) onSent) {
   );
 }
 ```
+
+## In a browser
+
+- A whole number beyond 2^53 is rounded where an app is compiled to JavaScript.
+- An answer's header is missing unless the server lists it in
+  `Access-Control-Expose-Headers`.
+- A cookie set by code is ignored.
+- A file is held in memory while it is sent.
 
 ## Operations
 
