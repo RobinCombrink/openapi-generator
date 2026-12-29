@@ -1,0 +1,74 @@
+package org.openapitools.codegen.languages.dartnextgen;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+public final class DartSource {
+
+    private static final Pattern CODE_LINK_OR_BRACKET =
+            Pattern.compile("`[^`]*`|\\[[^\\[\\]]*](?:\\([^)]*\\)|\\[[^\\[\\]]*])|\\\\?[\\[\\]]");
+
+    private DartSource() {
+    }
+
+    public static String literal(String text) {
+        return "'" + text
+                .replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("$", "\\$")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r") + "'";
+    }
+
+    public static String jsonLiteral(Object value) {
+        if (value instanceof com.fasterxml.jackson.databind.JsonNode) {
+            return jsonLiteral(io.swagger.v3.core.util.Json.mapper().convertValue(value, Object.class));
+        }
+        if (value == null || value instanceof Boolean) {
+            return String.valueOf(value);
+        }
+        if (value instanceof Number) {
+            return Limits.number(new java.math.BigDecimal(value.toString()));
+        }
+        if (value instanceof java.util.Collection) {
+            return ((java.util.Collection<?>) value).stream()
+                    .map(DartSource::jsonLiteral)
+                    .collect(Collectors.joining(", ", "<Object?>[", "]"));
+        }
+        if (value instanceof java.util.Map) {
+            return ((java.util.Map<?, ?>) value).entrySet().stream()
+                    .map(entry -> literal(String.valueOf(entry.getKey())) + ": " + jsonLiteral(entry.getValue()))
+                    .collect(Collectors.joining(", ", "<String, Object?>{", "}"));
+        }
+        return literal(textOf(value));
+    }
+
+    static String undocumented(List<String> doc) {
+        return doc.stream().map(line -> line.replaceFirst("^/// ?", "")).collect(Collectors.joining("\n"));
+    }
+
+    static String textOf(Object value) {
+        return value instanceof java.util.Date
+                ? ((java.util.Date) value).toInstant().toString().substring(0, 10)
+                : String.valueOf(value);
+    }
+
+    public static List<String> docLines(String description) {
+        if (description == null || description.isBlank()) {
+            return List.of();
+        }
+        return escapeBrackets(description.strip()).lines()
+                .map(line -> line.isBlank() ? "///" : "/// " + line.stripTrailing())
+                .collect(Collectors.toList());
+    }
+
+    private static String escapeBrackets(String description) {
+        return CODE_LINK_OR_BRACKET.matcher(description).replaceAll(match -> {
+            String found = match.group();
+            boolean isBareBracket = found.equals("[") || found.equals("]");
+            return Matcher.quoteReplacement(isBareBracket ? "\\" + found : found);
+        });
+    }
+}

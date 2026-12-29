@@ -1,0 +1,1032 @@
+package org.openapitools.codegen.languages.dartnextgen;
+
+import io.swagger.v3.oas.models.media.Schema;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@SuppressWarnings({"rawtypes", "unchecked"})
+final class ModelBuilder {
+
+    private static final String LARGE_NUMBER_NOTE =
+            "Rounded beyond 2^53 where an app is compiled to JavaScript.";
+
+    private static final Map<String, DartType> TYPES_OF_THE_LANGUAGE = Map.of(
+            "String", DartType.STRING, "int", DartType.INT, "num", DartType.NUM, "double", DartType.DOUBLE,
+            "bool", DartType.BOOL, "DateTime", DartType.DATE_TIME, "Object", DartType.JSON, "Object?", DartType.JSON);
+
+    private final Schemas schemas;
+    private final DartNames names;
+    private final DartOptions options;
+    private final RawParts rawParts;
+    private final Limits limits;
+    private final Map<String, List<DartField>> plainFields = new HashMap<>();
+    private final Map<String, List<String>> interfaces = new HashMap<>();
+    private final Map<String, Boolean> conversions = new HashMap<>();
+    private final Map<String, List<String>> unionsByMember = new HashMap<>();
+
+    ModelBuilder(Schemas schemas, DartNames names, DartOptions options, RawParts rawParts) {
+        this.schemas = schemas;
+        this.names = names;
+        this.options = options;
+        this.rawParts = rawParts;
+        this.limits = new Limits(schemas);
+        for (String key : schemas.components().keySet()) {
+            if (kindOf(key) == Schemas.Kind.UNION) {
+                for (Schema<?> member : schemas.members(schemas.components().get(key))) {
+                    if (!isWrapped(member)) {
+                        unionsByMember.computeIfAbsent(schemas.classKey(member), any -> new ArrayList<>()).add(key);
+                    }
+                }
+            }
+        }
+    }
+
+    Map<String, DartModel> buildAll() {
+        Map<String, DartModel> models = new LinkedHashMap<>();
+        for (String key : schemas.components().keySet()) {
+            if (names.mappedSchema(key) != null) {
+                continue;
+            }
+            if (hasClass(key)) {
+                models.put(key, build(key));
+            } else if (isExtensionType(key)) {
+                models.put(key, buildExtensionType(key));
+            }
+        }
+        return models;
+    }
+
+    private Schema<?> component(String key) {
+        return schemas.components().get(key);
+    }
+
+    private Schemas.Kind kindOf(String key) {
+        Schema<?> schema = component(key);
+        return schema == null || schema.get$ref() != null ? Schemas.Kind.ALIAS : schemas.kind(schema);
+    }
+
+    boolean hasClass(String key) {
+        return kindOf(key).hasClass();
+    }
+
+    private static boolean isWrapped(Schema<?> member) {
+        return Schemas.extension(member, Schemas.WRAPPER) != null;
+    }
+
+    private DartModel build(String key) {
+        switch (kindOf(key)) {
+            case ENUM:
+                return buildEnum(key);
+            case UNION:
+                return buildUnion(key);
+            case VIEWS:
+                return buildViews(key);
+            default:
+                return buildObject(key).build();
+        }
+    }
+
+    private DartModel.DartModelBuilder start(String key) {
+        Schema<?> schema = component(key);
+        List<String> notes = new ArrayList<>();
+        notes.add(schema.getDescription());
+        notes.addAll(Notes.of(schema));
+        List<String> given = Schemas.extension(schema, Schemas.NOTES);
+        if (given != null) {
+            notes.addAll(given);
+        }
+        return DartModel.builder()
+                .key(key)
+                .name(names.modelName(key))
+                .fileName(names.modelFileName(key))
+                .doc(paragraphs(notes))
+                .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
+                .numbered(Boolean.TRUE.equals(Schemas.extension(schema, Schemas.NUMBERED)));
+    }
+
+    static List<String> paragraphs(Collection<String> notes) {
+        return DartSource.docLines(notes.stream()
+                .filter(note -> note != null && !note.isBlank())
+                .map(String::strip)
+                .collect(Collectors.joining("\n\n")));
+    }
+
+    private boolean isExtensionType(String key) {
+        if (!options.isUseExtensionTypes()) {
+            return false;
+        }
+        Schemas.Kind kind = kindOf(key);
+        return Set.of(Schemas.Kind.STRING, Schemas.Kind.INTEGER, Schemas.Kind.NUMBER, Schemas.Kind.BOOLEAN).contains(kind)
+                && !MediaTypes.isBinary(component(key));
+    }
+
+    private DartModel buildExtensionType(String key) {
+        return start(key)
+                .extensionType(true)
+                .valueType(scalarOf(component(key), key, false))
+                .build();
+    }
+
+    DartType typeOf(Schema<?> schema, String location) {
+        return typeOf(schema, location, false);
+    }
+
+    private DartType typeOf(Schema<?> schema, String location, boolean isInFileForm) {
+        DartType type = nonNullTypeOf(schema, location, isInFileForm);
+        return schemas.isNullable(schema) ? DartType.nullable(type) : type;
+    }
+
+    private DartType nonNullTypeOf(Schema<?> schema, String location, boolean isInFileForm) {
+        String named = nameFor(schema);
+        if (named != null) {
+            return DartType.named(named);
+        }
+        Schema<?> resolved = schemas.resolved(schema);
+        switch (schemas.kind(resolved)) {
+            case ANY:
+                return DartType.JSON;
+            case LIST:
+                DartType item = resolved.getItems() == null ? DartType.JSON : typeOf(resolved.getItems(), location, isInFileForm);
+                return Boolean.TRUE.equals(resolved.getUniqueItems()) ? DartType.setOf(item) : DartType.listOf(item);
+            case TUPLE:
+                return tupleOf(resolved, location);
+            case MAP:
+                return mapOf(resolved, location);
+            case RAW:
+                rawParts.add(location, "the JSON as it stands", reasonOf(resolved));
+                return DartType.JSON;
+            default:
+                return scalarOf(resolved, location, isInFileForm);
+        }
+    }
+
+    static String reasonOf(Schema<?> schema) {
+        if (schema.get$dynamicRef() != null) {
+            return "`$dynamicRef` is not supported";
+        }
+        if (schema.get$ref() != null) {
+            return "the document lacks `" + schema.get$ref() + "`";
+        }
+        return Schemas.parts(schema).isEmpty()
+                ? "the document gives a type that does not exist"
+                : "its `allOf` combines schemas no Dart class can";
+    }
+
+    private String nameFor(Schema<?> schema) {
+        Schema<?> current = schema;
+        for (int depth = 0; depth < 50; depth++) {
+            String key = Schemas.keyOf(current);
+            if (key != null) {
+                if (names.mappedSchema(key) != null) {
+                    return names.mappedSchema(key);
+                }
+                Schema<?> target = component(key);
+                if (target == null) {
+                    return null;
+                }
+                if (hasClass(key) || isExtensionType(key)) {
+                    return names.modelName(key);
+                }
+                current = target;
+            } else if (schemas.kind(current) == Schemas.Kind.ALIAS) {
+                current = schemas.aliased(current);
+            } else {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private DartType tupleOf(Schema<?> schema, String location) {
+        List<Schema> prefix = (List) schema.getPrefixItems();
+        int required = schema.getMinItems() == null ? 0 : Math.min(schema.getMinItems(), prefix.size());
+        if (schema.getMinItems() == null) {
+            required = prefix.size();
+        }
+        List<DartType> positions = new ArrayList<>();
+        for (int index = 0; index < prefix.size(); index++) {
+            DartType type = typeOf(prefix.get(index), location);
+            positions.add(index < required ? type : DartType.nullable(type));
+        }
+        return DartType.tupleOf(positions, required);
+    }
+
+    private DartType mapOf(Schema<?> schema, String location) {
+        DartType value = additionalType(schema, location);
+        Schema<?> keys = schema.getPropertyNames();
+        String key = keys == null ? null : schemas.classKey(keys);
+        boolean isListed = key != null && kindOf(key) == Schemas.Kind.ENUM && Schemas.types(component(key)).equals(Set.of("string"));
+        DartType values = value == null ? DartType.JSON : value;
+        return isListed ? DartType.mapOf(DartType.named(names.modelName(key)), values) : DartType.mapOf(values);
+    }
+
+    private DartType additionalType(Schema<?> schema, String location) {
+        Object additional = schemas.additional(schema);
+        Map<String, Schema> patterns = schemas.resolved(schema).getPatternProperties();
+        Set<DartType> types = new LinkedHashSet<>();
+        if (additional instanceof Schema && !Schemas.isFalse(additional)) {
+            types.add(Schemas.isTrue(additional) ? DartType.JSON : typeOf((Schema<?>) additional, location));
+        } else if (Schemas.isTrue(additional)) {
+            types.add(DartType.JSON);
+        }
+        if (patterns != null) {
+            patterns.values().forEach(pattern -> types.add(typeOf(pattern, location)));
+        }
+        if (types.isEmpty()) {
+            return null;
+        }
+        return types.size() == 1 ? types.iterator().next() : DartType.JSON;
+    }
+
+    private DartType mappedType(Schema<?> schema) {
+        String mapped = names.mappedType(schema);
+        if (mapped == null) {
+            return null;
+        }
+        boolean isDay = "date".equals(schema.getFormat());
+        DartType known = mapped.equals("DateTime") && isDay ? DartType.DATE : TYPES_OF_THE_LANGUAGE.get(mapped);
+        return known == null ? DartType.named(mapped) : known;
+    }
+
+    private DartType scalarOf(Schema<?> schema, String location, boolean isInFileForm) {
+        if (isInFileForm && MediaTypes.isBinary(schema)) {
+            return DartType.FILE;
+        }
+        DartType mapped = mappedType(schema);
+        if (mapped != null) {
+            return mapped;
+        }
+        String format = schema.getFormat() == null ? "" : schema.getFormat();
+        Set<String> types = Schemas.types(schema);
+        if (types.contains("boolean")) {
+            return DartType.BOOL;
+        }
+        if (types.contains("number")) {
+            return format.equals("float") || format.equals("double") ? DartType.DOUBLE : DartType.NUM;
+        }
+        if (types.contains("integer")) {
+            return DartType.INT;
+        }
+        if (Set.of("base64", "base64url").contains(String.valueOf(schema.getContentEncoding())) || format.equals("byte")) {
+            return DartType.BYTES;
+        }
+        switch (format) {
+            case "date":
+                return DartType.DATE;
+            case "date-time":
+                return DartType.DATE_TIME;
+            default:
+                return DartType.STRING;
+        }
+    }
+
+    private DartModel buildEnum(String key) {
+        Schema<?> schema = component(key);
+        List<Object> listed = schemas.listedValues(schema);
+        boolean isText = listed.stream().anyMatch(value -> !(value instanceof Number));
+        List<String> given = textList(schema, "x-enum-varnames");
+        List<String> descriptions = textList(schema, "x-enum-descriptions");
+        List<DartModel.Entry> values = new ArrayList<>();
+        NameRegistry registry = new NameRegistry();
+        for (int index = 0; index < listed.size(); index++) {
+            String text = DartSource.textOf(listed.get(index));
+            String name = index < given.size() ? names.enumValueName(given.get(index), true) : names.enumValueName(text, isText);
+            registry.claim(name, key + " value " + text, "--enum-name-mappings");
+            String literal = isText ? DartSource.literal(text) : DartSource.jsonLiteral(listed.get(index));
+            List<String> doc = index < descriptions.size() ? DartSource.docLines(descriptions.get(index)) : List.of();
+            values.add(new DartModel.Entry(name, literal, doc));
+        }
+        DartModel.DartModelBuilder model = start(key)
+                .enumeration(true)
+                .valueType(isText ? DartType.STRING : isWhole(listed) ? DartType.INT : DartType.NUM)
+                .expected(listed.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", "")))
+                .values(values);
+        if (options.isEnumUnknownDefaultCase()) {
+            String unknown = isText ? "unknown_default_open_api" : "11184809";
+            model.unknownValue(new DartModel.Entry(names.enumValueName(unknown, isText), isText ? DartSource.literal(unknown) : unknown));
+        }
+        return model.build();
+    }
+
+    private static boolean isWhole(List<Object> values) {
+        return values.stream().allMatch(value -> Schemas.typeOf(value).equals("integer"));
+    }
+
+    private static List<String> textList(Schema<?> schema, String extension) {
+        Object list = Schemas.extension(schema, extension);
+        return list instanceof Collection
+                ? ((Collection<?>) list).stream().map(String::valueOf).collect(Collectors.toList())
+                : List.of();
+    }
+
+    private List<DartField> plainFieldsOf(String key) {
+        List<DartField> known = plainFields.get(key);
+        if (known != null) {
+            return known;
+        }
+        plainFields.put(key, List.of());
+        List<DartField> fields = collectFields(key);
+        plainFields.put(key, fields);
+        return fields;
+    }
+
+    private String parentOf(String key) {
+        String union = Schemas.extension(component(key), Schemas.EXTENDS);
+        return union == null ? schemas.familyParentOf(key) : union;
+    }
+
+    private String rootOf(String key) {
+        String root = null;
+        for (String current = key; current != null; current = schemas.familyParentOf(current)) {
+            if (schemas.isFamilyParent(current)) {
+                root = current;
+            }
+        }
+        return root;
+    }
+
+    private List<DartField> collectFields(String key) {
+        Schema<?> schema = component(key);
+        Map<String, DartField> fields = new LinkedHashMap<>();
+        String parent = parentOf(key);
+        if (parent != null) {
+            plainFieldsOf(parent).forEach(field -> fields.put(field.getName(), field.toBuilder().inherited(true).build()));
+        }
+        String root = kindOf(key) == Schemas.Kind.UNION ? null : rootOf(key);
+        String kind = root == null ? null : component(root).getDiscriminator().getPropertyName();
+        if (kind != null && parent == null) {
+            fields.put(names.fieldName(kind), kindField(kind, schemas.properties(schema).get(kind)));
+        }
+        Map<String, Object> tags = tagsOf(key);
+        Set<String> required = schemas.required(schema);
+        boolean isUnionBase = kindOf(key) == Schemas.Kind.UNION;
+        String sharedTag = isUnionBase ? new Selection(schemas, schema).getTag() : null;
+        NameRegistry registry = new NameRegistry();
+        schemas.properties(schema).forEach((property, value) -> {
+            if (property.equals(kind) || tags.containsKey(property) || property.equals(sharedTag)) {
+                return;
+            }
+            DartField field = fieldOf(key, property, value, required.contains(property));
+            registry.claim(field.getName(), key + "." + property, "--name-mappings");
+            fields.putIfAbsent(field.getName(), field);
+        });
+        DartField keeper = keeperOf(key);
+        if (keeper != null) {
+            fields.putIfAbsent(keeper.getName(), keeper);
+        }
+        return new ArrayList<>(fields.values());
+    }
+
+    private DartField keeperOf(String key) {
+        Schema<?> schema = component(key);
+        DartType value = additionalType(schema, key + ".additionalProperties");
+        return value == null
+                ? null
+                : DartField.builder()
+                .name("additionalProperties")
+                .type(DartType.mapOf(value))
+                .required(true)
+                .keepingOthers(true)
+                .doc(List.of("/// The properties the document does not name."))
+                .build();
+    }
+
+    private DartField kindField(String property, Schema<?> declared) {
+        return DartField.builder()
+                .name(names.fieldName(property))
+                .key(property)
+                .type(DartType.STRING)
+                .required(true)
+                .doc(paragraphs(java.util.Arrays.asList(
+                        declared == null ? null : declared.getDescription(), "What the server calls this kind.")))
+                .build();
+    }
+
+    private Map<String, Object> tagsOf(String key) {
+        Map<String, Object> tags = Schemas.extension(component(key), Schemas.TAGS);
+        return tags == null ? Map.of() : tags;
+    }
+
+    private DartField fieldOf(String key, String property, Schema<?> schema, boolean isRequired) {
+        String location = key + "." + property;
+        Schema<?> owner = component(key);
+        boolean isInFileForm = Boolean.TRUE.equals(Schemas.extension(owner, Schemas.FILES));
+        boolean isNullable = schemas.isNullable(schema);
+        DartType type = nonNullTypeOf(schema, location, isInFileForm);
+        Object fixed = isRequired ? schemas.fixedValue(schema) : null;
+        List<String> notes = new ArrayList<>();
+        notes.add(schema.getDescription() == null ? schemas.resolved(schema).getDescription() : schema.getDescription());
+        if (fixed != null) {
+            type = scalarOf(schemas.resolved(schema), location, false);
+            notes.add("Always `" + DartSource.textOf(fixed) + "`.");
+        }
+        notes.addAll(notesOf(schema, type));
+        boolean isPatched = !options.isPatchOnly() || Boolean.TRUE.equals(Schemas.extension(owner, Schemas.PATCHED));
+        boolean isOptional = !isRequired && isNullable && options.isUseOptional() && isPatched && !isInFileForm;
+        Object stated = schema.getDefault() == null ? schemas.resolved(schema).getDefault() : schema.getDefault();
+        String defaultValue = isRequired || isNullable || stated == null ? null : defaultOf(schema, type, stated);
+        if (stated != null && defaultValue == null) {
+            notes.add("The server assumes `" + textOfDefault(stated) + "` where this is left out.");
+        }
+        boolean allowsNull = isNullable || !isRequired && defaultValue == null;
+        return DartField.builder()
+                .name(names.fieldName(property))
+                .key(property)
+                .type(allowsNull ? DartType.nullable(type) : type)
+                .explicitNull(isNullable)
+                .required(isRequired)
+                .optional(isOptional)
+                .defaultValue(defaultValue)
+                .fixedValue(fixed == null ? null : fixedLiteral(type, fixed))
+                .deprecated(Boolean.TRUE.equals(schema.getDeprecated()))
+                .doc(paragraphs(notes))
+                .build();
+    }
+
+    private static String textOfDefault(Object value) {
+        return value instanceof Collection || value instanceof Map || value instanceof com.fasterxml.jackson.databind.JsonNode
+                ? DartSource.jsonLiteral(value).replace("<Object?>", "").replace("<String, Object?>", "")
+                : DartSource.textOf(value);
+    }
+
+    private static String fixedLiteral(DartType type, Object value) {
+        return type.equals(DartType.DOUBLE) && Schemas.typeOf(value).equals("integer")
+                ? new java.math.BigDecimal(value.toString()).toBigInteger() + ".0"
+                : DartSource.jsonLiteral(value);
+    }
+
+    private List<String> notesOf(Schema<?> schema, DartType type) {
+        List<String> notes = new ArrayList<>();
+        Schema<?> resolved = schemas.resolved(schema);
+        if (schemas.classKey(schema) == null) {
+            notes.addAll(Notes.of(resolved));
+        }
+        if ("int64".equals(resolved.getFormat()) && type.equals(DartType.INT)) {
+            notes.add(LARGE_NUMBER_NOTE);
+        }
+        if (schemas.kind(resolved) == Schemas.Kind.RAW) {
+            notes.add("This is the JSON as it stands, since " + reasonOf(resolved) + ".");
+        }
+        return notes;
+    }
+
+    private String defaultOf(Schema<?> schema, DartType type, Object stated) {
+        Schema<?> resolved = schemas.resolved(schema);
+        String text = DartSource.textOf(stated);
+        switch (schemas.kind(resolved)) {
+            case ENUM:
+                String key = schemas.classKey(schema);
+                return key == null ? null : buildEnum(key).getValues().stream()
+                        .filter(value -> value.getValue().equals(DartSource.literal(text)) || value.getValue().equals(text))
+                        .map(value -> names.modelName(key) + "." + value.getName())
+                        .findFirst()
+                        .orElse(null);
+            case BOOLEAN:
+                return text.equals("true") || text.equals("false") ? named(schema, text) : null;
+            case INTEGER:
+                return text.matches("-?\\d+") ? named(schema, text) : null;
+            case NUMBER:
+                return text.matches("-?\\d+(\\.\\d+)?") ? named(schema, type.equals(DartType.DOUBLE) && !text.contains(".") ? text + ".0" : text) : null;
+            case STRING:
+                if (type.equals(DartType.STRING) || nameFor(schema) != null) {
+                    return named(schema, DartSource.literal(text));
+                }
+                return isDate(type, text) ? type.getDecoder() + "(" + DartSource.literal(text) + ")" : null;
+            case LIST:
+                return stated instanceof Collection || stated instanceof com.fasterxml.jackson.databind.node.ArrayNode
+                        ? decodedDefault(resolved.getItems(), type, stated)
+                        : null;
+            default:
+                return null;
+        }
+    }
+
+    private static boolean isDate(DartType type, String text) {
+        return type.equals(DartType.DATE) && text.matches("\\d{4}-\\d{2}-\\d{2}")
+                || type.equals(DartType.DATE_TIME) && text.matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}.*");
+    }
+
+    private String decodedDefault(Schema<?> item, DartType type, Object stated) {
+        String literal = DartSource.jsonLiteral(stated);
+        if (literal.equals("<Object?>[]")) {
+            return type.getSource().startsWith("Set") ? "const {}" : "const []";
+        }
+        boolean areScalars = item != null && schemas.classKey(item) == null
+                && Set.of(Schemas.Kind.STRING, Schemas.Kind.INTEGER, Schemas.Kind.NUMBER, Schemas.Kind.BOOLEAN).contains(schemas.resolvedKind(item));
+        return areScalars ? type.getDecoder() + "(const " + literal + ")" : null;
+    }
+
+    private String named(Schema<?> schema, String literal) {
+        String name = nameFor(schema);
+        return name == null ? literal : "const " + name + "(" + literal + ")";
+    }
+
+    private List<String> interfacesOf(String key) {
+        List<String> known = interfaces.get(key);
+        if (known != null) {
+            return known;
+        }
+        String parent = parentOf(key);
+        Set<String> found = new LinkedHashSet<>();
+        for (Schema<?> part : Schemas.parts(component(key))) {
+            String partKey = schemas.classKey(part);
+            if (partKey != null && !partKey.equals(parent) && !partKey.equals(key) && kindOf(partKey).isObjectClass() && fits(key, partKey)) {
+                found.add(partKey);
+            }
+        }
+        for (String union : unionsByMember.getOrDefault(key, List.of())) {
+            if (!union.equals(parent)) {
+                found.add(union);
+            }
+        }
+        interfaces.put(key, new ArrayList<>(found));
+        return interfaces.get(key);
+    }
+
+    private boolean fits(String key, String part) {
+        Map<String, DartField> mine = plainFieldsOf(key).stream().collect(Collectors.toMap(DartField::getName, field -> field));
+        return plainFieldsOf(part).stream().allMatch(field -> {
+            DartField own = mine.get(field.getName());
+            return own != null
+                    && own.hasDefault() == field.hasDefault()
+                    && own.isOptional() == field.isOptional()
+                    && (own.getType().equals(field.getType()) || DartType.nullable(own.getType()).equals(field.getType()));
+        });
+    }
+
+    private Set<String> supertypesOf(String key) {
+        Set<String> found = new LinkedHashSet<>();
+        collectSupertypes(key, found);
+        found.remove(key);
+        return found;
+    }
+
+    private void collectSupertypes(String key, Set<String> found) {
+        List<String> direct = new ArrayList<>(interfacesOf(key));
+        if (parentOf(key) != null) {
+            direct.add(parentOf(key));
+        }
+        direct.stream().filter(found::add).forEach(next -> collectSupertypes(next, found));
+    }
+
+    private Set<String> subtypesOf(String key) {
+        return schemas.components().keySet().stream()
+                .filter(other -> !other.equals(key) && hasClass(other) && kindOf(other) != Schemas.Kind.ENUM)
+                .filter(other -> supertypesOf(other).contains(key))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private List<DartField> fieldsOf(String key) {
+        Set<String> supertypes = supertypesOf(key);
+        List<DartField> fields = new ArrayList<>();
+        for (DartField field : plainFieldsOf(key)) {
+            List<DartField> above = supertypes.stream()
+                    .flatMap(other -> visibleFieldsOf(other).stream())
+                    .filter(other -> other.getName().equals(field.getName()))
+                    .collect(Collectors.toList());
+            fields.add(field.toBuilder()
+                    .overriding(!above.isEmpty() && !field.isInherited())
+                    .widenedCopy(!field.getType().isNullable() && above.stream().anyMatch(other -> !other.isOptional() && other.getType().isNullable()))
+                    .build());
+        }
+        return fields;
+    }
+
+    private List<DartField> visibleFieldsOf(String key) {
+        if (kindOf(key) != Schemas.Kind.UNION) {
+            return plainFieldsOf(key);
+        }
+        List<DartField> fields = new ArrayList<>(plainFieldsOf(key));
+        fields.addAll(commonFieldsOf(key));
+        return fields;
+    }
+
+    private List<DartField> commonFieldsOf(String key) {
+        List<Schema<?>> members = schemas.members(component(key));
+        if (members.stream().anyMatch(ModelBuilder::isWrapped)) {
+            return List.of();
+        }
+        List<List<DartField>> groups = new ArrayList<>();
+        for (Schema<?> member : members) {
+            String memberKey = schemas.classKey(member);
+            if (memberKey == null || memberKey.equals(key)) {
+                return List.of();
+            }
+            groups.add(visibleFieldsOf(memberKey));
+        }
+        Set<String> own = plainFieldsOf(key).stream().map(DartField::getName).collect(Collectors.toSet());
+        return groups.get(0).stream()
+                .filter(field -> field.isRequired() && !field.isKeepingOthers() && !own.contains(field.getName()))
+                .filter(field -> groups.stream().allMatch(group -> group.stream().anyMatch(other -> other.isRequired()
+                        && other.getName().equals(field.getName())
+                        && Objects.equals(other.getKey(), field.getKey())
+                        && other.getType().equals(field.getType()))))
+                .map(field -> field.toBuilder().inherited(false).fixedValue(null).build())
+                .collect(Collectors.toList());
+    }
+
+    private DartModel.DartModelBuilder buildObject(String key) {
+        Schema<?> schema = component(key);
+        String parent = parentOf(key);
+        String root = rootOf(key);
+        boolean isInFamily = root != null;
+        List<DartField> fields = fieldsOf(key);
+        DartField kindField = isInFamily ? fields.get(0) : null;
+        String ownKind = isInFamily ? ownKindOf(key, root) : null;
+        Set<String> supertypes = supertypesOf(key);
+        Set<String> objectsAbove = supertypes.stream().filter(other -> kindOf(other).isObjectClass()).collect(Collectors.toSet());
+        Set<String> copiedAbove = objectsAbove.stream()
+                .flatMap(other -> copiedFieldsOf(other).stream())
+                .map(DartField::getName)
+                .collect(Collectors.toSet());
+        List<DartField> copied = fields.stream()
+                .filter(field -> field != kindField && (!field.isFixed() || copiedAbove.contains(field.getName())))
+                .collect(Collectors.toList());
+        List<DartModel.Entry> constants = tagsOf(key).entrySet().stream()
+                .map(tag -> new DartModel.Entry(DartSource.literal(tag.getKey()), DartSource.jsonLiteral(tag.getValue())))
+                .collect(Collectors.toList());
+        DartType kept = additionalType(schema, key + ".additionalProperties");
+        DartModel.DartModelBuilder model = start(key)
+                .object(true)
+                .superclass(parent == null ? null : names.modelName(parent))
+                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
+                .fields(fields)
+                .copied(copied)
+                .overridingCopy(!copiedAbove.isEmpty())
+                .overridingJson(!supertypes.isEmpty())
+                .constants(constants)
+                .kindField(kindField)
+                .ownKind(ownKind == null ? null : DartSource.literal(ownKind))
+                .kinds(isInFamily ? kindsBelow(key, root) : List.of())
+                .publicConstructor(!isInFamily || ownKind != null)
+                .privateConstructor(isInFamily || fields.stream().anyMatch(DartField::isFixed))
+                .superPrivate(isInFamily && parent != null)
+                .closed(kept == null && Schemas.isFalse(schema.getAdditionalProperties()))
+                .keptValue(kept == null ? null : kept.getDecoder())
+                .wrappedIn(literalOf(Schemas.extension(schema, Schemas.WRAPPED_IN)))
+                .extended(!subtypesOf(key).isEmpty())
+                .limits(limitsOf(key, fields));
+        addConversion(key, fields, model);
+        return model;
+    }
+
+    private static String literalOf(String text) {
+        return text == null ? null : DartSource.literal(text);
+    }
+
+    private List<DartField> copiedFieldsOf(String key) {
+        String root = rootOf(key);
+        String kind = root == null ? null : names.fieldName(component(root).getDiscriminator().getPropertyName());
+        return plainFieldsOf(key).stream()
+                .filter(field -> !field.isFixed() && !field.getName().equals(kind))
+                .collect(Collectors.toList());
+    }
+
+    private List<DartModel.Entry> limitsOf(String key, List<DartField> fields) {
+        Map<String, Schema<?>> properties = schemas.properties(component(key));
+        return fields.stream()
+                .filter(field -> field.getKey() != null && properties.containsKey(field.getKey()))
+                .flatMap(field -> limits.of(field.getName(), properties.get(field.getKey())).stream())
+                .collect(Collectors.toList());
+    }
+
+    private List<String> kindValues(String key, String root) {
+        Set<String> values = new LinkedHashSet<>();
+        for (String current = schemas.familyParentOf(key); current != null; current = schemas.familyParentOf(current)) {
+            values.addAll(mappedTo(key, current));
+        }
+        values.addAll(mappedTo(key, key));
+        if (!key.equals(root)) {
+            String name = Schemas.extension(component(key), Schemas.TAG_NAME);
+            values.add(name == null ? key : name);
+        }
+        return new ArrayList<>(values);
+    }
+
+    private List<String> mappedTo(String key, String parent) {
+        return Schemas.mapping(component(parent)).entrySet().stream()
+                .filter(entry -> Schemas.keyOf(entry.getValue()).equals(key))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
+    }
+
+    private String ownKindOf(String key, String root) {
+        List<String> values = kindValues(key, root);
+        return values.isEmpty() ? null : values.get(0);
+    }
+
+    private List<DartModel.Entry> kindsBelow(String key, String root) {
+        Set<String> taken = new LinkedHashSet<>();
+        List<DartModel.Entry> kinds = new ArrayList<>();
+        for (String child : schemas.components().keySet()) {
+            if (child.equals(key) || !descendsFrom(child, key)) {
+                continue;
+            }
+            List<String> values = kindValues(child, root).stream().filter(taken::add).collect(Collectors.toList());
+            if (!values.isEmpty()) {
+                kinds.add(new DartModel.Entry(names.modelName(child), pattern(values)));
+            }
+        }
+        return kinds;
+    }
+
+    private boolean descendsFrom(String child, String key) {
+        for (String current = schemas.familyParentOf(child); current != null; current = schemas.familyParentOf(current)) {
+            if (current.equals(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String pattern(Collection<?> values) {
+        return values.stream().map(DartSource::jsonLiteral).collect(Collectors.joining(" || "));
+    }
+
+    private String requestKeyOf(String key) {
+        return Schemas.extension(component(key), Schemas.REQUEST);
+    }
+
+    private boolean isConvertible(String key) {
+        Boolean known = conversions.get(key);
+        if (known != null) {
+            return known;
+        }
+        conversions.put(key, true);
+        boolean isConvertible = findConvertible(key);
+        conversions.put(key, isConvertible);
+        return isConvertible;
+    }
+
+    private boolean findConvertible(String key) {
+        String request = requestKeyOf(key);
+        if (request == null) {
+            return false;
+        }
+        Set<String> related = new LinkedHashSet<>(supertypesOf(key));
+        related.addAll(subtypesOf(key));
+        boolean isAlone = related.stream().noneMatch(other -> requestKeyOf(other) != null);
+        if (kindOf(key) == Schemas.Kind.UNION) {
+            return schemas.members(component(key)).stream().allMatch(member -> !isWrapped(member)
+                    && requestKeyOf(schemas.classKey(member)) != null
+                    && kindOf(schemas.classKey(member)).isObjectClass()
+                    && missingIn(schemas.classKey(member)).isEmpty()
+                    && hasConvertibleParts(schemas.classKey(member)));
+        }
+        boolean agrees = isAlone || missingIn(key).isEmpty() && related.stream()
+                .filter(other -> requestKeyOf(other) != null)
+                .allMatch(other -> kindOf(other) == Schemas.Kind.UNION || missingIn(other).isEmpty());
+        boolean isObject = kindOf(key).isObjectClass();
+        return isObject && agrees && hasConvertibleParts(key) && keepsSupertypes(key, request);
+    }
+
+    private boolean keepsSupertypes(String key, String request) {
+        Set<String> requestSupertypes = supertypesOf(request);
+        return supertypesOf(key).stream()
+                .map(this::requestKeyOf)
+                .filter(Objects::nonNull)
+                .allMatch(requestSupertypes::contains);
+    }
+
+    private boolean hasConvertibleParts(String key) {
+        Set<String> parts = new LinkedHashSet<>();
+        schemas.properties(component(key)).values().forEach(property -> Directions.visit(property, inner -> {
+            String part = Schemas.keyOf(inner) == null ? null : schemas.classKey(inner);
+            if (part != null && requestKeyOf(part) != null) {
+                parts.add(part);
+            }
+        }));
+        return parts.stream().allMatch(part -> isConvertible(part) && missingIn(part).isEmpty());
+    }
+
+    private List<DartField> missingIn(String key) {
+        if (kindOf(key) == Schemas.Kind.UNION) {
+            return List.of();
+        }
+        Set<String> held = plainFieldsOf(key).stream().map(DartField::getName).collect(Collectors.toSet());
+        return plainFieldsOf(requestKeyOf(key)).stream()
+                .filter(field -> field.isRequired() && !field.isFixed() && !held.contains(field.getName()))
+                .collect(Collectors.toList());
+    }
+
+    private Map<String, String> requestNames() {
+        Map<String, String> requestNames = new HashMap<>();
+        schemas.components().keySet().stream()
+                .filter(key -> requestKeyOf(key) != null)
+                .forEach(key -> requestNames.put(names.modelName(key), names.modelName(requestKeyOf(key))));
+        return requestNames;
+    }
+
+    private void addConversion(String key, List<DartField> fields, DartModel.DartModelBuilder model) {
+        if (!isConvertible(key)) {
+            return;
+        }
+        String request = requestKeyOf(key);
+        Map<String, String> requestNames = requestNames();
+        Map<String, DartField> mine = fields.stream().collect(Collectors.toMap(DartField::getName, field -> field));
+        List<DartField> sent = plainFieldsOf(request);
+        boolean isPrivate = sent.stream().anyMatch(DartField::isFixed) || rootOf(request) != null;
+        List<String> arguments = new ArrayList<>();
+        for (DartField field : sent) {
+            DartField own = mine.get(field.getName());
+            if (own != null) {
+                arguments.add(field.getName() + ": " + converted(own, field, requestNames));
+            } else if (field.isFixed()) {
+                arguments.add(field.getFixedArgument());
+            } else if (field.isRequired()) {
+                arguments.add(field.getArgument());
+            }
+        }
+        model.requestName(names.modelName(request) + (isPrivate ? "._" : ""))
+                .requestParameters(missingIn(key).stream().map(DartField::getParameter).collect(Collectors.toList()))
+                .requestArguments(arguments)
+                .overridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
+    }
+
+    private static String converted(DartField own, DartField sent, Map<String, String> requestNames) {
+        String value = own.getStored();
+        if (!sent.isOptional() || own.isOptional()) {
+            return own.isRequired() || !own.hasDefault()
+                    ? own.getType().toRequest(value, requestNames)
+                    : value;
+        }
+        return "switch (" + value + ") { null => const Absent(), final present => Present("
+                + own.getType().getNonNull().toRequest("present", requestNames) + ") }";
+    }
+
+    private DartModel buildUnion(String key) {
+        Schema<?> schema = component(key);
+        Selection selection = new Selection(schemas, schema);
+        String name = names.modelName(key);
+        List<DartModel.Wrapper> wrappers = selection.getMembers().stream()
+                .filter(ModelBuilder::isWrapped)
+                .map(member -> wrapperOf(member, key))
+                .collect(Collectors.toList());
+        String unknown = options.isOneOfUnknownDefaultCase() && hasTellingValues(selection)
+                ? names.modelName(key + "_unknown")
+                : null;
+        Map<String, List<Schema<?>>> membersByType = new LinkedHashMap<>();
+        for (Schema<?> member : selection.getMembers()) {
+            selection.jsonTypes(member).forEach(type -> membersByType.computeIfAbsent(type, any -> new ArrayList<>()).add(member));
+        }
+        List<DartModel.Case> cases = membersByType.entrySet().stream()
+                .map(entry -> caseOf(name, entry.getKey(), entry.getValue(), selection))
+                .collect(Collectors.toList());
+        DartModel.DartModelBuilder model = start(key)
+                .union(true)
+                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
+                .superclass(parentOf(key) == null ? null : names.modelName(parentOf(key)))
+                .fields(fieldsOf(key))
+                .constants(List.of())
+                .common(commonFieldsOf(key))
+                .cases(cases)
+                .wrappers(wrappers)
+                .unknownMember(unknown)
+                .constructed(isExtended(key))
+                .memberClasses(selection.getMembers().stream().map(this::memberName).collect(Collectors.toList()))
+                .expected(membersByType.keySet().stream().map(ModelBuilder::wordFor).collect(Collectors.joining(" or ")))
+                .overridingJson(!supertypesOf(key).isEmpty())
+                .limits(limitsOf(key, plainFieldsOf(key)));
+        if (isConvertible(key)) {
+            model.requestName(names.modelName(requestKeyOf(key)))
+                    .overridingRequest(supertypesOf(key).stream().anyMatch(this::isConvertible));
+        }
+        return model.build();
+    }
+
+    private boolean isExtended(String key) {
+        return schemas.components().keySet().stream().anyMatch(other -> key.equals(parentOf(other)));
+    }
+
+    private static boolean hasTellingValues(Selection selection) {
+        return selection.getTag() != null
+                || selection.getMembers().stream().allMatch(member -> !selection.fixedScalars(member).isEmpty());
+    }
+
+    private DartModel.Wrapper wrapperOf(Schema<?> member, String key) {
+        boolean isFixed = Schemas.keyOf(member) == null && schemas.fixedValue(member) != null;
+        return DartModel.Wrapper.builder()
+                .name(names.modelName(Schemas.extension(member, Schemas.WRAPPER)))
+                .key(Schemas.extension(member, Schemas.WRAPPER))
+                .type(isFixed ? scalarOf(member, key, false) : nonNullTypeOf(member, key, false))
+                .literal(isFixed ? DartSource.jsonLiteral(schemas.fixedValue(member)) : null)
+                .numbered(Boolean.TRUE.equals(Schemas.extension(member, Schemas.NUMBERED)))
+                .build();
+    }
+
+    private String memberName(Schema<?> member) {
+        return names.modelName(isWrapped(member) ? Schemas.extension(member, Schemas.WRAPPER) : schemas.classKey(member));
+    }
+
+    private DartModel.Case caseOf(String union, String type, List<Schema<?>> members, Selection selection) {
+        String pattern = patternFor(type);
+        boolean isTagged = type.equals("object") && selection.getTag() != null;
+        boolean areFixed = !type.equals("object") && members.stream().noneMatch(member -> selection.fixedScalars(member).isEmpty());
+        if (isTagged || areFixed && areDistinct(members, selection)) {
+            List<DartModel.Entry> values = new ArrayList<>();
+            List<Object> known = new ArrayList<>();
+            for (Schema<?> member : members) {
+                List<Object> accepted = isTagged ? selection.acceptedValuesOf(member) : selection.fixedScalars(member);
+                values.add(new DartModel.Entry(memberName(member) + ".fromJson(json)", pattern(accepted)));
+                known.addAll(isTagged ? selection.valuesOf(member) : accepted);
+            }
+            String expected = known.stream().map(DartSource::textOf).collect(Collectors.joining(", ", "one of ", ""));
+            return new DartModel.Case(pattern, null, isTagged ? selection.getTag() : null, values, expected, unlistedPattern(known));
+        }
+        if (members.size() == 1) {
+            return new DartModel.Case(pattern, memberName(members.get(0)) + ".fromJson(json)", null, null, null, null);
+        }
+        String decoders = members.stream()
+                .map(member -> DartSource.literal(memberName(member)) + ": " + memberName(member) + ".fromJson")
+                .collect(Collectors.joining(", ", "{", "}"));
+        String match = "onlyMatch<" + union + ">(" + DartSource.literal(union) + ", json, " + decoders + ")";
+        return new DartModel.Case(pattern, match, null, null, null, null);
+    }
+
+    private static String unlistedPattern(List<Object> known) {
+        boolean areText = known.stream().allMatch(value -> Schemas.typeOf(value).equals("string"));
+        if (areText) {
+            return "final String tag";
+        }
+        boolean areTruths = known.stream().allMatch(value -> value instanceof Boolean);
+        return areTruths ? "final bool tag" : "final num tag";
+    }
+
+    private static boolean areDistinct(List<Schema<?>> members, Selection selection) {
+        List<Object> all = members.stream().flatMap(member -> selection.fixedScalars(member).stream()).collect(Collectors.toList());
+        return new LinkedHashSet<>(all).size() == all.size();
+    }
+
+    private static String patternFor(String type) {
+        switch (type) {
+            case "string":
+                return "String()";
+            case "number":
+                return "num()";
+            case "boolean":
+                return "bool()";
+            case "array":
+                return "List()";
+            default:
+                return "Map()";
+        }
+    }
+
+    private static String wordFor(String type) {
+        switch (type) {
+            case "string":
+                return "a string";
+            case "number":
+                return "a number";
+            case "boolean":
+                return "true or false";
+            case "array":
+                return "a list";
+            default:
+                return "an object";
+        }
+    }
+
+    private DartModel buildViews(String key) {
+        Schema<?> schema = component(key);
+        List<DartField> views = new ArrayList<>();
+        NameRegistry registry = new NameRegistry();
+        List<DartField> fields = fieldsOf(key);
+        fields.forEach(field -> registry.claim(field.getName(), key + "." + field.getKey(), "--name-mappings"));
+        for (Schema<?> member : schemas.members(schema)) {
+            String memberKey = schemas.classKey(member);
+            String memberName = memberKey == null ? "map" : names.modelName(memberKey);
+            String union = names.modelName(key);
+            boolean isPrefixed = memberKey != null && memberKey.startsWith(key + "_") && memberName.startsWith(union) && memberName.length() > union.length();
+            String view = names.fieldName(isPrefixed ? memberName.substring(union.length()) : memberName);
+            view = Set.of("json", "reader").contains(view) ? view + "_" : view;
+            registry.claim(view, String.valueOf(memberKey), "--model-name-mappings");
+            views.add(DartField.builder()
+                    .name(view)
+                    .key(view)
+                    .type(DartType.nullable(nonNullTypeOf(member, key, false)))
+                    .doc(List.of())
+                    .build());
+        }
+        Set<String> supertypes = supertypesOf(key);
+        return start(key)
+                .views(true)
+                .superclass(parentOf(key) == null ? null : names.modelName(parentOf(key)))
+                .interfaces(interfacesOf(key).stream().map(names::modelName).collect(Collectors.toList()))
+                .fields(fields)
+                .constants(List.of())
+                .memberViews(views)
+                .overridingJson(!supertypes.isEmpty())
+                .limits(limitsOf(key, fields))
+                .build();
+    }
+}

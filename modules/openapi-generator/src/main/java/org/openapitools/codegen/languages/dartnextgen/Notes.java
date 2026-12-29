@@ -1,0 +1,62 @@
+package org.openapitools.codegen.languages.dartnextgen;
+
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.media.Schema;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@SuppressWarnings({"rawtypes", "unchecked"})
+final class Notes {
+
+    private Notes() {
+    }
+
+    static List<String> of(Schema<?> schema) {
+        List<String> notes = new ArrayList<>();
+        if (Schemas.isRuleAboutFields(schema)) {
+            notes.add(ruleAboutFields(schema));
+        }
+        if (schema.getContains() != null) {
+            notes.add("The list must contain an item like " + code(schema.getContains()) + ", which is not checked.");
+        }
+        if (schema.getDependentRequired() != null) {
+            schema.getDependentRequired().forEach((property, needed) ->
+                    notes.add("Where `" + property + "` is set, " + quoted((List<String>) needed) + " must be set too, which is not checked."));
+        }
+        keyword(notes, "if", schema.getIf());
+        keyword(notes, "then", schema.getThen());
+        keyword(notes, "else", schema.getElse());
+        keyword(notes, "not", schema.getNot());
+        keyword(notes, "unevaluatedItems", schema.getUnevaluatedItems());
+        keyword(notes, "unevaluatedProperties", schema.getUnevaluatedProperties());
+        keyword(notes, "contentSchema", schema.getContentSchema());
+        if (schema.getDependentSchemas() != null) {
+            schema.getDependentSchemas().forEach((property, rule) -> keyword(notes, "dependentSchemas` of `" + property, (Schema<?>) rule));
+        }
+        return notes;
+    }
+
+    private static void keyword(List<String> notes, String name, Schema<?> rule) {
+        if (rule != null) {
+            notes.add("The document also states `" + name + "`: " + code(rule) + ", which is not checked.");
+        }
+    }
+
+    private static String code(Schema<?> rule) {
+        return "`" + Json.mapper().convertValue(rule, com.fasterxml.jackson.databind.JsonNode.class).toString().replace("`", "'") + "`";
+    }
+
+    private static String ruleAboutFields(Schema<?> schema) {
+        boolean isOneOf = schema.getOneOf() != null && !schema.getOneOf().isEmpty();
+        String groups = Schemas.choices(schema).stream()
+                .map(choice -> quoted((List<String>) choice.getRequired()))
+                .collect(Collectors.joining(", or "));
+        return (isOneOf ? "Exactly one of these must be set: " : "At least one of these must be set: ") + groups + ".";
+    }
+
+    private static String quoted(List<String> names) {
+        return names.stream().map(name -> "`" + name + "`").collect(Collectors.joining(" and "));
+    }
+}
