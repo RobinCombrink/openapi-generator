@@ -55,6 +55,23 @@ public class DartNextgenRequestClassesTest {
     }
 
     @Test
+    public void turnsNoAnswerIntoARequestWhereAnotherPropertyLacksSomething() {
+        // given
+        String home = "Home: {type: object, required: [code], properties: {code: {type: string, writeOnly: true}, seen: {type: string, readOnly: true}}}";
+        String additional = "User: {type: object, properties: {name: {type: string}}, additionalProperties: {$ref: '#/components/schemas/Home'}}";
+        String patterned = "User: {type: object, properties: {name: {type: string}}, patternProperties: {'^at': {$ref: '#/components/schemas/Home'}}}";
+
+        for (String user : new String[]{additional, patterned}) {
+            // when
+            GeneratedPackage generated = savingAUser(user, home);
+
+            // then
+            assertThat(generated.model("UserRequest")).isNotNull();
+            assertThat(generated.getFiles().get("lib/src/model/user.dart")).doesNotContain("toRequest(");
+        }
+    }
+
+    @Test
     public void leavesTheNameOfARequestToTheSchemaThatHasIt() {
         // given
         String user = "User: " + SPLIT;

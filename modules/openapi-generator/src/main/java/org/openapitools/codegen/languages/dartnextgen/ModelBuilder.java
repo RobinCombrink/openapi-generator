@@ -895,8 +895,18 @@ final class ModelBuilder {
     }
 
     private boolean hasConvertibleParts(String key) {
+        Schema<?> schema = component(key);
+        List<Schema<?>> held = new ArrayList<>(schemas.properties(schema).values());
+        Object additional = schemas.additional(schema);
+        if (additional instanceof Schema) {
+            held.add((Schema<?>) additional);
+        }
+        Map<String, Schema> patterns = schemas.resolved(schema).getPatternProperties();
+        if (patterns != null) {
+            patterns.values().forEach(held::add);
+        }
         Set<String> parts = new LinkedHashSet<>();
-        schemas.properties(component(key)).values().forEach(property -> Schemas.visit(property, inner -> {
+        held.forEach(value -> Schemas.visit(value, inner -> {
             String part = Schemas.keyOf(inner) == null ? null : schemas.classKey(inner);
             if (part != null && requestKeyOf(part) != null) {
                 parts.add(part);
