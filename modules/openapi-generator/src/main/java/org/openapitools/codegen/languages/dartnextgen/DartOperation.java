@@ -39,7 +39,6 @@ public final class DartOperation {
     @Builder
     public static final class Outcome {
         private final String outcomeName;
-        private final List<String> doc;
         private final DartType sharedBody;
         private final List<Answer> answers;
     }
