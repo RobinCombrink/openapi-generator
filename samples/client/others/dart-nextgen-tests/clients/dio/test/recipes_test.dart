@@ -103,6 +103,29 @@ void main() {
       expect(server.requests.last.json, [1, 2]);
     });
 
+    test('fails the call where the refresh is refused', () async {
+      // given
+      final refusing = await TestServer.answering(empty(401));
+      final own = security.AdminApi(
+        security.ApiClient(refusing.uri, newHttpClient()),
+        security.AdminToken(() => 'old'),
+      );
+      final expired = Session('old', () async {
+        await own.getAdmin();
+        return 'new';
+      });
+      final admin = security.AdminApi(
+        security.ApiClient(refusing.uri, _refreshing(expired)),
+        security.AdminToken(() => expired.token),
+      );
+
+      // when
+      final call = admin.getAdmin();
+
+      // then
+      await expectLater(call, throwsA(isA<Exception>()));
+    });
+
     test('refreshes once for calls made at once', () async {
       // given
       final admin = security.AdminApi(
