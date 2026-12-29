@@ -13,9 +13,11 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 final class Received {
@@ -69,7 +71,7 @@ final class Received {
 
     static void describeBodies(OpenAPI openAPI, Schemas schemas) {
         Resolver resolver = Resolver.of(openAPI);
-        Map<String, List<String>> notes = new LinkedHashMap<>();
+        Map<String, Set<String>> notes = new LinkedHashMap<>();
         for (Message message : all(openAPI)) {
             RequestBody body = resolver.requestBody(message.getOperation().getRequestBody());
             if (body == null || body.getContent() == null) {
@@ -78,7 +80,7 @@ final class Received {
             for (MediaType mediaType : body.getContent().values()) {
                 String key = mediaType.getSchema() == null ? null : schemas.classKey(mediaType.getSchema());
                 if (key != null) {
-                    notes.computeIfAbsent(key, any -> new ArrayList<>()).add(message.describe());
+                    notes.computeIfAbsent(key, any -> new LinkedHashSet<>()).add(message.describe());
                 }
             }
         }

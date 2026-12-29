@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -780,20 +781,28 @@ final class Preparation {
     }
 
     private void prepareContent(Content content, String key) {
+        prepareContent(content, key, null);
+    }
+
+    private void prepareContent(Content content, String key, String name) {
         if (content == null || content.isEmpty()) {
             return;
         }
         Map.Entry<String, MediaType> preferred = MediaTypes.preferred(content);
         Schema<?> original = preferred.getValue().getSchema();
-        Schema<?> replacement = hoist(original, key, null);
-        for (Map.Entry<String, MediaType> entry : content.entrySet()) {
-            MediaType mediaType = entry.getValue();
-            if (mediaType == null || mediaType.getSchema() == null) {
-                continue;
+        Set<String> sharing = content.entrySet().stream()
+                .filter(entry -> entry.getValue() != null && Objects.equals(entry.getValue().getSchema(), original))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+        Schema<?> replacement = hoist(original, key, name);
+        content.forEach((offered, mediaType) -> {
+            if (mediaType != null && mediaType.getSchema() != null) {
+                String form = "_as_" + nameOf(offered);
+                mediaType.setSchema(sharing.contains(offered)
+                        ? replacement
+                        : hoist(mediaType.getSchema(), key + form, name == null ? null : name + form));
             }
-            boolean isShared = mediaType == preferred.getValue() || mediaType.getSchema().equals(original);
-            mediaType.setSchema(isShared ? replacement : hoist(mediaType.getSchema(), key + "_as_" + nameOf(entry.getKey()), null));
-        }
+        });
     }
 
     static String nameOf(String mediaType) {
@@ -810,17 +819,9 @@ final class Preparation {
 
     private void prepareReceived() {
         for (Received.Message message : Received.all(openAPI)) {
-            Operation operation = message.getOperation();
-            RequestBody body = operation.getRequestBody();
-            if (body == null) {
-                continue;
-            }
-            if (body.get$ref() == null && body.getContent() != null) {
-                for (MediaType mediaType : body.getContent().values()) {
-                    if (mediaType.getSchema() != null) {
-                        mediaType.setSchema(hoist(mediaType.getSchema(), message.getKey(), message.getName()));
-                    }
-                }
+            RequestBody body = message.getOperation().getRequestBody();
+            if (body != null && body.get$ref() == null) {
+                prepareContent(body.getContent(), message.getKey(), message.getName());
             }
         }
     }
