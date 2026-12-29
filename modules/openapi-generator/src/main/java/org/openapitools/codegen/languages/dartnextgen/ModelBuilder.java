@@ -339,8 +339,18 @@ final class ModelBuilder {
         List<Map<String, Object>> described = options.isUseEnumExtension()
                 ? Schemas.extension(schema, EnumUtils.BUNGIE_X_ENUM_VALUES)
                 : null;
-        boolean isComplete = described != null && described.stream().allMatch(value -> value.get("numericValue") != null);
-        return isComplete ? described : List.of();
+        boolean isNumbered = described != null && described.stream().allMatch(value -> value.get("numericValue") != null);
+        if (!isNumbered) {
+            return List.of();
+        }
+        Set<String> values = valuesOf(described, schema).stream().map(ModelBuilder::comparable).collect(Collectors.toSet());
+        return schemas.listedValues(schema).stream().map(ModelBuilder::comparable).allMatch(values::contains) ? described : List.of();
+    }
+
+    private static String comparable(Object value) {
+        return value instanceof Number
+                ? new java.math.BigDecimal(value.toString()).stripTrailingZeros().toPlainString()
+                : DartSource.textOf(value);
     }
 
     private List<Object> valuesOf(List<Map<String, Object>> described, Schema<?> schema) {

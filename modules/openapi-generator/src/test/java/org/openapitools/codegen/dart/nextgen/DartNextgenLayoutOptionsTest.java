@@ -207,4 +207,27 @@ public class DartNextgenLayoutOptionsTest {
         // then
         assertThat(saveBed).contains("(Bed body, String id, {");
     }
+
+    @Test
+    public void readsEveryValueOfAnEnumThatDescribesOnlySome() {
+        // given
+        String[] document = {
+                "openapi: 3.1.0",
+                "info: {title: Test, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Soil:",
+                "      type: integer",
+                "      enum: [0, 1]",
+                "      x-enum-values: [{numericValue: '1', identifier: Clay}]",
+        };
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(
+                configurator -> configurator.addAdditionalProperty("useEnumExtension", true), document);
+
+        // then
+        assertThat(generated.model("Soil").getValues()).extracting(value -> value.getValue()).containsExactly("0", "1");
+    }
 }
