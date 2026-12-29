@@ -8,6 +8,13 @@ paths:
       responses:
         '200': {description: The report, content: {application/pdf: {}}}
         '404': {description: No report, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+  /scan:
+    get:
+      tags: [files]
+      operationId: getScan
+      responses:
+        '200': {description: The scan is not ready, content: {application/json: {schema: {$ref: '#/components/schemas/Fault'}}}}
+        '206': {description: The scan, content: {application/pdf: {}}}
   /picture:
     put:
       tags: [files]

@@ -48,4 +48,22 @@ public class DartNextgenAnswersTest {
         assertThat(api).contains("ApiCall<String?> getBed(")
                 .containsSubsequence("'200': jsonBody(decodeString),", "'2XX': (_) => null,");
     }
+
+    @Test
+    public void takesTheBytesOfAnswersThatAreNotAllJson() {
+        // given
+        String json = "{application/json: {schema: {type: string}}}";
+        String picture = "{image/png: {}}";
+        String text = "{text/plain: {schema: {type: string}}}";
+
+        // when
+        String allJson = beds("'200': {description: One, content: " + json + "}", "'400': {description: Bad, content: " + text + "}");
+        String pictureToo = beds("'200': {description: One, content: " + json + "}", "'206': {description: Part, content: " + picture + "}");
+        String failsInPicture = beds("'200': {description: One, content: " + json + "}", "'400': {description: Bad, content: " + picture + "}");
+
+        // then
+        assertThat(allJson).doesNotContain("isAnsweredInJson: false");
+        assertThat(pictureToo).contains("isAnsweredInJson: false");
+        assertThat(failsInPicture).contains("isAnsweredInJson: false");
+    }
 }

@@ -136,6 +136,22 @@ void main() {
       expect(await streamed.body.expand((part) => part).toList(), [1, 2, 3]);
     });
 
+    test('beside a JSON answer keeps its bytes', () async {
+      // given
+      final files = await filesAnswering(
+        bytes(206, [0xE2, 0xFF], type: 'application/pdf'),
+      );
+
+      // when
+      final answer = await files.getScan();
+
+      // then
+      expect(switch (answer) {
+        GetScanPartialContent(:final body) => body,
+        GetScanOk() => null,
+      }, [0xE2, 0xFF]);
+    });
+
     test('is given for a schema whose format is binary', () async {
       // given
       final files = await filesAnswering(

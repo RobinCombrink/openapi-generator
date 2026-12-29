@@ -32,6 +32,7 @@ final class OperationBuilder {
     private static final Set<String> HEADERS_SET_ELSEWHERE = Set.of("accept", "content-type", "authorization");
     private static final String ABORT_TRIGGER = "abortTrigger";
     private static final DartType RECEIVED_BODY = DartType.named("ReceivedBody");
+    private static final String BYTES_DECODER = "bytesBody";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^}]+)}");
 
     private final OpenAPI openAPI;
@@ -123,7 +124,8 @@ final class OperationBuilder {
             Map<String, Variant> chosen = new LinkedHashMap<>();
             answers.forEach((status, offered) -> chosen.put(status, offered.getOrDefault(form, offered.get(""))));
             List<String> notes = new ArrayList<>();
-            describeAnswer(method, name, chosen, outcomes, notes, id);
+            boolean failsInBytes = failed.stream().anyMatch(failure -> failureDecoders.get(failure).equals(BYTES_DECODER));
+            describeAnswer(method, name, chosen, outcomes, notes, id, failsInBytes);
             describeRequest(method, arguments, entry, chosen, responses);
             describe(method, entry, arguments, responses, notes, body);
             method.failures(failed.stream().map(this::failureDecoder).collect(Collectors.toList()));
@@ -206,23 +208,24 @@ final class OperationBuilder {
                 return new ReadBody(DartType.STRING, "textBody", false, false,
                         rawParts.add(location, "the XML as text", "classes are not read from XML"));
             case BYTES:
-                return new ReadBody(DartType.BYTES, "bytesBody", false, true, null);
+                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true, null);
             case EVENTS:
-                return new ReadBody(DartType.BYTES, "bytesBody", false, true,
+                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true,
                         rawParts.add(location, "the bytes as they arrive", "the document cannot say what each item of `" + variant.mediaType + "` is"));
             default:
-                return new ReadBody(DartType.BYTES, "bytesBody", false, true,
+                return new ReadBody(DartType.BYTES, BYTES_DECODER, false, true,
                         rawParts.add(location, "the bytes as they arrive", "`" + variant.mediaType + "` is not read"));
         }
     }
 
     private void describeAnswer(DartOperation.Method.MethodBuilder method, String name, Map<String, Variant> chosen,
-                                List<DartOperation.Outcome> outcomes, List<String> notes, String id) {
+                                List<DartOperation.Outcome> outcomes, List<String> notes, String id, boolean failsInBytes) {
         Map<String, ReadBody> bodies = new LinkedHashMap<>();
         chosen.forEach((status, variant) -> bodies.put(status, variant == null ? null : read(variant, id + " " + status + " answer")));
         List<ReadBody> present = bodies.values().stream().filter(body -> body != null).collect(Collectors.toList());
         present.stream().map(body -> body.note).filter(note -> note != null).distinct().forEach(notes::add);
-        method.answeredInJson(present.stream().anyMatch(body -> body.isJson));
+        boolean answersInBytes = failsInBytes || present.stream().anyMatch(body -> body.decoder.equals(BYTES_DECODER));
+        method.answeredInJson(!answersInBytes && present.stream().anyMatch(body -> body.isJson));
         if (present.isEmpty()) {
             method.returnType("ApiCall<void>").answerType("void").successes(List.of(new DartOperation.Decoder("'2XX'", "noBody")));
             return;
