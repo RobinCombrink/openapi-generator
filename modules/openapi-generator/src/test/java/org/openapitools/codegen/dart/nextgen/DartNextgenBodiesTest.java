@@ -44,6 +44,25 @@ public class DartNextgenBodiesTest {
     }
 
     @Test
+    public void givesEachVendorMediaTypeAMethodOfItsOwn() {
+        // given
+        String[] content = {
+                "application/json: {schema: {type: string}}",
+                "application/vnd.acme.a.v1+json: {schema: {type: integer}}",
+                "application/vnd.acme.b.v1+json: {schema: {type: boolean}}",
+                "text/plain; version=1: {schema: {type: string, format: date}}",
+                "text/plain; version=2: {schema: {type: string, format: uuid}}",
+        };
+
+        // when
+        String api = saving(content).getFiles().get(BEDS_API);
+
+        // then
+        assertThat(api).contains("saveBed(String body, {", "saveBedAsV1Json(int body, {", "saveBedAsVndAcmeBV1Json(bool body, {",
+                "saveBedAsPlain(String body, {", "saveBedAsPlain2(String body, {");
+    }
+
+    @Test
     public void givesOneClassToAWebhookRepeatedForEachMediaType() {
         // given
         String schema = "{schema: {type: object, properties: {row: {type: integer}}}}";

@@ -98,12 +98,13 @@ final class OperationBuilder {
         if (successes.isEmpty() && responses.containsKey("default")) {
             successes = List.of("default");
         }
+        Map<String, String> formNames = new LinkedHashMap<>();
         Map<String, Map<String, Variant>> answers = new LinkedHashMap<>();
         for (String status : successes) {
-            answers.put(status, variantsOf(responses.get(status).getContent()));
+            answers.put(status, variantsOf(responses.get(status).getContent(), formNames));
         }
         RequestBody body = resolver.requestBody(operation.getRequestBody());
-        Map<String, Variant> bodies = variantsOf(body == null ? null : body.getContent());
+        Map<String, Variant> bodies = variantsOf(body == null ? null : body.getContent(), formNames);
         Set<String> forms = new LinkedHashSet<>(List.of(""));
         forms.addAll(bodies.keySet());
         answers.values().forEach(offered -> forms.addAll(offered.keySet()));
@@ -149,7 +150,7 @@ final class OperationBuilder {
                 .build();
     }
 
-    private static Map<String, Variant> variantsOf(Content content) {
+    private static Map<String, Variant> variantsOf(Content content, Map<String, String> formNames) {
         Map<String, Variant> variants = new LinkedHashMap<>();
         if (content == null || content.isEmpty()) {
             return variants;
@@ -162,7 +163,12 @@ final class OperationBuilder {
             boolean isAnotherJson = !hasPlainJson && MediaTypes.isJson(entry.getKey());
             boolean isSameSchema = java.util.Objects.equals(schemaOf(entry.getValue()), schemaOf(plain.getValue()));
             if (!isSame && (isAnotherJson || !isSameSchema)) {
-                variants.putIfAbsent(formName(entry.getKey()), variantOf(entry));
+                String form = formNames.computeIfAbsent(MediaTypes.bare(entry.getKey()), mediaType -> formName(mediaType, formNames.values()));
+                String free = form;
+                for (int number = 2; variants.containsKey(free); number++) {
+                    free = form + number;
+                }
+                variants.put(free, variantOf(entry));
             }
         }
         return variants;
@@ -177,10 +183,10 @@ final class OperationBuilder {
         return new Variant(entry.getKey(), schemaOf(mediaType), mediaType == null ? null : mediaType.getEncoding());
     }
 
-    private static String formName(String mediaType) {
-        String bare = MediaTypes.bare(mediaType);
-        String name = bare.contains("/vnd.") ? "x/" + bare.substring(bare.lastIndexOf('.') + 1) : bare;
-        return org.openapitools.codegen.utils.StringUtils.camelize(Preparation.nameOf(name));
+    private static String formName(String mediaType, Collection<String> taken) {
+        String last = mediaType.contains("/vnd.") ? "x/" + mediaType.substring(mediaType.lastIndexOf('.') + 1) : mediaType;
+        String name = org.openapitools.codegen.utils.StringUtils.camelize(Preparation.nameOf(last));
+        return taken.contains(name) ? org.openapitools.codegen.utils.StringUtils.camelize(Preparation.nameOf(mediaType)) : name;
     }
 
     private ReadBody read(Variant variant, String location) {
