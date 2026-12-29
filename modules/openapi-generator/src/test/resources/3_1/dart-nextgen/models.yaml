@@ -22,6 +22,12 @@ components:
     PlantId: {type: string}
     SeedId: {type: string}
     Growth: {type: string, enum: [seedling, grown]}
+    Tray:
+      oneOf:
+        - $ref: '#/components/schemas/Box'
+        - $ref: '#/components/schemas/Bowl'
+    Box: {type: object, required: [fill], properties: {fill: {type: string, enum: [soil, sand]}}}
+    Bowl: {type: object, required: [fill], properties: {fill: {type: string, enum: [soil, water]}}}
     Bed:
       type: object
       required: [row]
