@@ -11,6 +11,7 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -64,17 +65,16 @@ final class Received {
             return messages;
         }
         for (Map.Entry<String, Callback> entry : sender.getCallbacks().entrySet()) {
-            Callback callback = resolve(openAPI, entry.getValue());
+            Callback callback = ModelUtils.getReferencedCallback(openAPI, entry.getValue());
             callback.forEach((expression, item) -> addAll(messages, "callback", entry.getKey(), expression, item, sender));
         }
         return messages;
     }
 
     static void describeBodies(OpenAPI openAPI, Schemas schemas) {
-        Resolver resolver = Resolver.of(openAPI);
         Map<String, Set<String>> notes = new LinkedHashMap<>();
         for (Message message : all(openAPI)) {
-            RequestBody body = resolver.requestBody(message.getOperation().getRequestBody());
+            RequestBody body = ModelUtils.getReferencedRequestBody(openAPI, message.getOperation().getRequestBody());
             if (body == null || body.getContent() == null) {
                 continue;
             }
@@ -91,14 +91,6 @@ final class Received {
             all.addAll(sources);
             Schemas.extend(body, Schemas.NOTES, all);
         });
-    }
-
-    private static Callback resolve(OpenAPI openAPI, Callback callback) {
-        String ref = callback.get$ref();
-        if (ref == null || openAPI.getComponents() == null || openAPI.getComponents().getCallbacks() == null) {
-            return callback;
-        }
-        return openAPI.getComponents().getCallbacks().getOrDefault(ref.substring(ref.lastIndexOf('/') + 1), callback);
     }
 
     private static void addAll(List<Message> messages, String kind, String name, String expression, PathItem item, Operation sender) {

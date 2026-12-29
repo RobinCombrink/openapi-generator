@@ -331,7 +331,7 @@ final class Directions {
         schemas.components().forEach((key, schema) -> references.put(key, referencesOf(key, schema)));
         List<Schema<?>> roots = new ArrayList<>();
         for (Operations.Entry entry : Operations.all(openAPI)) {
-            RequestBody body = Resolver.of(openAPI).requestBody(entry.getOperation().getRequestBody());
+            RequestBody body = ModelUtils.getReferencedRequestBody(openAPI, entry.getOperation().getRequestBody());
             if (!entry.getMethod().equals("PATCH") || body == null || body.getContent() == null) {
                 continue;
             }

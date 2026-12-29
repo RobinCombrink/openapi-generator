@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,11 +23,9 @@ import java.util.stream.Collectors;
 final class Separation {
 
     private final OpenAPI openAPI;
-    private final Resolver resolver;
 
     Separation(OpenAPI openAPI) {
         this.openAPI = openAPI;
-        this.resolver = Resolver.of(openAPI);
     }
 
     void run() {
@@ -96,8 +95,8 @@ final class Separation {
     }
 
     private boolean areSame(Parameter one, Parameter other) {
-        Parameter first = resolver.parameter(one);
-        Parameter second = resolver.parameter(other);
+        Parameter first = ModelUtils.getReferencedParameter(openAPI, one);
+        Parameter second = ModelUtils.getReferencedParameter(openAPI, other);
         return first.getName() != null && first.getName().equals(second.getName())
                 && first.getIn() != null && first.getIn().equals(second.getIn());
     }

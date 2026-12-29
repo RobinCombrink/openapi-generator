@@ -2,6 +2,7 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.links.Link;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Encoding;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -14,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,7 +49,6 @@ final class OperationBuilder {
     private final RawParts rawParts;
     private final DartCredentials credentials;
     private final Examples examples;
-    private final Resolver resolver;
     private final Limits limits;
     @Getter(AccessLevel.PACKAGE)
     private final Set<String> unsentHeaders = new LinkedHashSet<>();
@@ -62,7 +63,6 @@ final class OperationBuilder {
         this.rawParts = rawParts;
         this.credentials = credentials;
         this.examples = examples;
-        this.resolver = Resolver.of(openAPI);
         this.limits = new Limits(schemas);
     }
 
@@ -100,7 +100,7 @@ final class OperationBuilder {
         List<Argument> arguments = argumentsOf(entry, id);
         Map<String, ApiResponse> responses = new LinkedHashMap<>();
         if (operation.getResponses() != null) {
-            operation.getResponses().forEach((status, response) -> responses.put(status, resolver.response(response)));
+            operation.getResponses().forEach((status, response) -> responses.put(status, ModelUtils.getReferencedApiResponse(openAPI, response)));
         }
         List<String> successes = responses.keySet().stream().filter(Statuses::isSuccess).collect(Collectors.toList());
         if (successes.isEmpty() && responses.containsKey("default")) {
@@ -111,7 +111,7 @@ final class OperationBuilder {
         for (String status : successes) {
             answers.put(status, variantsOf(responses.get(status).getContent(), formNames));
         }
-        RequestBody body = resolver.requestBody(operation.getRequestBody());
+        RequestBody body = ModelUtils.getReferencedRequestBody(openAPI, operation.getRequestBody());
         Map<String, Variant> bodies = variantsOf(body == null ? null : body.getContent(), formNames);
         Set<String> forms = new LinkedHashSet<>(List.of(""));
         forms.addAll(bodies.keySet());
@@ -596,7 +596,8 @@ final class OperationBuilder {
     private List<Parameter> parametersOf(Operation operation) {
         return operation.getParameters() == null
                 ? List.of()
-                : operation.getParameters().stream().map(resolver::parameter)
+                : operation.getParameters().stream()
+                .map(parameter -> ModelUtils.getReferencedParameter(openAPI, parameter))
                 .filter(parameter -> parameter.getIn() != null)
                 .filter(parameter -> !parameter.getIn().equals("header")
                         || !HEADERS_SET_ELSEWHERE.contains(parameter.getName().toLowerCase(Locale.ROOT)))
@@ -824,7 +825,7 @@ final class OperationBuilder {
     }
 
     private String bodyOf(Received.Message message) {
-        RequestBody body = resolver.requestBody(message.getOperation().getRequestBody());
+        RequestBody body = ModelUtils.getReferencedRequestBody(openAPI, message.getOperation().getRequestBody());
         if (body == null || body.getContent() == null || body.getContent().isEmpty()) {
             return "";
         }
@@ -835,7 +836,7 @@ final class OperationBuilder {
     private List<String> linkNotes(Map<String, ApiResponse> responses) {
         List<String> lines = new ArrayList<>();
         responses.values().stream().filter(response -> response.getLinks() != null).forEach(response -> response.getLinks().values().forEach(shared -> {
-            io.swagger.v3.oas.models.links.Link link = resolver.link(shared);
+            Link link = referencedLink(shared);
             String id = link.getOperationId() == null ? operationIdAt(link.getOperationRef()) : link.getOperationId();
             String target = id == null
                     ? "`" + link.getOperationRef() + "`"
@@ -849,6 +850,13 @@ final class OperationBuilder {
             lines.add("/// Leads to " + target + values + "." + description);
         }));
         return lines;
+    }
+
+    private Link referencedLink(Link link) {
+        boolean isShared = link.get$ref() != null && openAPI.getComponents() != null && openAPI.getComponents().getLinks() != null;
+        return isShared
+                ? openAPI.getComponents().getLinks().getOrDefault(ModelUtils.getSimpleRef(link.get$ref()), link)
+                : link;
     }
 
     private String operationIdAt(String reference) {

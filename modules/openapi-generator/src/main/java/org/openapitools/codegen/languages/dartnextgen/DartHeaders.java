@@ -6,6 +6,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.openapitools.codegen.utils.ModelUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -38,15 +39,15 @@ public final class DartHeaders {
 
     private final Map<String, Found> headers = new LinkedHashMap<>();
     private final Schemas schemas;
-    private final Resolver resolver;
+    private final OpenAPI openAPI;
 
     DartHeaders(OpenAPI openAPI) {
         this.schemas = new Schemas(openAPI);
-        this.resolver = Resolver.of(openAPI);
+        this.openAPI = openAPI;
         Operations.all(openAPI).stream()
                 .filter(entry -> entry.getOperation().getResponses() != null)
                 .flatMap(entry -> entry.getOperation().getResponses().values().stream())
-                .map(resolver::response)
+                .map(response -> ModelUtils.getReferencedApiResponse(openAPI, response))
                 .forEach(this::collect);
     }
 
@@ -55,7 +56,7 @@ public final class DartHeaders {
             return;
         }
         response.getHeaders().forEach((name, shared) -> {
-            Header header = resolver.header(shared);
+            Header header = ModelUtils.getReferencedHeader(openAPI, shared);
             Found found = headers.computeIfAbsent(name.toLowerCase(Locale.ROOT), any -> new Found(name));
             Schema<?> schema = header.getSchema();
             found.kinds.add(schema == null ? Schemas.Kind.STRING : schemas.resolvedKind(schema));
