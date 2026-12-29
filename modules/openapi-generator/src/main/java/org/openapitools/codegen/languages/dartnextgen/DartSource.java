@@ -33,7 +33,7 @@ public final class DartSource {
             return String.valueOf(value);
         }
         if (value instanceof Number) {
-            return Limits.number(new java.math.BigDecimal(value.toString()));
+            return number(new java.math.BigDecimal(value.toString()));
         }
         if (value instanceof java.util.Collection) {
             return ((java.util.Collection<?>) value).stream()
@@ -46,6 +46,15 @@ public final class DartSource {
                     .collect(Collectors.joining(", ", "<String, Object?>{", "}"));
         }
         return literal(textOf(value));
+    }
+
+    static String number(java.math.BigDecimal value) {
+        String digits = value.stripTrailingZeros().toPlainString();
+        return digits.contains(".") || isInt(value) ? digits : digits + ".0";
+    }
+
+    static boolean isInt(java.math.BigDecimal value) {
+        return value.stripTrailingZeros().scale() <= 0 && value.toBigInteger().bitLength() < Long.SIZE;
     }
 
     static String undocumented(List<String> doc) {

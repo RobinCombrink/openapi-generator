@@ -52,4 +52,34 @@ public class DartNextgenStatedValuesTest {
         // then
         assertThat(moment.getValues()).extracting(DartModel.Entry::getValue).containsExactly("'2024-01-15T10:00:00Z'");
     }
+
+    @Test
+    public void writesALargeWholeNumberAsAnInt() {
+        // given
+        String[] document = documentOf("3.1.0",
+                "Seed: {type: integer, enum: [9007199254740993, 9223372036854775807]}",
+                "Bed: {type: object, properties: {rows: {type: array, items: {type: integer}, default: [9007199254740993]}}}");
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(document);
+
+        // then
+        assertThat(generated.model("Seed").getValues()).extracting(DartModel.Entry::getValue)
+                .containsExactly("9007199254740993", "9223372036854775807");
+        assertThat(generated.model("Bed").getFields().get(0).getDefaultValue())
+                .isEqualTo("listOf(decodeInt)(const <Object?>[9007199254740993])");
+    }
+
+    @Test
+    public void readsAWholeNumberNoIntHoldsAsANum() {
+        // given
+        String[] document = documentOf("3.1.0", "Seed: {type: integer, enum: [18446744073709551615]}");
+
+        // when
+        DartModel seed = GeneratedPackage.from(document).model("Seed");
+
+        // then
+        assertThat(seed.getValueType().getSource()).isEqualTo("num");
+        assertThat(seed.getValues()).extracting(DartModel.Entry::getValue).containsExactly("18446744073709551615.0");
+    }
 }

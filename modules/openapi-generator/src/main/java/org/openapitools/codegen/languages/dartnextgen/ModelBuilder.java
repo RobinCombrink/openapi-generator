@@ -344,7 +344,8 @@ final class ModelBuilder {
     }
 
     private static boolean isWhole(List<Object> values) {
-        return values.stream().allMatch(value -> Schemas.typeOf(value).equals("integer"));
+        return values.stream().allMatch(value -> value instanceof Number
+                && DartSource.isInt(new java.math.BigDecimal(value.toString())));
     }
 
     private static List<String> textList(Schema<?> schema, String extension) {
