@@ -46,9 +46,28 @@ void main() {
     final opening = Opening(garden: garden);
 
     // then
-    expect(opening.day, DateTime(2024, 3));
-    expect(opening.at, DateTime.utc(2024, 3, 1, 8));
-    expect(opening.seal, [1, 2]);
+    expect(opening.toJson(), {
+      'garden': 'north',
+      'day': '2024-03-01',
+      'at': '2024-03-01T08:00:00Z',
+      'seal': 'AQI=',
+    });
+  });
+
+  test('A fixed date the server changed is read and sent back', () {
+    // given
+    const json = {
+      'garden': 'north',
+      'day': 'tomorrow',
+      'at': '2024-03-01T08:00:00Z',
+      'seal': 'AQI=',
+    };
+
+    // when
+    final opening = Opening.fromJson(json);
+
+    // then
+    expect(opening.toJson(), json);
   });
 
   test('A whole number too large for an integer is refused', () {
