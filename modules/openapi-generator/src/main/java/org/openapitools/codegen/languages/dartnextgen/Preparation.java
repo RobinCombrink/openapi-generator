@@ -256,10 +256,51 @@ final class Preparation {
             schema.getProperties().forEach((name, property) -> Schemas.declare((Map) own, name, property));
         }
         merged.setProperties(own.isEmpty() ? null : own);
+        joinChoices(merged);
         if (merged.getAllOf().isEmpty()) {
             merged.setAllOf(null);
         }
         return merged;
+    }
+
+    private void joinChoices(Schema merged) {
+        boolean isOverlapping = !merged.getAllOf().isEmpty() && !Schemas.choices(merged).isEmpty()
+                && !treatsAnyOfAsOneOf && schemas.kind(merged) == Schemas.Kind.VIEWS;
+        if (!isOverlapping) {
+            return;
+        }
+        List<Schema> parts = new ArrayList<>(merged.getAllOf());
+        parts.stream().map(part -> Schemas.keyOf((Schema<?>) part)).filter(Objects::nonNull).forEach(this::prepareComponent);
+        Schema exclusive = parts.stream().filter(part -> schemas.resolvedKind(part) == Schemas.Kind.UNION).findFirst().orElse(null);
+        if (exclusive != null) {
+            boolean isHeldByAPart = parts.stream().anyMatch(part -> merged.getAnyOf().equals(schemas.resolved(part).getAnyOf()));
+            parts.remove(exclusive);
+            if (!isHeldByAPart) {
+                parts.add(choiceOf(merged.getAnyOf(), false));
+            }
+            takeOver(merged, schemas.resolved(exclusive));
+            merged.setAllOf(parts);
+            return;
+        }
+        List<Schema> members = new ArrayList<>(merged.getAnyOf());
+        for (Schema part : new ArrayList<>(parts)) {
+            if (schemas.resolvedKind(part) != Schemas.Kind.VIEWS) {
+                continue;
+            }
+            Schema<?> other = schemas.resolved(part);
+            other.getAnyOf().stream().filter(member -> !members.contains(member)).forEach(members::add);
+            if (!hasFields(other)) {
+                parts.remove(part);
+            }
+        }
+        merged.setAnyOf(members);
+        merged.setAllOf(parts);
+    }
+
+    private static void takeOver(Schema merged, Schema<?> choice) {
+        merged.setOneOf((List) choice.getOneOf());
+        merged.setAnyOf((List) choice.getAnyOf());
+        merged.setDiscriminator(choice.getDiscriminator());
     }
 
     private static boolean isContradictory(Schema<?> schema) {
@@ -316,16 +357,12 @@ final class Preparation {
         boolean isFree = Schemas.choices(merged).isEmpty() || Schemas.isRuleAboutFields(merged) && !isRule;
         if (isFree) {
             addNotes(merged, Notes.ofFields(merged));
-            merged.setOneOf((List) from.getOneOf());
-            merged.setAnyOf((List) from.getAnyOf());
-            merged.setDiscriminator(from.getDiscriminator());
+            takeOver(merged, from);
         } else if (isRule) {
             addNotes(merged, Notes.ofFields(from));
         } else {
             Schema choice = new JsonSchema();
-            choice.setOneOf((List) from.getOneOf());
-            choice.setAnyOf((List) from.getAnyOf());
-            choice.setDiscriminator(from.getDiscriminator());
+            takeOver(choice, from);
             merged.getAllOf().add(choice);
         }
     }

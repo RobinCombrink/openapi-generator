@@ -188,6 +188,46 @@ public class DartNextgenAllOfTest {
     }
 
     @Test
+    public void keepsEveryMemberOfTwoOverlappingChoices() {
+        // given
+        String wide = "Wide: {type: object, properties: {width: {type: integer}}}";
+        String extent = "Long: {type: object, properties: {length: {type: integer}}}";
+        String inline = "Bed: {allOf: [{anyOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}, "
+                + "{anyOf: [{$ref: '#/components/schemas/Wide'}, {$ref: '#/components/schemas/Long'}]}]}";
+        String referred = "Bed: {allOf: [{$ref: '#/components/schemas/Trees'}, {$ref: '#/components/schemas/Sizes'}]}";
+        String trees = "Trees: {anyOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}";
+        String sizes = "Sizes: {anyOf: [{$ref: '#/components/schemas/Wide'}, {$ref: '#/components/schemas/Long'}]}";
+
+        for (String bed : new String[]{inline, referred}) {
+            // when
+            GeneratedPackage generated = generatedOf(bed, OAK, PINE, wide, extent, trees, sizes);
+
+            // then
+            assertThat(generated.views("Bed").getMemberViews()).extracting(field -> field.getType().getSource())
+                    .containsExactly("Oak?", "Pine?", "Wide?", "Long?");
+        }
+    }
+
+    @Test
+    public void givesEachMemberOfAChoiceTheOverlappingChoiceBesideIt() {
+        // given
+        String overlapping = "{anyOf: [{$ref: '#/components/schemas/Wide'}, {$ref: '#/components/schemas/Long'}]}";
+        String exclusive = "{oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}";
+        String wide = "Wide: {type: object, properties: {width: {type: integer}}}";
+        String extent = "Long: {type: object, properties: {length: {type: integer}}}";
+
+        for (String parts : new String[]{overlapping + ", " + exclusive, exclusive + ", " + overlapping}) {
+            // when
+            GeneratedPackage generated = generatedOf("Bed: {allOf: [" + parts + "]}", OAK, PINE, wide, extent);
+
+            // then
+            assertThat(generated.union("Bed")).isNotNull();
+            assertThat(generated.getFiles().get("lib/src/model/bed_oak.dart")).contains("Wide?", "Long?", "oak");
+            assertThat(generated.getFiles().get("lib/src/model/bed_pine.dart")).contains("Wide?", "Long?", "pine");
+        }
+    }
+
+    @Test
     public void keepsBothChoicesOfAnAllOf() {
         // given
         String bed = "Bed: {allOf: [{oneOf: [{$ref: '#/components/schemas/Oak'}, {$ref: '#/components/schemas/Pine'}]}, "
