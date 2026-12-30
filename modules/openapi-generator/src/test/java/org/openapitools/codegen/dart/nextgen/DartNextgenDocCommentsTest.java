@@ -80,6 +80,23 @@ public class DartNextgenDocCommentsTest {
     }
 
     @Test
+    public void tellsABrowserAppHowItsCookieCredentialIsSent() {
+        // given
+        String[] document = {
+                HEAD,
+                "paths: {/beds: {get: {operationId: getBed, security: [{session: []}], responses: {'204': {description: None}}}}}",
+                "components: {securitySchemes: {session: {type: apiKey, in: cookie, name: session}}}",
+        };
+
+        // when
+        String credentials = GeneratedPackage.from(document).getFiles().get("lib/src/credentials.dart");
+
+        // then
+        assertThat(credentials).contains("/// A browser ignores a cookie set by code. There, use `addedByHttpClient`")
+                .contains("an HTTP client that sends credentials, and the browser sends the cookie it holds.");
+    }
+
+    @Test
     public void namesTheValuesALinkPasses() {
         // given
         GeneratedPackage generated = GeneratedPackage.of("response-headers");

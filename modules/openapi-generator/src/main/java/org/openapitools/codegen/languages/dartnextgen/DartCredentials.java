@@ -244,7 +244,8 @@ public final class DartCredentials {
                 built.setPlacement("places.query.add(" + interpolated(encoded(scheme.getName()) + "=", "${Uri.encodeComponent(credential)}") + ");");
                 break;
             case COOKIE:
-                notes.add("A browser ignores a cookie set by code.");
+                notes.add("A browser ignores a cookie set by code. There, use `addedByHttpClient` "
+                        + "with an HTTP client that sends credentials, and the browser sends the cookie it holds.");
                 built.setPlacement("places.cookies.add(" + interpolated(scheme.getName() + "=", "$credential") + ");");
                 break;
             default:

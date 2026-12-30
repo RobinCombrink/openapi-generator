@@ -58,7 +58,7 @@ final class QueryKey implements ApiCredential {
   }
 }
 
-/// A browser ignores a cookie set by code.
+/// A browser ignores a cookie set by code. There, use `addedByHttpClient` with an HTTP client that sends credentials, and the browser sends the cookie it holds.
 final class Session implements ApiCredential {
   /// [read] is called for every request. An exception it throws reaches the
   /// caller unchanged, not as an `ApiException`, and nothing is sent.
