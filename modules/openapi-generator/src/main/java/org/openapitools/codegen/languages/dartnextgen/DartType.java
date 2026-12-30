@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +69,7 @@ public abstract class DartType {
         return false;
     }
 
+    @JsonIgnore
     public DartType getNonNull() {
         return this;
     }
@@ -416,6 +418,7 @@ public abstract class DartType {
         }
 
         @Override
+        @JsonIgnore(false)
         public DartType getNonNull() {
             return type;
         }

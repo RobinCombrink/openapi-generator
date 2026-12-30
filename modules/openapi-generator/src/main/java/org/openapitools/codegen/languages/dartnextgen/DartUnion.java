@@ -29,7 +29,7 @@ public final class DartUnion extends DartClass {
         }
 
         public String getLiteralText() {
-            return DartSource.literal(literal);
+            return literal == null ? null : DartSource.literal(literal);
         }
 
         public String getEncoded() {

@@ -1,5 +1,7 @@
 package org.openapitools.codegen.dart.nextgen;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.core.util.Json;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.SpecValidationException;
 import org.openapitools.codegen.config.GlobalSettings;
@@ -269,5 +271,40 @@ public class DartNextgenPackageTest {
                 .containsEntry("homepage", "https://example.com/shop's")
                 .containsEntry("version", "1.0.0")
                 .doesNotContainKey("publish_to");
+    }
+
+    @Test
+    public void printsTheDartModelOfEveryFeatureAsDebugModelsDoes() throws IOException {
+        // given
+        List<String> features;
+        try (Stream<Path> documents = Files.list(Path.of("src/test/resources/3_1/dart-nextgen"))) {
+            features = documents.map(document -> document.getFileName().toString().replace(".yaml", "")).sorted().collect(Collectors.toList());
+        }
+
+        for (String feature : features) {
+            GeneratedPackage generated = GeneratedPackage.of(feature, configurator -> configurator.setValidateSpec(false));
+
+            // when
+            String printed = Json.mapper().writeValueAsString(generated.getDocument());
+
+            // then
+            assertThat(printed).as(feature).contains("\"models\"");
+        }
+    }
+
+    @Test
+    public void printsTheTypeANullableFieldHoldsWhenNotNull() throws IOException {
+        // given
+        GeneratedPackage generated = GeneratedPackage.from(HEAD, "paths: {}",
+                "components: {schemas: {Bed: {type: object, properties: {label: {type: [string, 'null']}}}}}");
+
+        // when
+        JsonNode printed = Json.mapper().readTree(Json.mapper().writeValueAsString(generated.object("Bed")));
+
+        // then
+        JsonNode type = printed.path("fields").path(0).path("type");
+        assertThat(type.path("source").asText()).isEqualTo("String?");
+        assertThat(type.path("nonNull").path("source").asText()).isEqualTo("String");
+        assertThat(type.path("nonNull").has("nonNull")).isFalse();
     }
 }

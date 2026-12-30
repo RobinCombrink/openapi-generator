@@ -105,7 +105,7 @@ public final class DartObject extends DartClass {
     }
 
     public String getRequestClass() {
-        return requestName.replace("._", "");
+        return requestName == null ? null : requestName.replace("._", "");
     }
 
     public String getOverrideCheck() {

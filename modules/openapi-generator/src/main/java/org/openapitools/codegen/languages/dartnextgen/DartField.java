@@ -118,11 +118,11 @@ public final class DartField implements Cloneable {
     }
 
     public String getRead() {
-        return presence.read(DartSource.literal(key), type);
+        return key == null ? null : presence.read(DartSource.literal(key), type);
     }
 
     public String getWrite() {
-        return presence.write(DartSource.literal(key), getStored(), type);
+        return key == null ? null : presence.write(DartSource.literal(key), getStored(), type);
     }
 
     public String getEquality() {
