@@ -10,9 +10,9 @@ import 'package:{{{pubName}}}/{{{pubName}}}.dart';
 import 'package:test/test.dart';
 
 import 'client_for.dart';
-{{#document.imports}}
-import '{{{.}}}';
-{{/document.imports}}
+{{#imports}}
+import '{{{import}}}';
+{{/imports}}
 
 {{#dartApi}}
 void main() {

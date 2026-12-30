@@ -387,5 +387,24 @@ public class DartNextgenModelTest {
         // then
         assertThat(fieldsOf(generated.object("Plant"))).containsEntry("planted", "Day?");
         assertThat(generated.getFiles().get("lib/src/runtime/runtime.dart")).contains("export 'package:days/days.dart';");
+        assertThat(generated.getFiles().get("test/plant_test.dart").lines().filter(line -> line.startsWith("import ")))
+                .containsExactly("import 'dart:convert';", "import 'dart:typed_data';", "import 'package:openapi/openapi.dart';",
+                        "import 'package:test/test.dart';", "import 'package:days/days.dart';");
+    }
+
+    @Test
+    public void importsTheAppsTypeInTheTestOfAnOperationTakingIt() {
+        // given
+        String[] document = {HEAD,
+                "paths: {/plants: {get: {operationId: plants, parameters: [{name: planted, in: query, required: true, schema: {type: string, format: date}}], responses: {'204': {description: Listed}}}}}"};
+
+        // when
+        GeneratedPackage generated = GeneratedPackage.from(configurator -> configurator
+                .addTypeMapping("date", "Day").addImportMapping("Day", "package:days/days.dart"), document);
+
+        // then
+        String test = generated.getFiles().entrySet().stream().filter(file -> file.getKey().endsWith("_api_test.dart"))
+                .map(Map.Entry::getValue).findFirst().orElseThrow();
+        assertThat(test).contains("import 'package:days/days.dart';");
     }
 }

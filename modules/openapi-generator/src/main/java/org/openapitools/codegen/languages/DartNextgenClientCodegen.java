@@ -321,6 +321,16 @@ public class DartNextgenClientCodegen extends AbstractDartCodegen implements Dar
     }
 
     @Override
+    public String toModelImport(String name) {
+        return null;
+    }
+
+    @Override
+    public Map<String, String> toModelImportMap(String name) {
+        return Map.of();
+    }
+
+    @Override
     public String toModelName(String key) {
         if (modelNameMapping.containsKey(key)) {
             return modelNameMapping.get(key);
