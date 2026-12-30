@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -8,7 +9,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartViews extends DartClass {
 
     @Getter

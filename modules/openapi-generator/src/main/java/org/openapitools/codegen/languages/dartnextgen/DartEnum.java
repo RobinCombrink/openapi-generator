@@ -1,12 +1,13 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.List;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartEnum extends DartModel {
 
     private DartType valueType;

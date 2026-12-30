@@ -10,11 +10,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartUnion extends DartClass {
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Wrapper {
         private String name;
         private DartType type;

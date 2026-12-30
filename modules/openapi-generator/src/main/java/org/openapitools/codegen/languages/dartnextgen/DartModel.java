@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -7,7 +8,7 @@ import lombok.Setter;
 import java.util.List;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public abstract class DartModel {
 
     @Getter

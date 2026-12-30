@@ -2,6 +2,7 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -20,7 +21,7 @@ import java.util.stream.Collectors;
 public final class DartCredentials {
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Scheme {
         private String key;
         private String name;
@@ -57,7 +58,7 @@ public final class DartCredentials {
     }
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Pair {
         private String name;
         private List<DartApi.Held> members;

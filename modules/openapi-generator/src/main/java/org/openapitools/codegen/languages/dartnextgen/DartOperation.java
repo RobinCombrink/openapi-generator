@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -8,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartOperation {
 
     @Getter
@@ -36,7 +37,7 @@ public final class DartOperation {
     }
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Outcome {
         private String outcomeName;
         private DartType sharedBody;
@@ -44,7 +45,7 @@ public final class DartOperation {
     }
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Method implements Cloneable {
         private String name;
         private List<String> doc;

@@ -1,5 +1,6 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -9,7 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartApi {
 
     @Getter
@@ -30,7 +31,7 @@ public final class DartApi {
     }
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class ApiClass {
         private String name;
         private String parent;

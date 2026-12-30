@@ -1,10 +1,11 @@
 package org.openapitools.codegen.languages.dartnextgen;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartExtensionType extends DartModel {
 
     private DartType valueType;

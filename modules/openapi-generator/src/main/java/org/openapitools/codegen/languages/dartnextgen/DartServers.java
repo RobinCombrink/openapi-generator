@@ -2,6 +2,7 @@ package org.openapitools.codegen.languages.dartnextgen;
 
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.servers.ServerVariable;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 public final class DartServers {
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Variable {
         private String name;
         private String enumName;
@@ -36,7 +37,7 @@ public final class DartServers {
     }
 
     @Getter
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     public static final class Address {
         private String name;
         private String literal;

@@ -131,7 +131,7 @@ final class OperationBuilder {
         }
     }
 
-    @Setter
+    @Setter(AccessLevel.PACKAGE)
     private static final class Argument {
         private String name;
         private String declaration;

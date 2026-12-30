@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Getter
-@Setter
+@Setter(AccessLevel.PACKAGE)
 public final class DartField implements Cloneable {
 
     static final String DEPRECATED = "@Deprecated('The API marks this as deprecated.')";
